@@ -238,13 +238,13 @@ function StatsAndSettings({ match, scorer, readOnly }: StatsAndSettingsProps) {
 
       {/* Player Rivalries */}
       <Drawer open={showPlayerRivalries} onOpenChange={handleShowPlayerRivalries}>
-        <DrawerContent>
-          <DrawerHeader className="mb-2 pb-4 pt-6">
+        <DrawerContent className="h-[85dvh]">
+          <DrawerHeader className="mx-auto w-full max-w-3xl px-4 pb-3 pt-4 text-left">
             <div className="flex items-center justify-between gap-2">
-              <DrawerTitle className="text-xl">Player Rivalries</DrawerTitle>
+              <DrawerTitle className="text-lg">Rivalries</DrawerTitle>
               <TeamSelect value={selected} onChange={setSelected} options={inningsOptions} />
             </div>
-            <DrawerDescription>Click on rivalry to view more details</DrawerDescription>
+            <DrawerDescription>Every batter vs bowler match-up. Tap one for details.</DrawerDescription>
           </DrawerHeader>
           <PlayerRivalries balls={selectedInnings.balls} nameOf={nameOf} />
         </DrawerContent>

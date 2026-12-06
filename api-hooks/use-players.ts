@@ -1,4 +1,3 @@
-import axios from "axios";
 import { Player } from "@prisma/client";
 import {
   keepPreviousData,
@@ -6,12 +5,15 @@ import {
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
+import axios from "axios";
 
 import { queryKeys } from "@/lib/query-keys";
+import { calcBestPerformance, getMVP } from "@/lib/utils";
 import {
   CreatePlayerSchema,
   UpdatePlayerSchema,
 } from "@/lib/validation/player";
+import { getRecords } from "@/services/get-records";
 
 // Stable while loading, so effects depending on the list don't re-run every render.
 const NO_ITEMS: never[] = [];
@@ -39,9 +41,10 @@ export function getPlayersQueryOptions(params: PlayersParams = {}) {
   return {
     queryKey: queryKeys.players.all(params),
     queryFn: async () => {
-      const { data } = await axios.get<{ players: PlayerSimple[]; count: number }>(
-        buildPlayersUrl(params),
-      );
+      const { data } = await axios.get<{
+        players: PlayerSimple[];
+        count: number;
+      }>(buildPlayersUrl(params));
       return data;
     },
   };
@@ -60,21 +63,36 @@ export function usePlayers(params: PlayersParams = {}) {
   };
 }
 
+/**
+ * Players ranked by form: MVP points over their last 10 matches (same scoring as
+ * the Records → MVP table). Players without recent matches aren't included.
+ */
 export function useSortedPlayersByPerformance(options?: { enabled?: boolean }) {
-  const { data: sortedPlayers = [], isFetched, refetch, isFetching } = useQuery(
-    {
-      ...options,
-      queryKey: queryKeys.players.performance,
-      queryFn: async () => {
-        const { data } = await axios.get<
-          { id: string; name: string; points: number }[]
-        >("/api/players/records");
-        return data;
-      },
+  const {
+    data: sortedPlayers = NO_ITEMS,
+    isFetched,
+    refetch,
+    isFetching,
+  } = useQuery({
+    ...options,
+    queryKey: queryKeys.players.performance,
+    queryFn: async () => {
+      const records = await getRecords({});
+      return calcBestPerformance({ playersPerformance: getMVP(records) })
+        .map((p) => ({
+          id: p.playerId,
+          name: p.name,
+          points: Math.round(p.points ?? 0),
+        }))
+        .sort((a, b) => b.points - a.points);
     },
-  );
+  });
   return {
-    sortedPlayers,
+    sortedPlayers: sortedPlayers as {
+      id: string;
+      name: string;
+      points: number;
+    }[],
     isLoading: isFetching,
     isSorted: isFetched,
     sort: refetch,
@@ -91,7 +109,8 @@ export function useCreatePlayer() {
       );
       return data;
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: queryKeys.players.all() }),
+    onSuccess: () =>
+      qc.invalidateQueries({ queryKey: queryKeys.players.all() }),
   });
 }
 
@@ -102,7 +121,8 @@ export function useCreateMultiplePlayers() {
       const { data } = await axios.post("/api/players/multiple", { names });
       return data;
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: queryKeys.players.all() }),
+    onSuccess: () =>
+      qc.invalidateQueries({ queryKey: queryKeys.players.all() }),
   });
 }
 
@@ -113,7 +133,8 @@ export function useUpdatePlayer() {
       const { data } = await axios.patch(`/api/players/${id}`, payload);
       return data;
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: queryKeys.players.all() }),
+    onSuccess: () =>
+      qc.invalidateQueries({ queryKey: queryKeys.players.all() }),
   });
 }
 
@@ -124,7 +145,8 @@ export function useDeletePlayer() {
       const { data } = await axios.delete(`/api/players/${id}`);
       return data;
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: queryKeys.players.all() }),
+    onSuccess: () =>
+      qc.invalidateQueries({ queryKey: queryKeys.players.all() }),
   });
 }
 
@@ -135,6 +157,7 @@ export function useSortPlayers() {
       const { data } = await axios.patch("/api/players/sort", { players });
       return data;
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: queryKeys.players.all() }),
+    onSuccess: () =>
+      qc.invalidateQueries({ queryKey: queryKeys.players.all() }),
   });
 }

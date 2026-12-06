@@ -9,19 +9,41 @@ import {
   oversStr,
   type InningsState,
 } from "@/lib/scoring";
+import { cn } from "@/lib/utils";
 import type { PlayerSimplified } from "@/types";
 
-import {
-  Table,
-  TableBody,
-  TableCaption,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
-
 type NameOf = (id: string) => string;
+
+/** Name column takes the rest; numbers are narrow, right-aligned and tabular. */
+const NUM = "w-9 px-1 text-right tabular-nums sm:w-14";
+const NUM_WIDE = "w-11 px-1 text-right tabular-nums sm:w-16";
+
+function SectionHead({ children }: { children: React.ReactNode }) {
+  return (
+    <h3 className="px-3 pb-1 pt-4 text-xs font-bold uppercase tracking-wide text-muted-foreground">
+      {children}
+    </h3>
+  );
+}
+
+export function InningsHeader({ innings }: { innings: InningsState }) {
+  return (
+    <div className="flex items-end justify-between gap-3 rounded-xl bg-primary/5 px-3 py-3">
+      <div className="min-w-0">
+        <p className="truncate text-sm font-semibold">{innings.battingTeam.name}</p>
+        <p className="text-xs text-muted-foreground">
+          Run rate {innings.runRate.toFixed(2)}
+        </p>
+      </div>
+      <p className="shrink-0 tabular-nums">
+        <span className="text-2xl font-bold">
+          {innings.runs}/{innings.wickets}
+        </span>{" "}
+        <span className="text-sm text-muted-foreground">({oversStr(innings.legalBalls)} ov)</span>
+      </p>
+    </div>
+  );
+}
 
 export function BattingCard({
   innings,
@@ -40,75 +62,95 @@ export function BattingCard({
     [...innings.balls].reverse().find(
       (b) => b.batsmanId === id || b.nonStrikerId === id || b.wicket?.playerOutId === id,
     );
+  const { extras } = innings;
 
   return (
-    <>
-      <Table>
-        {!!yetToBat.length && (
-          <TableCaption className="mt-8 border-t py-2 font-bold uppercase">Yet to bat</TableCaption>
-        )}
-        <TableHeader>
-          <TableRow>
-            <TableHead className="text-left">Batting</TableHead>
-            <TableHead>R</TableHead>
-            <TableHead>B</TableHead>
-            <TableHead>4s</TableHead>
-            <TableHead>6s</TableHead>
-            <TableHead>S/R</TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
+    <section>
+      <SectionHead>Batting</SectionHead>
+      <table className="w-full table-fixed text-sm">
+        <thead>
+          <tr className="border-b text-xs text-muted-foreground">
+            <th className="px-3 py-2 text-left font-medium">Batter</th>
+            <th className={cn(NUM, "font-medium")}>R</th>
+            <th className={cn(NUM, "font-medium")}>B</th>
+            <th className={cn(NUM, "font-medium")}>4s</th>
+            <th className={cn(NUM, "font-medium")}>6s</th>
+            <th className={cn(NUM_WIDE, "pr-3 font-medium")}>SR</th>
+          </tr>
+        </thead>
+        <tbody>
           {order.map((id) => {
             const line = battingLine(innings.balls, id);
             const last = lastEntry(id);
-            const retired = !line.isOut && !!last && isRetirement(last) && last.wicket!.playerOutId === id;
+            const retired =
+              !line.isOut && !!last && isRetirement(last) && last.wicket!.playerOutId === id;
+            const notOut = !line.isOut && !retired;
             const d = line.dismissal;
             return (
-              <TableRow key={id}>
-                <TableCell className="text-left font-semibold">
-                  <p>
-                    {nameOf(id)} {!line.isOut && !retired && "*"}
+              <tr key={id} className="border-b align-top last:border-0">
+                <td className="px-3 py-2">
+                  <p className={cn("truncate font-medium", notOut && "text-primary")}>
+                    {nameOf(id)}
+                    {notOut && "*"}
                   </p>
-                  {(d || retired) && (
-                    <span className="mt-0.5 text-[13px] text-muted-foreground">
-                      {d
-                        ? dismissalText(d.wicket.kind, nameOf(d.bowlerId), d.wicket.fielderId ? nameOf(d.wicket.fielderId) : null)
-                        : "retired hurt"}
-                    </span>
-                  )}
-                </TableCell>
-                <TableCell>{line.runs}</TableCell>
-                <TableCell>{line.balls}</TableCell>
-                <TableCell>{line.fours}</TableCell>
-                <TableCell>{line.sixes}</TableCell>
-                <TableCell>{line.strikeRate}</TableCell>
-              </TableRow>
+                  <p className="truncate text-xs text-muted-foreground">
+                    {d
+                      ? dismissalText(
+                          d.wicket.kind,
+                          nameOf(d.bowlerId),
+                          d.wicket.fielderId ? nameOf(d.wicket.fielderId) : null,
+                        )
+                      : retired
+                        ? "retired hurt"
+                        : "not out"}
+                  </p>
+                </td>
+                <td className={cn(NUM, "py-2 font-bold")}>{line.runs}</td>
+                <td className={cn(NUM, "py-2 text-muted-foreground")}>{line.balls}</td>
+                <td className={cn(NUM, "py-2")}>{line.fours}</td>
+                <td className={cn(NUM, "py-2")}>{line.sixes}</td>
+                <td className={cn(NUM_WIDE, "py-2 pr-3 text-muted-foreground")}>{line.strikeRate}</td>
+              </tr>
             );
           })}
-        </TableBody>
-      </Table>
-      <ul className="flex flex-wrap divide-x-2">
-        {yetToBat.map((p) => (
-          <li key={p.id} className="my-0.5 px-2 text-sm">
-            {p.name}
-          </li>
-        ))}
-      </ul>
-      <div className="sticky bottom-0.5 flex justify-between bg-muted p-2">
-        <span>
-          {innings.runs}/{innings.wickets} ({oversStr(innings.legalBalls)})
-        </span>
-        <span>
-          Extras: {innings.extras.total}
-          {!!innings.extras.total && (
-            <span className="text-muted-foreground">
-              {" "}
-              (wd {innings.extras.wides}, nb {innings.extras.noBalls}, b {innings.extras.byes})
+        </tbody>
+      </table>
+
+      <div className="mt-1 divide-y border-y text-sm">
+        <div className="flex items-baseline justify-between gap-2 px-3 py-2">
+          <span className="text-muted-foreground">Extras</span>
+          <span className="tabular-nums">
+            <span className="font-semibold">{extras.total}</span>
+            {!!extras.total && (
+              <span className="text-xs text-muted-foreground">
+                {" "}
+                (wd {extras.wides}, nb {extras.noBalls}, b {extras.byes})
+              </span>
+            )}
+          </span>
+        </div>
+        <div className="flex items-baseline justify-between gap-2 bg-muted/50 px-3 py-2">
+          <span className="font-semibold">Total</span>
+          <span className="tabular-nums">
+            <span className="font-bold">
+              {innings.runs}/{innings.wickets}
+            </span>{" "}
+            <span className="text-xs text-muted-foreground">
+              ({oversStr(innings.legalBalls)} ov, RR {innings.runRate.toFixed(2)})
             </span>
-          )}
-        </span>
+          </span>
+        </div>
       </div>
-    </>
+
+      {!!yetToBat.length && (
+        <div className="px-3 pt-3 text-sm">
+          <span className="text-xs font-bold uppercase tracking-wide text-muted-foreground">
+            Yet to bat:{" "}
+          </span>
+          {yetToBat.map((p) => p.name).join(", ")}
+        </div>
+      )}
+    </section>
   );
 }
 
@@ -119,51 +161,56 @@ export function BowlingCard({ innings, nameOf }: { innings: InningsState; nameOf
   const fow = fallOfWickets(innings.balls);
 
   return (
-    <>
-      <Table>
-        <TableHeader>
-          <TableRow>
-            <TableHead className="text-left">Bowling</TableHead>
-            <TableHead>O</TableHead>
-            <TableHead>M</TableHead>
-            <TableHead>W</TableHead>
-            <TableHead>R</TableHead>
-            <TableHead>Econ</TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
+    <section>
+      <SectionHead>Bowling</SectionHead>
+      <table className="w-full table-fixed text-sm">
+        <thead>
+          <tr className="border-b text-xs text-muted-foreground">
+            <th className="px-3 py-2 text-left font-medium">Bowler</th>
+            <th className={cn(NUM, "font-medium")}>O</th>
+            <th className={cn(NUM, "font-medium")}>M</th>
+            <th className={cn(NUM, "font-medium")}>R</th>
+            <th className={cn(NUM, "font-medium")}>W</th>
+            <th className={cn(NUM_WIDE, "pr-3 font-medium")}>Econ</th>
+          </tr>
+        </thead>
+        <tbody>
           {bowlers.map((id) => {
             const line = bowlingLine(innings.balls, id);
             return (
-              <TableRow key={id}>
-                <TableCell className="text-left font-semibold">{nameOf(id)}</TableCell>
-                <TableCell>{oversStr(line.balls)}</TableCell>
-                <TableCell>{line.maidens}</TableCell>
-                <TableCell>{line.wickets}</TableCell>
-                <TableCell>{line.runs}</TableCell>
-                <TableCell>{line.economy}</TableCell>
-              </TableRow>
+              <tr key={id} className="border-b last:border-0">
+                <td className="truncate px-3 py-2.5 font-medium">{nameOf(id)}</td>
+                <td className={cn(NUM, "py-2.5")}>{oversStr(line.balls)}</td>
+                <td className={cn(NUM, "py-2.5 text-muted-foreground")}>{line.maidens}</td>
+                <td className={cn(NUM, "py-2.5")}>{line.runs}</td>
+                <td className={cn(NUM, "py-2.5 font-bold")}>{line.wickets}</td>
+                <td className={cn(NUM_WIDE, "py-2.5 pr-3 text-muted-foreground")}>{line.economy}</td>
+              </tr>
             );
           })}
-        </TableBody>
-      </Table>
+        </tbody>
+      </table>
+
       {!!fow.length && (
-        <div>
-          <h6 className="mt-8 border-t px-2 py-2 text-center text-sm font-bold uppercase text-muted-foreground">
-            Fall of wickets
-          </h6>
-          <ul className="flex flex-wrap divide-x-2">
+        <>
+          <SectionHead>Fall of wickets</SectionHead>
+          <ul className="flex flex-wrap gap-1.5 px-3 pb-2">
             {fow.map((w) => (
-              <li key={w.wicketNo} className="my-1 px-2 text-sm">
-                {w.score}/{w.wicketNo}{" "}
+              <li
+                key={w.wicketNo}
+                className="rounded-md border bg-card px-2 py-1 text-xs tabular-nums"
+              >
+                <span className="font-semibold">
+                  {w.score}/{w.wicketNo}
+                </span>{" "}
                 <span className="text-muted-foreground">
-                  ({abbreviateName(nameOf(w.playerOutId))}, {oversStr(w.legalBalls, true)} ov)
+                  {abbreviateName(nameOf(w.playerOutId))}, {oversStr(w.legalBalls, true)}
                 </span>
               </li>
             ))}
           </ul>
-        </div>
+        </>
       )}
-    </>
+    </section>
   );
 }

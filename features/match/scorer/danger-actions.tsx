@@ -2,62 +2,93 @@ import { useState } from "react";
 
 import Link from "next/link";
 
-import { ChevronLeft, MoreVertical } from "lucide-react";
+import { ChevronLeft, MoreVertical, RotateCcw, Undo2 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-
-import RestartButton from "../restart-button";
 
 function DangerActions({
   handleRestart,
   handleUndo,
   backLink,
+  backLabel = "Back to matches",
 }: {
   handleRestart: () => void;
   handleUndo: () => void;
   backLink: string;
+  backLabel?: string;
 }) {
-  const [showMenu, setShowMenu] = useState(false);
+  const [confirmRestart, setConfirmRestart] = useState(false);
+
   return (
-    <DropdownMenu open={showMenu} onOpenChange={() => setShowMenu(!showMenu)}>
-      <DropdownMenuTrigger asChild>
-        <Button
-          name="danger-actions"
-          title="danger-actions"
-          size="icon"
-          variant="secondary"
-        >
-          <MoreVertical size={20} />
-        </Button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent className="grid w-40 gap-2 p-4" align="end">
-        <Button size="sm" variant="outline" asChild>
-          <Link href={backLink}>
-            <ChevronLeft className="size-4" strokeWidth={1.5} />
-            Back
-          </Link>
-        </Button>
-        <RestartButton
-          onClick={handleRestart}
-          handleCloseMenu={() => setShowMenu(false)}
-        />
-        <Button
-          size="sm"
-          variant="destructive"
-          onClick={() => {
-            setShowMenu(false);
-            handleUndo();
-          }}
-        >
-          Undo
-        </Button>
-      </DropdownMenuContent>
-    </DropdownMenu>
+    <>
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button
+            name="danger-actions"
+            title="danger-actions"
+            aria-label="Match actions"
+            size="icon"
+            variant="secondary"
+          >
+            <MoreVertical size={20} />
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end" className="w-48">
+          <DropdownMenuItem asChild>
+            <Link href={backLink}>
+              <ChevronLeft /> {backLabel}
+            </Link>
+          </DropdownMenuItem>
+          <DropdownMenuItem onClick={handleUndo}>
+            <Undo2 /> Undo last ball
+          </DropdownMenuItem>
+          <DropdownMenuSeparator />
+          <DropdownMenuItem variant="destructive" onClick={() => setConfirmRestart(true)}>
+            <RotateCcw /> Restart match
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
+
+      <Dialog open={confirmRestart} onOpenChange={setConfirmRestart}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Restart this match?</DialogTitle>
+            <DialogDescription>
+              Every ball scored so far will be deleted. This can&apos;t be undone.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setConfirmRestart(false)}>
+              Cancel
+            </Button>
+            <Button
+              variant="destructive"
+              onClick={() => {
+                handleRestart();
+                setConfirmRestart(false);
+              }}
+            >
+              Restart match
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </>
   );
 }
 

@@ -1,9 +1,9 @@
-import type { MatchState } from "@/lib/scoring";
+import { oversStr, type MatchState } from "@/lib/scoring";
 import type { MatchExtended } from "@/types";
 
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
-import { BattingCard, BowlingCard } from "./score";
+import { BattingCard, BowlingCard, InningsHeader } from "./score";
 
 interface ScorecardProps {
   match: MatchExtended;
@@ -19,30 +19,41 @@ function Scorecard({ match, state }: ScorecardProps) {
     return {
       id: String(inn.index),
       name: inn.battingTeam.name,
-      content: (
-        <div className="space-y-2">
+      score: inn.balls.length ? `${inn.runs}/${inn.wickets} (${oversStr(inn.legalBalls)})` : "Yet to bat",
+      content: inn.balls.length ? (
+        <div className="pb-6">
+          <InningsHeader innings={inn} />
           <BattingCard innings={inn} nameOf={nameOf} players={roster} />
           <BowlingCard innings={inn} nameOf={nameOf} />
         </div>
+      ) : (
+        <p className="py-12 text-center text-sm text-muted-foreground">
+          {inn.battingTeam.name} haven&apos;t batted yet.
+        </p>
       ),
     };
   });
 
   return (
-    <Tabs defaultValue={String(state.current)} className="h-full overflow-y-auto">
-      <div className="sticky top-0 z-10 mx-auto w-full max-w-7xl bg-background pb-2 max-[1300px]:px-2">
-        <TabsList className="divide-x divide-foreground/40 px-0 max-sm:w-full">
+    <Tabs defaultValue={String(state.current)} className="min-h-0 flex-1 overflow-y-auto">
+      <div className="sticky top-0 z-10 mx-auto w-full max-w-3xl bg-background px-3 pb-2">
+        <TabsList className="grid h-auto w-full grid-cols-2 gap-1 p-1">
           {tabs.map((tab) => (
-            <div className="px-1 max-sm:w-1/2 sm:min-w-32" key={tab.id}>
-              <TabsTrigger value={tab.id} className="w-full px-2 text-sm font-semibold">
-                <p className="w-full truncate">{tab.name}</p>
-              </TabsTrigger>
-            </div>
+            <TabsTrigger
+              key={tab.id}
+              value={tab.id}
+              className="flex min-w-0 flex-col items-stretch gap-0.5 px-2 py-1.5"
+            >
+              <span className="truncate text-sm font-semibold">{tab.name}</span>
+              <span className="text-xs font-normal tabular-nums text-muted-foreground">
+                {tab.score}
+              </span>
+            </TabsTrigger>
           ))}
         </TabsList>
       </div>
       {tabs.map((tab) => (
-        <TabsContent key={tab.id} value={tab.id} className="mx-auto h-full w-full max-w-7xl">
+        <TabsContent key={tab.id} value={tab.id} className="mx-auto mt-0 w-full max-w-3xl px-1 sm:px-3">
           {tab.content}
         </TabsContent>
       ))}

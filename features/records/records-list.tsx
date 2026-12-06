@@ -21,26 +21,23 @@ function RecordsList() {
       value={tab ?? "runs"}
       onValueChange={(val) => setTab(val)}
     >
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-        <TabsList className="max-sm:w-full">
-          <TabsTrigger className="max-sm:w-full" value="runs">
-            Most Runs
+      <div className="mb-4 space-y-2 sm:flex sm:items-center sm:justify-between sm:gap-2 sm:space-y-0">
+        <TabsList className="grid h-auto w-full grid-cols-3 sm:inline-grid sm:w-auto">
+          <TabsTrigger value="runs" className="px-4 py-1.5">
+            Runs
           </TabsTrigger>
-          <TabsTrigger className="max-sm:w-full" value="wickets">
-            Most Wickets
+          <TabsTrigger value="wickets" className="px-4 py-1.5">
+            Wickets
           </TabsTrigger>
-          <TabsTrigger className="max-sm:w-full" value="mvp">
+          <TabsTrigger value="mvp" className="px-4 py-1.5">
             MVP
           </TabsTrigger>
         </TabsList>
-        <div className="flex gap-2 max-sm:w-full">
+        <div className="grid grid-cols-2 gap-2 sm:flex">
           <DatePicker date={date} setDate={setDate} />
-          <label
-            htmlFor="lastMatchesSelection-records"
-            className="sr-only"
-          ></label>
           <Select
-            className="w-fit max-sm:w-full"
+            aria-label="Matches to include"
+            className="h-9 px-2 sm:w-40"
             value={matches ?? "10"}
             onChange={(e) => setMatches(e.target.value)}
           >

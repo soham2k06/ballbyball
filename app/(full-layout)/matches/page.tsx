@@ -1,5 +1,6 @@
 import { Metadata } from "next";
 
+import { getSharedUserName } from "@/lib/server/shared-user";
 import { checkSession } from "@/lib/utils";
 
 import MatchList from "@/features/matches/list";
@@ -17,14 +18,9 @@ async function Matches({ searchParams }: Props) {
   const { user: userRef } = await searchParams;
   if (!userRef) await checkSession();
 
-  return (
-    <div className="w-full">
-      <h1 className="mb-4 text-3xl font-semibold tracking-tight max-sm:text-xl">
-        Matches
-      </h1>
-      <MatchList />
-    </div>
-  );
+  const sharedName = await getSharedUserName(userRef);
+
+  return <MatchList sharedName={sharedName} />;
 }
 
 export default Matches;

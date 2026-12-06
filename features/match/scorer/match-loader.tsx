@@ -4,8 +4,8 @@ import { useMatch } from "@/lib/hooks";
 
 import { Skeleton } from "@/components/ui/skeleton";
 
-import NoMatchFound from "./no-match-found";
 import ScorerLayout from "./main-layout";
+import NoMatchFound from "./no-match-found";
 
 interface MatchLoaderProps {
   matchId: string;

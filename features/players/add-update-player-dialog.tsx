@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Player } from "@prisma/client";
@@ -17,6 +17,7 @@ import { Button } from "@/components/ui/button";
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
@@ -26,6 +27,7 @@ import {
   FormControl,
   FormField,
   FormItem,
+  FormLabel,
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
@@ -54,6 +56,9 @@ function AddUpdatePlayerDialog({
 
   const { mutate: createMutate } = useCreatePlayer();
   const { mutate: updateMutate } = useUpdatePlayer();
+
+  // "Save & add another" keeps the dialog open for the next name.
+  const keepOpen = useRef(false);
 
   async function onSubmit(data: CreatePlayerSchema | UpdatePlayerSchema) {
     if (!!playerToUpdate) {
@@ -91,7 +96,11 @@ function AddUpdatePlayerDialog({
       ...prevData,
       { id: newId, ...data } as Player,
     ]);
-    setOpen(false);
+    if (keepOpen.current) {
+      reset({ name: "" });
+      setTimeout(() => form.setFocus("name"), 0);
+    } else setOpen(false);
+    keepOpen.current = false;
 
     createMutate(data, {
       onError: (error) => {
@@ -107,23 +116,41 @@ function AddUpdatePlayerDialog({
     if (open && playerToUpdate) reset(playerToUpdate);
   }, [open, playerToUpdate, reset]);
 
+  const editing = !!playerToUpdate;
+
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      <DialogContent className="rounded-md p-4">
+    <Dialog
+      open={open}
+      onOpenChange={(o) => {
+        setOpen(o);
+        if (!o && !editing) reset({ name: "" });
+      }}
+    >
+      <DialogContent>
         <DialogHeader>
-          <DialogTitle>
-            {!!playerToUpdate ? "Update" : "Add"} Player
-          </DialogTitle>
+          <DialogTitle>{editing ? "Rename player" : "Add player"}</DialogTitle>
+          <DialogDescription>
+            {editing ? "The new name shows everywhere, including past matches." : "Add someone who plays with you."}
+          </DialogDescription>
         </DialogHeader>
         <Form {...form}>
-          <form onSubmit={handleSubmit(onSubmit)} className="space-y-3">
+          <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
             <FormField
               control={control}
               name="name"
               render={({ field }) => (
                 <FormItem>
+                  <FormLabel>Name</FormLabel>
                   <FormControl>
-                    <Input placeholder="Player name" {...field} />
+                    <Input
+                      placeholder="e.g. Rahul"
+                      autoFocus
+                      autoComplete="off"
+                      autoCapitalize="words"
+                      enterKeyHint="done"
+                      {...field}
+                      value={field.value ?? ""}
+                    />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -131,8 +158,18 @@ function AddUpdatePlayerDialog({
             />
 
             <DialogFooter>
+              {!editing && (
+                <Button
+                  type="submit"
+                  variant="outline"
+                  disabled={!isDirty}
+                  onClick={() => (keepOpen.current = true)}
+                >
+                  Save & add another
+                </Button>
+              )}
               <Button type="submit" disabled={!isDirty}>
-                {!!playerToUpdate ? "Update" : "Add"}
+                {editing ? "Save" : "Add player"}
               </Button>
             </DialogFooter>
           </form>

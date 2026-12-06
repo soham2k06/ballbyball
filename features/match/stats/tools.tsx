@@ -1,10 +1,10 @@
+import { useStatsOpenContext } from "@/contexts/stats-open-context";
 import type { Scorer } from "@/lib/hooks/use-scorer";
 import { abbreviateEntity } from "@/lib/utils";
 import type { MatchExtended } from "@/types";
 
 import Scorecard from "@/features/match/player-scores/scorecard";
 
-import { useStatsOpenContext } from "@/contexts/stats-open-context";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -35,9 +35,9 @@ function Tools({ match, scorer, readOnly }: ToolsProps) {
         <DrawerTrigger asChild>
           <Button className="w-full">Scorecard</Button>
         </DrawerTrigger>
-        <DrawerContent className="max-h-[95dvh] overflow-y-hidden">
-          <DrawerHeader className="sm:mb-2 sm:py-4">
-            <DrawerTitle className="text-center text-2xl">
+        <DrawerContent className="h-[92dvh] overflow-y-hidden">
+          <DrawerHeader className="pb-2 sm:py-3">
+            <DrawerTitle className="text-center text-lg">
               {short(first.battingTeam.name)} vs {short(second.battingTeam.name)}
             </DrawerTitle>
           </DrawerHeader>

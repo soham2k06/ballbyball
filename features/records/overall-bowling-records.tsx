@@ -1,8 +1,7 @@
 import { getBowlerBestSpellStr, round } from "@/lib/utils";
 import { BowlingRecordsType } from "@/types";
 
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Skeleton } from "@/components/ui/skeleton";
+import { StatGrid } from "./records-table";
 
 function OverallBowlingRecords({
   bowlingRecords,
@@ -69,87 +68,30 @@ function OverallBowlingRecords({
   const bestSpell = allRecords.bestSpell;
 
   return (
-    <Card className="mt-6">
-      <CardHeader>
-        <CardTitle>Overall Stats</CardTitle>
-      </CardHeader>
-      <CardContent className="grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
-        <StatCard
-          isFetching={isFetching}
-          title="Wickets"
-          stat={allRecords.wickets}
-        />
-        <StatCard
-          isFetching={isFetching}
-          title="Economy"
-          stat={
-            allRecords.totalBalls
-              ? round(allRecords.runsConceded / (allRecords.totalBalls / 6))
-              : "-"
-          }
-        />
-        <StatCard
-          isFetching={isFetching}
-          title="Balls per wicket"
-          stat={
-            allRecords.totalBalls
-              ? round(allRecords.totalBalls / allRecords.wickets)
-              : "-"
-          }
-        />
-        <StatCard
-          isFetching={isFetching}
-          title="Best"
-          stat={
-            bestSpell.runs && bestSpell.wickets
-              ? `${getBowlerBestSpellStr(bestSpell)} by ${bestSpell.playerName}`
-              : "-"
-          }
-        />
-        <StatCard isFetching={isFetching} title="Dots" stat={allRecords.dots} />
-        <StatCard
-          isFetching={isFetching}
-          title="Maidens"
-          stat={allRecords.maidens}
-        />
-        <StatCard
-          isFetching={isFetching}
-          title="3 wickets"
-          stat={allRecords.threeHauls}
-        />
-        <StatCard
-          isFetching={isFetching}
-          title="5 wickets"
-          stat={allRecords.fiveHauls}
-        />
-        <StatCard
-          isFetching={isFetching}
-          title="Hattricks"
-          stat={allRecords.hattricks}
-        />
-      </CardContent>
-    </Card>
-  );
-}
-
-function StatCard({
-  title,
-  stat,
-  isFetching,
-}: {
-  title: string;
-  stat: string | number | undefined;
-  isFetching: boolean;
-}) {
-  return (
-    <div className="rounded-md bg-muted p-2">
-      <h3 className="font-semibold text-muted-foreground">{title}</h3>
-      {isFetching ? (
-        <Skeleton className="h-5 w-20 bg-primary/10" />
-      ) : (
-        <p className="truncate text-xl font-semibold">{stat}</p>
-      )}
-    </div>
+    <StatGrid
+      isLoading={isFetching}
+      items={[
+        { label: "Wickets", value: allRecords.wickets },
+        {
+          label: "Best bowling",
+          value: bestSpell.wickets ? getBowlerBestSpellStr(bestSpell) : "-",
+          by: bestSpell.wickets ? bestSpell.playerName : undefined,
+        },
+        {
+          label: "Economy",
+          value: allRecords.totalBalls ? round(allRecords.runsConceded / (allRecords.totalBalls / 6)) : "-",
+        },
+        {
+          label: "Balls per wicket",
+          value: allRecords.wickets ? round(allRecords.totalBalls / allRecords.wickets) : "-",
+        },
+        { label: "Dot balls", value: allRecords.dots },
+        { label: "Maidens", value: allRecords.maidens },
+        { label: "3-wicket hauls", value: allRecords.threeHauls },
+        { label: "5-wicket hauls", value: allRecords.fiveHauls },
+        { label: "Hat-tricks", value: allRecords.hattricks },
+      ]}
+    />
   );
 }
 

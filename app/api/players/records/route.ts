@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 
-import { endOfDay, startOfDay } from "date-fns";
-
+import { parseDateRange } from "@/lib/date-range";
 import { errorResponse } from "@/lib/server/http";
 import { buildRecords, loadMatchesWithBalls } from "@/lib/server/records";
 import { getValidatedUser } from "@/lib/utils";
@@ -11,16 +10,14 @@ export async function GET(req: NextRequest) {
     const params = req.nextUrl.searchParams;
     const userRef = params.get("user");
     const numMatches = params.get("matches");
-    const date = params.get("date");
+    const range = parseDateRange(params.get("date"));
     const userId = userRef ?? (await getValidatedUser());
 
     const take = numMatches && numMatches !== "all" ? parseInt(numMatches) : undefined;
     const matches = await loadMatchesWithBalls(
       {
         userId,
-        ...(date && {
-          createdAt: { gte: startOfDay(new Date(date)), lte: endOfDay(new Date(date)) },
-        }),
+        ...(range && { createdAt: { gte: range.from, lte: range.to } }),
       },
       Number.isFinite(take) ? take : undefined,
     );

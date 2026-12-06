@@ -9,10 +9,13 @@ export const metadata: Metadata = {
 
 function RecordsPage() {
   return (
-    <div>
-      <h1 className="mb-4 text-3xl font-semibold tracking-tight max-sm:text-xl">
-        Records
-      </h1>
+    <div className="w-full">
+      <div className="mb-4">
+        <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Records</h1>
+        <p className="mt-1 text-sm text-muted-foreground">
+          Leaderboards across your matches. Filter by date or recent matches.
+        </p>
+      </div>
       <RecordsList />
     </div>
   );

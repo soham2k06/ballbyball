@@ -1,175 +1,172 @@
-import { zodResolver } from "@hookform/resolvers/zod";
+import { useMemo, useState } from "react";
+
 import { Player } from "@prisma/client";
-import { Minus, Plus } from "lucide-react";
-import { useFieldArray, useForm } from "react-hook-form";
-import { z } from "zod";
+import { X } from "lucide-react";
 
 import { useCreateMultiplePlayers } from "@/lib/hooks";
-import { toastError } from "@/lib/utils";
+import { cn, toastError } from "@/lib/utils";
 import { OverlayStateProps } from "@/types";
 
-import { Button } from "@/components/ui/button";
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
+  DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import {
-  Form,
-  FormControl,
-  FormField,
-  FormItem,
-  FormMessage,
-} from "@/components/ui/form";
-import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import LoadingButton from "@/components/ui/loading-button";
+import { Textarea } from "@/components/ui/textarea";
 
-const uniqueArray = (arr: string[]) => new Set(arr).size === arr.length;
-
-const schema = z.object({
-  names: z
-    .array(z.string().min(1).max(20))
-    .min(1)
-    .refine((value) => uniqueArray(value), {
-      message: "Player names must be unique.",
-    }),
-});
+const MAX_NAME = 20;
 
 interface AddMultiplePlayersDialogProps extends OverlayStateProps {
   setPlayerData: React.Dispatch<React.SetStateAction<(Player | undefined)[]>>;
 }
 
-function AddMultiplePlayersDialog({
-  open,
-  setOpen,
-  setPlayerData,
-}: AddMultiplePlayersDialogProps) {
-  const form = useForm<{ names: string[] }>({
-    resolver: zodResolver(schema),
-  });
+/** One name per line (commas work too). */
+function parseNames(text: string) {
+  const seen = new Set<string>();
+  return text
+    .split(/[\n,]/)
+    .map((n) => n.trim().replace(/\s+/g, " "))
+    .filter(Boolean)
+    .map((name) => {
+      const key = name.toLowerCase();
+      const duplicate = seen.has(key);
+      seen.add(key);
+      return { name, duplicate, tooLong: name.length > MAX_NAME };
+    });
+}
 
-  const { handleSubmit, control, reset } = form;
-
-  const { fields, append, remove } = useFieldArray({
-    control,
-    name: "names" as never,
-    shouldUnregister: false,
-  });
+function AddMultiplePlayersDialog({ open, setOpen, setPlayerData }: AddMultiplePlayersDialogProps) {
+  const [text, setText] = useState("");
+  const entries = useMemo(() => parseNames(text), [text]);
+  const valid = entries.filter((e) => !e.duplicate && !e.tooLong).map((e) => e.name);
+  const problems = entries.length - valid.length;
 
   const { mutate, isPending } = useCreateMultiplePlayers();
 
-  function onSubmit(data: { names: string[] }) {
-    setPlayerData((prevData) => [
-      ...prevData,
-      ...(data.names.map((name) => {
-        const newId = "optimistic" + Math.random().toString(36);
-        return { name, id: newId };
-      }) as Player[]),
+  function removeEntry(index: number) {
+    setText(
+      entries
+        .filter((_, i) => i !== index)
+        .map((e) => e.name)
+        .join("\n"),
+    );
+  }
+
+  function onSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    if (!valid.length || problems) return;
+    const names = valid;
+    setPlayerData((prev) => [
+      ...prev,
+      ...(names.map((name) => ({
+        name,
+        id: "optimistic" + Math.random().toString(36),
+      })) as Player[]),
     ]);
     setOpen(false);
 
-    mutate(data.names, {
+    mutate(names, {
       onError: (error) => {
         toastError(error);
-        setPlayerData((prevData) =>
-          prevData.filter((player) => !data.names.includes(player?.name ?? "")),
-        );
+        setPlayerData((prev) => prev.filter((p) => !names.includes(p?.name ?? "")));
       },
-      onSuccess: () => reset(),
+      onSuccess: () => setText(""),
     });
-  }
-
-  function handleAdd(index: number) {
-    append("");
-    setTimeout(() => {
-      const lastInput = document.getElementById(`player-input-${index + 1}`);
-      lastInput?.focus();
-    }, 0);
-  }
-
-  function handleEnterKeyPress(
-    event: React.KeyboardEvent<HTMLInputElement>,
-    index: number,
-  ) {
-    if (event.key === "Enter") {
-      event.preventDefault();
-      handleAdd(index);
-    }
   }
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>Add Multiple Player</DialogTitle>
+      <DialogContent className="gap-0 p-0 sm:p-0">
+        <DialogHeader className="border-b p-4">
+          <DialogTitle>Add multiple players</DialogTitle>
+          <DialogDescription>
+            Type or paste names, one per line. Commas work too.
+          </DialogDescription>
         </DialogHeader>
-        <Form {...form}>
-          <form
-            onSubmit={handleSubmit(onSubmit)}
-            className="flex h-96 flex-col justify-between"
-          >
-            <ul className="h-full space-y-4 overflow-y-auto p-1">
-              {(fields.length
-                ? fields
-                : [{ id: Math.random().toString(36), name: "" }]
-              ).map((name, index) => (
-                <div key={name.id} className="flex items-center gap-4">
-                  <FormField
-                    name={`names.${index}`}
-                    control={control}
-                    render={({ field }) => (
-                      <FormItem className="w-full">
-                        <FormControl>
-                          <Input
-                            autoFocus
-                            id={`player-input-${index}`}
-                            placeholder="Player name"
-                            className="w-full"
-                            {...field}
-                            onKeyDown={(e) => handleEnterKeyPress(e, index)}
-                          />
-                        </FormControl>
-                        <FormMessage />
-                        {!!form.formState.errors.names?.root && (
-                          <p className="text-sm font-medium text-destructive">
-                            {form.formState.errors.names?.root.message}
-                          </p>
-                        )}
-                      </FormItem>
-                    )}
-                  />
-                  {fields.length > 1 && (
-                    <Button
-                      type="button"
-                      className="aspect-square p-0"
-                      onClick={() => remove(index)}
-                    >
-                      <Minus size={20} />
-                    </Button>
-                  )}
-                </div>
-              ))}
-            </ul>
+        <form onSubmit={onSubmit} className="flex flex-col">
+          <div className="space-y-3 p-4">
+            <Label htmlFor="bulk-player-names" className="sr-only">
+              Player names
+            </Label>
+            <Textarea
+              id="bulk-player-names"
+              autoFocus
+              rows={6}
+              value={text}
+              onChange={(e) => setText(e.target.value)}
+              placeholder={"Rahul\nAmit\nPriya"}
+              autoCapitalize="words"
+              className="resize-none text-base sm:text-sm"
+            />
 
-            <div className="sticky bottom-0 mt-4 flex gap-2 bg-popover">
-              <Button
-                type="button"
-                variant="secondary"
-                onClick={() => handleAdd(fields.length)}
-              >
-                <Plus /> Add Field
-              </Button>
-              <LoadingButton
-                type="submit"
-                disabled={isPending}
-                loading={isPending}
-              >
-                {isPending ? "Adding..." : "Add Players"}
-              </LoadingButton>
-            </div>
-          </form>
-        </Form>
+            {!!entries.length && (
+              <div>
+                <p className="mb-2 text-xs text-muted-foreground">
+                  {valid.length} player{valid.length === 1 ? "" : "s"} to add
+                  {!!problems && (
+                    <span className="text-destructive">
+                      {" "}
+                      · fix {problems} highlighted name{problems === 1 ? "" : "s"}
+                    </span>
+                  )}
+                </p>
+                <ul className="flex max-h-40 flex-wrap gap-1.5 overflow-y-auto">
+                  {entries.map((entry, i) => (
+                    <li
+                      key={`${entry.name}-${i}`}
+                      className={cn(
+                        "flex max-w-full items-center gap-1 rounded-full border py-0.5 pl-2.5 pr-1 text-xs",
+                        entry.duplicate || entry.tooLong
+                          ? "border-destructive/50 bg-destructive/10 text-destructive"
+                          : "bg-muted",
+                      )}
+                      title={
+                        entry.duplicate
+                          ? "Listed twice"
+                          : entry.tooLong
+                            ? `Longer than ${MAX_NAME} characters`
+                            : undefined
+                      }
+                    >
+                      <span className="truncate">{entry.name}</span>
+                      {(entry.duplicate || entry.tooLong) && (
+                        <span className="shrink-0 font-medium">
+                          {entry.duplicate ? "· twice" : "· too long"}
+                        </span>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => removeEntry(i)}
+                        className="flex size-5 shrink-0 items-center justify-center rounded-full hover:bg-foreground/10"
+                        aria-label={`Remove ${entry.name}`}
+                      >
+                        <X className="size-3" />
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </div>
+
+          <DialogFooter className="sticky bottom-0 border-t bg-background p-4">
+            <LoadingButton
+              type="submit"
+              className="w-full sm:w-auto"
+              disabled={isPending || !valid.length || !!problems}
+              loading={isPending}
+            >
+              {valid.length
+                ? `Add ${valid.length} player${valid.length === 1 ? "" : "s"}`
+                : "Add players"}
+            </LoadingButton>
+          </DialogFooter>
+        </form>
       </DialogContent>
     </Dialog>
   );

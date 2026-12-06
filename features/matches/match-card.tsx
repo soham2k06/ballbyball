@@ -1,28 +1,22 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 
-import { Edit, Eye, MoreHorizontal, Play, Trash2 } from "lucide-react";
+import { Edit, Eye, MoreVertical, Play, Trash2 } from "lucide-react";
 
 import { matchSetup } from "@/lib/hooks/use-scorer";
 import { oversStr, replay, resultOf } from "@/lib/scoring";
+import { cn } from "@/lib/utils";
 import { UpdateMatchSchema } from "@/lib/validation/match";
 import { MatchExtended } from "@/types";
 
 import { Button } from "@/components/ui/button";
 import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { TypographyP } from "@/components/ui/typography";
 
 type Team = { teams: { id: string }[] };
 
@@ -34,84 +28,205 @@ interface MatchProps {
   setMatchToUpdate: (match: (UpdateMatchSchema & Team) | undefined) => void;
 }
 
+const dateFmt = new Intl.DateTimeFormat("en-IN", {
+  day: "numeric",
+  month: "short",
+  year: "numeric",
+});
+
 function MatchCard({ match, setMatchToDelete, setMatchToUpdate }: MatchProps) {
   const searchParams = useSearchParams();
   const userRef = searchParams.get("user");
 
-  const matchToUpdateVar = {
-    ...match,
-    teamIds: match.teams.map((team) => team.id),
-  };
-
-  const state = match.teams.length === 2 ? replay(matchSetup(match), match.ballEvents) : null;
+  const state =
+    match.teams.length === 2
+      ? replay(matchSetup(match), match.ballEvents)
+      : null;
+  const finished = match.hasEnded || !!state?.isOver;
   const result = state ? resultOf(state, match.hasEnded) : null;
+  const winnerId =
+    state && result && result.winner !== -1
+      ? state.setup.teams[result.winner].id
+      : null;
+  const live = !finished;
+  const notStarted = live && !match.ballEvents.length;
+
+  const chase = (() => {
+    if (!state || finished) return null;
+    if (state.current === 0) {
+      const inn = state.innings[0];
+      return inn.balls.length
+        ? `${inn.battingTeam.name} batting · ${inn.runRate.toFixed(2)} runs per over`
+        : null;
+    }
+    if (state.target == null) return null;
+    const inn = state.innings[1];
+    if (!inn.balls.length)
+      return `${inn.battingTeam.name} need ${state.target} to win`;
+    const need = state.target - inn.runs;
+    const left = inn.maxBalls - inn.legalBalls;
+    return `${inn.battingTeam.name} need ${need} off ${left} ball${left === 1 ? "" : "s"}`;
+  })();
+
+  const href = `/match/${match.id}${userRef ? `?user=${userRef}` : ""}`;
+  const canScore = live && !userRef;
 
   return (
-    <Card className="relative flex flex-col justify-between">
-      <CardHeader className="flex-row items-center justify-between gap-1 space-y-0">
-        <CardTitle className="text-lg">{match.name}</CardTitle>
-        <div className="flex items-center gap-2">
-          <Button asChild size="icon">
-            <Link
-              href={`/match/${match.id}${userRef ? `?user=${userRef}` : ""}`}
-            >
-              {!match.hasEnded && !userRef ? (
-                <Play className="size-4" />
-              ) : (
-                <Eye className="size-4" />
+    <li
+      className={cn(
+        "relative flex flex-col rounded-xl border bg-card text-card-foreground shadow-sm transition-colors",
+        live && "border-primary/40 ring-1 ring-primary/20",
+      )}
+    >
+      <div className="flex items-center gap-2 px-4 pt-3">
+        {live ? (
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-2 py-0.5 text-xs font-semibold text-primary">
+            <span className="relative flex size-2">
+              {!notStarted && (
+                <span className="absolute inline-flex size-full animate-ping rounded-full bg-primary opacity-60" />
               )}
-            </Link>
-          </Button>
+              <span className="relative inline-flex size-2 rounded-full bg-primary" />
+            </span>
+            {notStarted ? "Not started" : "In progress"}
+          </span>
+        ) : (
+          <span className="inline-flex items-center rounded-full bg-muted px-2 py-0.5 text-xs font-semibold text-muted-foreground">
+            Finished
+          </span>
+        )}
+        <span className="text-xs text-muted-foreground">
+          {dateFmt.format(new Date(match.createdAt))} · {match.overs} ov
+        </span>
 
-          {!userRef && (
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button size="icon" variant="ghost">
-                  <MoreHorizontal size={20} />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
-                <DropdownMenuItem
-                  className="gap-2 font-medium"
-                  onClick={() => setMatchToUpdate(matchToUpdateVar)}
+        {!userRef && (
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button
+                size="icon"
+                variant="ghost"
+                className="-mr-2 ml-auto size-8 shrink-0"
+                aria-label={`More actions for ${match.name}`}
+              >
+                <MoreVertical size={16} />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem
+                onClick={() =>
+                  setMatchToUpdate({
+                    ...match,
+                    teamIds: match.teams.map((t) => t.id),
+                  })
+                }
+              >
+                <Edit /> Edit
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem
+                variant="destructive"
+                onClick={() => setMatchToDelete(match.id)}
+              >
+                <Trash2 /> Delete
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        )}
+      </div>
+
+      <Link
+        href={href}
+        className="flex flex-1 flex-col px-4 pb-3 pt-2 focus-visible:outline-none"
+      >
+        <h3 className="truncate text-base font-semibold leading-tight">
+          {match.name}
+        </h3>
+
+        <div className="mt-3 space-y-1.5">
+          {state?.innings.map((inn) => {
+            const batting =
+              live && state.current === inn.index && inn.balls.length > 0;
+            const won = winnerId === inn.battingTeam.id;
+            return (
+              <div
+                key={inn.index}
+                className="flex items-baseline justify-between gap-3"
+              >
+                <span
+                  className={cn(
+                    "flex min-w-0 items-center gap-1.5 truncate text-sm",
+                    won || batting ? "font-semibold" : "text-muted-foreground",
+                  )}
                 >
-                  <Edit size={16} /> Edit
-                </DropdownMenuItem>
-                <DropdownMenuItem
-                  className="gap-2 font-medium"
-                  onClick={() => setMatchToDelete(match.id)}
-                >
-                  <Trash2 size={16} /> Delete
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-          )}
+                  {inn.battingTeam.name}
+                  {batting && (
+                    <span
+                      className="size-1.5 shrink-0 rounded-full bg-primary"
+                      aria-label="batting"
+                    />
+                  )}
+                </span>
+                {inn.balls.length ? (
+                  <span className="shrink-0 tabular-nums">
+                    <span
+                      className={cn(
+                        "font-bold",
+                        !(won || batting) && "text-muted-foreground",
+                      )}
+                    >
+                      {inn.runs}/{inn.wickets}
+                    </span>{" "}
+                    <span className="text-xs text-muted-foreground">
+                      ({oversStr(inn.legalBalls)})
+                    </span>
+                  </span>
+                ) : (
+                  <span className="shrink-0 text-xs text-muted-foreground">
+                    Yet to bat
+                  </span>
+                )}
+              </div>
+            );
+          })}
         </div>
-      </CardHeader>
-      <CardContent>
-        {state?.innings.map((inn) => (
-          <TypographyP key={inn.index} className="leading-5 [&:not(:first-child)]:mt-2">
-            {inn.battingTeam.name}:{" "}
-            {inn.balls.length ? (
+
+        <p
+          className={cn(
+            "mt-3 text-sm",
+            result ? "font-medium text-primary" : "text-muted-foreground",
+          )}
+        >
+          {result?.text ??
+            chase ??
+            (notStarted
+              ? "Waiting for the first ball"
+              : finished
+                ? "Match ended"
+                : " ")}
+        </p>
+      </Link>
+
+      <div className="px-4 pb-4">
+        <Button
+          asChild
+          size="sm"
+          variant={canScore ? "default" : "outline"}
+          className="w-full"
+        >
+          <Link href={href}>
+            {canScore ? (
               <>
-                {inn.runs}/{inn.wickets} ({oversStr(inn.legalBalls)})
+                <Play className="mr-1.5 size-4" />{" "}
+                {notStarted ? "Start scoring" : "Continue scoring"}
               </>
             ) : (
-              "Yet to bat"
+              <>
+                <Eye className="mr-1.5 size-4" /> View scorecard
+              </>
             )}
-          </TypographyP>
-        ))}
-        {match.hasEnded && result && (
-          <CardDescription className="mt-3 pr-16">{result.text}</CardDescription>
-        )}
-        <CardDescription className="absolute bottom-2 right-2 text-right sm:bottom-3 sm:right-3">
-          Started at <br />{" "}
-          {Intl.DateTimeFormat("en-IN", {
-            dateStyle: "short",
-          }).format(new Date(match.createdAt))}
-        </CardDescription>
-      </CardContent>
-    </Card>
+          </Link>
+        </Button>
+      </div>
+    </li>
   );
 }
 

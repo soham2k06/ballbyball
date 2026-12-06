@@ -3,8 +3,8 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { ArrowRight, Loader2 } from "lucide-react";
-import { Control, useForm } from "react-hook-form";
+import { AlertTriangle, Loader2, Minus, Plus, Search } from "lucide-react";
+import { useForm } from "react-hook-form";
 
 import { useCreateMatch, useUpdateMatch, useValidateMatchData } from "@/lib/hooks";
 import { cn, abbreviateEntity } from "@/lib/utils";
@@ -26,13 +26,6 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import {
-  Drawer,
-  DrawerContent,
-  DrawerHeader,
-  DrawerTitle,
-  DrawerTrigger,
-} from "@/components/ui/drawer";
-import {
   Form,
   FormControl,
   FormDescription,
@@ -43,7 +36,6 @@ import {
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import LoadingButton from "@/components/ui/loading-button";
-import { Select } from "@/components/ui/select";
 
 interface StartUpdateMatchDialogProps extends OverlayStateProps {
   matchToUpdate?: UpdateMatchSchema & {
@@ -51,58 +43,6 @@ interface StartUpdateMatchDialogProps extends OverlayStateProps {
   };
   teams: TeamWithPlayers[];
   isTeamsFetching: boolean;
-}
-
-function TeamField({
-  item,
-  control,
-}: {
-  item: TeamWithPlayers;
-  control: Control<CreateMatchSchema | UpdateMatchSchema>;
-}) {
-  return (
-    <FormField
-      key={item.id}
-      control={control}
-      name="teamIds"
-      render={({ field }) => {
-        const isSelected = field.value?.includes(item.id);
-        const disabled = (field.value ?? "").length >= 2 && !isSelected;
-
-        return (
-          <FormItem key={item.id} className="flex space-y-0">
-            <FormControl>
-              <Checkbox
-                disabled={disabled}
-                className="sr-only"
-                checked={field.value?.includes(item.id)}
-                onCheckedChange={(checked) => {
-                  return checked
-                    ? field.onChange([...(field.value ?? []), item.id])
-                    : field.onChange(
-                        field.value?.filter((value) => value !== item.id),
-                      );
-                }}
-              />
-            </FormControl>
-
-            <FormLabel
-              className={cn(
-                "inline-flex h-8 w-full cursor-pointer items-center truncate rounded bg-muted p-1 text-sm font-normal",
-                {
-                  "bg-emerald-500 font-black text-emerald-950": isSelected,
-                  "opacity-25": disabled,
-                },
-              )}
-              aria-disabled={disabled}
-            >
-              {item.name}
-            </FormLabel>
-          </FormItem>
-        );
-      }}
-    />
-  );
 }
 
 function StartUpdateMatchDialog({
@@ -200,197 +140,293 @@ function StartUpdateMatchDialog({
     }
   }, [form, selectedTeams, isMatchNameModified]);
 
+  const [teamSearch, setTeamSearch] = useState("");
+  const visibleTeams = teamSearch
+    ? teams.filter((t) => t.name.toLowerCase().includes(teamSearch.toLowerCase()))
+    : teams;
+  const batFirst = form.watch("batFirst");
+
+  // Default the batting side to the first picked team; drop it if that team is removed.
+  useEffect(() => {
+    if (watchedTeamIds.length && !watchedTeamIds.includes(batFirst ?? ""))
+      form.setValue("batFirst", watchedTeamIds[0], { shouldDirty: true });
+    if (!watchedTeamIds.length && batFirst) form.setValue("batFirst", "");
+  }, [watchedTeamIds.join(","), batFirst]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const overs = form.watch("overs") || 0;
+
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      <DialogContent className="flex max-h-[90vh] flex-col overflow-y-auto rounded-md">
-        <DialogHeader>
-          <DialogTitle>{matchToUpdate ? "Update" : "Start"} Match</DialogTitle>
+    <Dialog
+      open={open}
+      onOpenChange={(o) => {
+        setOpen(o);
+        if (!o) setTeamSearch("");
+      }}
+    >
+      <DialogContent className="gap-0 p-0 sm:p-0">
+        <DialogHeader className="border-b p-4">
+          <DialogTitle>{matchToUpdate ? "Edit match" : "Start a match"}</DialogTitle>
+          <DialogDescription>
+            {matchToUpdate ? "Change the match details." : "Pick two teams and the number of overs."}
+          </DialogDescription>
         </DialogHeader>
         <Form {...form}>
-          <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-            <FormField
-              control={control}
-              name="name"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Match Name</FormLabel>
-                  <FormControl>
-                    <Input
-                      placeholder="Match name"
-                      {...field}
-                      onChange={(e) => {
-                        setIsMatchNameModified(true);
-                        field.onChange(e);
-                      }}
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-
-            <FormField
-              control={form.control}
-              name="teamIds"
-              render={() => (
-                <FormItem>
-                  <FormLabel>Teams</FormLabel>
-                  {!isTeamsFetching ? (
-                    <ul className="grid grid-cols-3 gap-2">
-                      {teams.slice(0, 5).map((item) => (
-                        <TeamField
-                          key={item.id}
-                          item={item}
-                          control={control}
-                        />
-                      ))}
-                      <Drawer>
-                        <DrawerTrigger asChild>
-                          <Button size="sm" variant="outline" className="gap-1">
-                            All teams{" "}
-                            <ArrowRight className="size-4" strokeWidth={1.5} />
-                          </Button>
-                        </DrawerTrigger>
-                        <DrawerContent>
-                          <DrawerHeader>
-                            <DrawerTitle>
-                              All Teams ({teams.length})
-                            </DrawerTitle>
-                          </DrawerHeader>
-                          <ul className="grid max-h-96 grid-cols-3 gap-2 overflow-y-auto p-4">
-                            {teams.map((item) => (
-                              <TeamField
-                                key={item.id}
-                                item={item}
-                                control={control}
+          <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col">
+            <div className="space-y-5 p-4">
+              <FormField
+                control={form.control}
+                name="teamIds"
+                render={({ field }) => {
+                  const selected = field.value ?? [];
+                  const toggle = (id: string) =>
+                    field.onChange(
+                      selected.includes(id)
+                        ? selected.filter((v) => v !== id)
+                        : selected.length >= 2
+                          ? [selected[1], id]
+                          : [...selected, id],
+                    );
+                  return (
+                    <FormItem>
+                      <div className="flex items-center justify-between">
+                        <FormLabel>Teams</FormLabel>
+                        <span className="text-xs tabular-nums text-muted-foreground">
+                          {selected.length}/2 selected
+                        </span>
+                      </div>
+                      {isTeamsFetching && !teams.length ? (
+                        <div className="flex items-center gap-2 rounded-lg bg-muted p-4 text-xs">
+                          <Loader2 className="size-3 animate-spin" /> Loading teams
+                        </div>
+                      ) : (
+                        <>
+                          {teams.length > 6 && (
+                            <div className="relative">
+                              <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+                              <Input
+                                value={teamSearch}
+                                onChange={(e) => setTeamSearch(e.target.value)}
+                                placeholder="Search teams"
+                                className="pl-9"
                               />
-                            ))}
+                            </div>
+                          )}
+                          <ul className="grid max-h-56 grid-cols-2 gap-2 overflow-y-auto p-0.5">
+                            {visibleTeams.map((team) => {
+                              const index = selected.indexOf(team.id);
+                              const isSelected = index !== -1;
+                              return (
+                                <li key={team.id}>
+                                  <button
+                                    type="button"
+                                    aria-pressed={isSelected}
+                                    onClick={() => toggle(team.id)}
+                                    className={cn(
+                                      "flex w-full items-center gap-2 rounded-lg border p-2.5 text-left transition-colors",
+                                      isSelected
+                                        ? "border-primary bg-primary/10 ring-1 ring-primary"
+                                        : "hover:bg-muted",
+                                    )}
+                                  >
+                                    <span
+                                      className={cn(
+                                        "flex size-5 shrink-0 items-center justify-center rounded-full border text-[10px] font-bold",
+                                        isSelected
+                                          ? "border-primary bg-primary text-primary-foreground"
+                                          : "text-transparent",
+                                      )}
+                                    >
+                                      {isSelected ? index + 1 : ""}
+                                    </span>
+                                    <span className="min-w-0">
+                                      <span className="block truncate text-sm font-medium">{team.name}</span>
+                                      <span className="block text-xs text-muted-foreground">
+                                        {team.players?.length ?? 0} players
+                                      </span>
+                                    </span>
+                                  </button>
+                                </li>
+                              );
+                            })}
+                            {!visibleTeams.length && (
+                              <li className="col-span-2 py-4 text-center text-sm text-muted-foreground">
+                                No teams match &ldquo;{teamSearch}&rdquo;
+                              </li>
+                            )}
                           </ul>
-                        </DrawerContent>
-                      </Drawer>
-                    </ul>
-                  ) : (
-                    <div className="flex items-center gap-1 rounded-md bg-muted p-4">
-                      <p className="text-xs">Loading teams</p>
-                      <Loader2 className="size-3 animate-spin" />
-                    </div>
+                        </>
+                      )}
+                      <FormMessage />
+                    </FormItem>
+                  );
+                }}
+              />
+
+              {selectedTeams.length > 0 && (
+                <FormField
+                  control={control}
+                  name="batFirst"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Batting first</FormLabel>
+                      <div className="grid grid-cols-2 gap-1 rounded-lg bg-muted p-1">
+                        {selectedTeams.map((team) => (
+                          <button
+                            key={team.id}
+                            type="button"
+                            aria-pressed={field.value === team.id}
+                            onClick={() => field.onChange(team.id)}
+                            className={cn(
+                              "truncate rounded-md px-2 py-2 text-sm font-medium transition-colors",
+                              field.value === team.id
+                                ? "bg-background text-foreground shadow-sm"
+                                : "text-muted-foreground hover:text-foreground",
+                            )}
+                          >
+                            {team.name}
+                          </button>
+                        ))}
+                      </div>
+                      <FormMessage />
+                    </FormItem>
                   )}
-
-                  <FormMessage />
-                </FormItem>
+                />
               )}
-            />
 
-            <FormField
-              control={control}
-              name="batFirst"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Batting First Team</FormLabel>
-                  <FormControl>
-                    <Select
-                      onChange={field.onChange}
-                      value={field.value}
-                      disabled={
-                        !(watchedTeamIds ?? []).length || field.disabled
-                      }
-                      placeholder="Select the team that'll bat first"
-                    >
-                      {[
-                        {
-                          id: "",
-                          name: "Select the team that'll bat first",
-                        },
-                        ...selectedTeams,
-                      ].map((team) => (
-                        <option value={team.id} key={team.id}>
-                          {team.name}
-                        </option>
-                      ))}
-                    </Select>
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-
-            <FormField
-              control={form.control}
-              name="overs"
-              render={({ field }) => {
-                return (
+              <FormField
+                control={form.control}
+                name="overs"
+                render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Overs</FormLabel>
+                    <FormLabel>Overs per side</FormLabel>
+                    <div className="flex items-center gap-2">
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="icon"
+                        className="shrink-0"
+                        aria-label="Fewer overs"
+                        disabled={overs <= 1}
+                        onClick={() => field.onChange(Math.max(1, overs - 1))}
+                      >
+                        <Minus className="size-4" />
+                      </Button>
+                      <FormControl>
+                        <Input
+                          type="number"
+                          inputMode="numeric"
+                          placeholder="Overs"
+                          className="text-center text-base font-semibold tabular-nums"
+                          {...field}
+                          value={field.value || ""}
+                          onChange={(e) => {
+                            const value = e.target.value;
+                            field.onChange(parseInt(value.replace(/^0+/, "")));
+                          }}
+                        />
+                      </FormControl>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="icon"
+                        className="shrink-0"
+                        aria-label="More overs"
+                        disabled={overs >= 50}
+                        onClick={() => field.onChange(Math.min(50, overs + 1))}
+                      >
+                        <Plus className="size-4" />
+                      </Button>
+                    </div>
+                    <div className="flex flex-wrap gap-1.5">
+                      {[6, 8, 10, 12, 15].map((n) => (
+                        <button
+                          key={n}
+                          type="button"
+                          onClick={() => field.onChange(n)}
+                          className={cn(
+                            "rounded-full border px-3 py-1 text-xs font-medium tabular-nums transition-colors",
+                            overs === n ? "border-primary bg-primary text-primary-foreground" : "hover:bg-muted",
+                          )}
+                        >
+                          {n} ov
+                        </button>
+                      ))}
+                    </div>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                control={form.control}
+                name="allowSinglePlayer"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel className="flex cursor-pointer flex-row items-start gap-3 space-y-0 rounded-lg border p-3 font-normal">
+                      <FormControl>
+                        <Checkbox
+                          checked={field.value}
+                          onCheckedChange={field.onChange}
+                          className="mt-0.5"
+                        />
+                      </FormControl>
+                      <div className="space-y-1 leading-none">
+                        <p className="font-medium">Last player can bat alone</p>
+                        <FormDescription>
+                          The innings doesn&apos;t end when only one batter is left.
+                        </FormDescription>
+                      </div>
+                    </FormLabel>
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                control={control}
+                name="name"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Match name</FormLabel>
                     <FormControl>
                       <Input
-                        placeholder="Match Overs"
-                        type="number"
+                        placeholder="Filled in when you pick teams"
                         {...field}
                         onChange={(e) => {
-                          const value = e.target.value;
-                          field.onChange(parseInt(value.replace(/^0+/, "")));
+                          setIsMatchNameModified(true);
+                          field.onChange(e);
                         }}
                       />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
-                );
-              }}
-            />
+                )}
+              />
 
-            <FormField
-              control={form.control}
-              name="allowSinglePlayer"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel className="flex flex-row items-start space-x-3 space-y-0 rounded-md border p-4 shadow">
-                    <FormControl>
-                      <Checkbox
-                        checked={field.value}
-                        onCheckedChange={field.onChange}
-                      />
-                    </FormControl>
-                    <div className="space-y-1 leading-none">
-                      <p>Allow single player</p>
-                      <FormDescription>
-                        It will not be declared all out if only one player is
-                        left
-                      </FormDescription>
-                    </div>
-                  </FormLabel>
-                </FormItem>
+              {watchedTeamIds.length >= 2 && (containsSamePlayer || isDifferentPlayerLengthTeams) && (
+                <div className="flex gap-2 rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-sm">
+                  <AlertTriangle className="mt-0.5 size-4 shrink-0 text-amber-600" />
+                  <div className="space-y-1">
+                    {containsSamePlayer && <p>The same player is in both teams.</p>}
+                    {isDifferentPlayerLengthTeams && <p>The teams have a different number of players.</p>}
+                  </div>
+                </div>
               )}
-            />
+            </div>
 
-            {(form.watch("teamIds")?.length ?? 0) >= 2 && (
-              <>
-                {containsSamePlayer && (
-                  <DialogDescription className=" text-destructive">
-                    Both teams should not have same player, it may lead to bugs.
-                  </DialogDescription>
-                )}
-                {isDifferentPlayerLengthTeams && (
-                  <DialogDescription className="text-destructive">
-                    Both teams should have same number of players, please look
-                    into it.
-                  </DialogDescription>
-                )}
-              </>
-            )}
-
-            <DialogFooter className="sticky bottom-0">
+            <DialogFooter className="sticky bottom-0 border-t bg-background p-4">
               <LoadingButton
                 type="submit"
+                className="w-full sm:w-auto"
                 disabled={isPending || !isDirty}
                 loading={isPending}
               >
-                {isPending
-                  ? !!matchToUpdate
-                    ? "Updating..."
-                    : "Adding..."
-                  : !!matchToUpdate
-                    ? "Update"
-                    : "Add"}
+                {matchToUpdate
+                  ? isPending
+                    ? "Saving..."
+                    : "Save changes"
+                  : isPending
+                    ? "Starting..."
+                    : "Start match"}
               </LoadingButton>
             </DialogFooter>
           </form>

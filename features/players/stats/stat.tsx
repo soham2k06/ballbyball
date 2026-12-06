@@ -12,14 +12,14 @@ export function Stat({
   isLoading?: boolean;
 }) {
   return (
-    <div className="bg-muted p-2">
-      <h5 className="font-semibold uppercase text-muted-foreground max-md:text-sm">
+    <div className="min-w-0 rounded-lg bg-muted/60 px-2.5 py-2">
+      <p className="truncate text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
         {dataKey}
-      </h5>
+      </p>
       {isLoading ? (
-        <Skeleton className="h-8 w-20 max-md:h-7" />
+        <Skeleton className="mt-1 h-6 w-14" />
       ) : (
-        <p className="text-2xl font-bold max-md:text-xl">
+        <p className="truncate text-lg font-bold tabular-nums">
           {data ?? "-"}
           {showStar && "*"}
         </p>

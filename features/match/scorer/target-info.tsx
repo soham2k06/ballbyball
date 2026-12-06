@@ -1,5 +1,6 @@
-import { cn, abbreviateEntity } from "@/lib/utils";
 import { useEffect, useState } from "react";
+
+import { cn, abbreviateEntity } from "@/lib/utils";
 
 interface TargetInfoProps {
   target: number;

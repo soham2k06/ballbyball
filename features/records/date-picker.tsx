@@ -2,10 +2,11 @@
 
 import * as React from "react";
 
-import { Cross1Icon } from "@radix-ui/react-icons";
-import { format, set } from "date-fns";
-import { Calendar as CalendarIcon } from "lucide-react";
+import { format, startOfMonth, startOfYear, subDays } from "date-fns";
+import { Calendar as CalendarIcon, X } from "lucide-react";
+import type { DateRange } from "react-day-picker";
 
+import { formatDateRange, parseDateRange } from "@/lib/date-range";
 import { cn } from "@/lib/utils";
 
 import { Button } from "@/components/ui/button";
@@ -13,138 +14,126 @@ import { Calendar } from "@/components/ui/calendar";
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
+  DialogFooter,
   DialogHeader,
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import { Select } from "@/components/ui/select";
 
 interface DatePickerProps {
+  /** "yyyy-MM-dd" or "yyyy-MM-dd..yyyy-MM-dd". */
   date?: string | null;
   // eslint-disable-next-line no-unused-vars
   setDate: (date: string | null) => void;
 }
 
-const months = Array.from({ length: 12 }, (_, i) => i);
+const PRESETS: { label: string; range: () => DateRange }[] = [
+  { label: "Today", range: () => ({ from: new Date(), to: new Date() }) },
+  { label: "Last 7 days", range: () => ({ from: subDays(new Date(), 6), to: new Date() }) },
+  { label: "Last 30 days", range: () => ({ from: subDays(new Date(), 29), to: new Date() }) },
+  { label: "This month", range: () => ({ from: startOfMonth(new Date()), to: new Date() }) },
+  { label: "This year", range: () => ({ from: startOfYear(new Date()), to: new Date() }) },
+];
 
-const years = Array.from(
-  { length: 10 },
-  (_, i) => new Date().getFullYear() - i,
-);
+function rangeLabel(from: Date, to: Date) {
+  if (format(from, "yyyy-MM-dd") === format(to, "yyyy-MM-dd")) return format(from, "d MMM yyyy");
+  const sameYear = from.getFullYear() === to.getFullYear();
+  return `${format(from, sameYear ? "d MMM" : "d MMM yy")} – ${format(to, "d MMM yy")}`;
+}
 
+/** Date range filter: tap a start and an end day, or use a preset. */
 export default function DatePicker({ date, setDate }: DatePickerProps) {
+  const current = parseDateRange(date);
   const [open, setOpen] = React.useState(false);
+  const [draft, setDraft] = React.useState<DateRange | undefined>();
+  const [month, setMonth] = React.useState<Date>(new Date());
 
-  const [monthYear, setMonthYear] = React.useState<
-    | {
-        month: number | undefined;
-        year: number | undefined;
-      }
-    | undefined
-  >({
-    month: date
-      ? parseInt(format(new Date(date), "MM"))
-      : new Date().getMonth() + 1,
-    year: date
-      ? parseInt(format(new Date(date), "yyyy"))
-      : new Date().getFullYear(),
-  });
+  function onOpenChange(o: boolean) {
+    if (o) {
+      setDraft(current ? { from: current.from, to: current.to } : undefined);
+      setMonth(current?.to ?? new Date());
+    }
+    setOpen(o);
+  }
 
-  const dateByMonthAndYear = React.useMemo(() => {
-    if (!monthYear) return new Date();
-    return set(new Date(), {
-      year: monthYear.year,
-      month: (monthYear.month ?? 0) - 1,
-      date: 1,
-    });
-  }, [monthYear]);
+  function apply(range: DateRange | undefined) {
+    setDate(range?.from ? formatDateRange(range.from, range.to) : null);
+    setOpen(false);
+  }
+
+  const text = current ? rangeLabel(current.from, current.to) : null;
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      <div className="relative max-sm:w-full">
-        {date && (
-          <Button
-            variant="secondary"
-            onClick={() => setDate(null)}
-            disabled={!date}
-            size="icon"
-            className="absolute right-1.5 top-1/2 size-6 -translate-y-1/2"
-          >
-            <Cross1Icon className="size-4" />
-          </Button>
-        )}
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <div className="relative w-full min-w-0 sm:w-auto">
         <DialogTrigger asChild>
           <Button
-            variant={"outline"}
+            variant="outline"
             className={cn(
-              "w-full justify-start text-left font-normal sm:w-[180px]",
-              !date && "text-muted-foreground",
+              "h-9 w-full justify-start px-3 text-left font-normal sm:w-[210px]",
+              text ? "pr-8" : "text-muted-foreground",
             )}
           >
-            <CalendarIcon className="mr-2 h-4 w-4" />
-            {date ? format(date, "dd MMM yyyy") : <span>Pick a date</span>}
+            <CalendarIcon className="mr-2 size-4 shrink-0" />
+            <span className="truncate">{text ?? "Any date"}</span>
           </Button>
         </DialogTrigger>
+        {text && (
+          <button
+            type="button"
+            onClick={() => setDate(null)}
+            aria-label="Clear dates"
+            className="absolute right-1.5 top-1/2 z-10 flex size-6 -translate-y-1/2 items-center justify-center rounded text-muted-foreground hover:bg-muted hover:text-foreground"
+          >
+            <X className="size-3.5" />
+          </button>
+        )}
       </div>
-      <DialogContent className="w-auto max-sm:p-4">
+
+      <DialogContent className="max-w-[360px]">
         <DialogHeader>
-          <DialogTitle>Pick a date</DialogTitle>
+          <DialogTitle>Choose dates</DialogTitle>
+          <DialogDescription>
+            {draft?.from
+              ? draft.to
+                ? rangeLabel(draft.from, draft.to)
+                : `${format(draft.from, "d MMM yyyy")} – tap an end date`
+              : "Tap a start date, then an end date."}
+          </DialogDescription>
         </DialogHeader>
 
-        <div className="flex h-fit gap-2">
-          <Select
-            autoFocus={false}
-            value={monthYear?.year}
-            onChange={(e) => {
-              setMonthYear((prev) => ({
-                month: prev?.month,
-                year: parseInt(e.target.value),
-              }));
-            }}
-          >
-            {years.map((year) => (
-              <option key={year} value={year}>
-                {year}
-              </option>
-            ))}
-          </Select>
-          <Select
-            autoFocus={false}
-            value={monthYear?.month}
-            onChange={(e) => {
-              setMonthYear((prev) => ({
-                year: prev?.year,
-                month: parseInt(e.target.value),
-              }));
-            }}
-          >
-            {months.map((i) => (
-              <option key={i} value={i + 1}>
-                {format(new Date(0, i), "MMMM")}
-              </option>
-            ))}
-          </Select>
+        <div className="flex flex-wrap gap-1.5">
+          {PRESETS.map((p) => (
+            <button
+              key={p.label}
+              type="button"
+              onClick={() => apply(p.range())}
+              className="rounded-full border px-3 py-1 text-xs font-medium hover:bg-muted"
+            >
+              {p.label}
+            </button>
+          ))}
         </div>
+
         <Calendar
-          initialFocus
-          className="p-0"
-          mode="single"
-          selected={date ? new Date(date) : undefined}
-          onSelect={(date) => {
-            if (date) {
-              setDate(format(date, "yyyy-MM-dd"));
-              setOpen(false);
-            }
-          }}
-          month={dateByMonthAndYear}
+          mode="range"
+          className="mx-auto p-0"
+          selected={draft}
+          onSelect={setDraft}
+          month={month}
+          onMonthChange={setMonth}
           toDate={new Date()}
-          onMonthChange={(month) => {
-            setMonthYear(() => ({
-              month: month.getMonth() + 1,
-              year: month.getFullYear(),
-            }));
-          }}
         />
+
+        <DialogFooter className="flex-row gap-2 [&>*]:flex-1 sm:[&>*]:flex-none">
+          <Button variant="outline" onClick={() => apply(undefined)}>
+            Clear
+          </Button>
+          <Button onClick={() => apply(draft)} disabled={!draft?.from}>
+            Apply
+          </Button>
+        </DialogFooter>
       </DialogContent>
     </Dialog>
   );

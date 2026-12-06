@@ -1,26 +1,14 @@
 "use client";
 
-import { useState } from "react";
-
 import { useRecords } from "@/api-hooks/use-records";
 import { careerBowling } from "@/lib/scoring";
 import { getBowlerBestSpellStr, getOverStr, round } from "@/lib/utils";
 import { RecordsProps } from "@/types";
 
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
 import { TabsContent } from "@/components/ui/tabs";
 
 import OverallBowlingRecords from "./overall-bowling-records";
-import RecordsSkeleton from "./records-skeleton";
+import { RecordsTable } from "./records-table";
 
 function BowlingRecords({ date, matches }: RecordsProps) {
   const { records = [], isFetching } = useRecords({ matches, date });
@@ -57,144 +45,33 @@ function BowlingRecords({ date, matches }: RecordsProps) {
               a.matchesPlayed - b.matchesPlayed;
     });
 
-  const [numRecordsToShow, setNumRecordsToShow] = useState(10);
-
-  const recordsToShow = bowlingRecords.slice(0, numRecordsToShow);
-
-  function handleShowAll() {
-    setNumRecordsToShow(bowlingRecords.length);
-  }
+  type Row = (typeof bowlingRecords)[number];
 
   return (
-    <TabsContent value="wickets">
-      {isFetching ? (
-        <RecordsSkeleton title="Most Wickets" />
-      ) : (
-        <Card className="overflow-x-auto">
-          <CardHeader>
-            <CardTitle>Most Wickets</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <Table>
-              <TableHeader>
-                <TableRow className="group bg-primary hover:bg-primary/90 [&>th]:text-center [&>th]:text-primary-foreground">
-                  <TableHead className="!text-left">Pos</TableHead>
-                  <TableHead className="sticky left-0 min-w-24 bg-primary !text-left transition-colors group-hover:bg-[#3d72ed]">
-                    Player
-                  </TableHead>
-                  <TableHead>Wickets</TableHead>
-                  <TableHead>Matches</TableHead>
-                  <TableHead>Econ.</TableHead>
-                  <TableHead>Best</TableHead>
-                  <TableHead>SR</TableHead>
-                  <TableHead>3W</TableHead>
-                  <TableHead>4W</TableHead>
-                  <TableHead>5W</TableHead>
-                  <TableHead>Hattricks</TableHead>
-                  <TableHead>Maidens</TableHead>
-                  <TableHead>Dots</TableHead>
-                  <TableHead>Overs</TableHead>
-                  <TableHead>Runs</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {recordsToShow.length ? (
-                  recordsToShow.map(
-                    (
-                      {
-                        player,
-                        matchesPlayed,
-                        wickets,
-                        bestSpell,
-                        economy,
-                        strikeRate,
-                        maidens,
-                        threeHauls,
-                        fourHauls,
-                        fiveHauls,
-                        runsConceded,
-                        totalBalls,
-                        dots,
-                        hattricks,
-                      },
-                      i,
-                    ) => {
-                      return (
-                        <TableRow
-                          key={player.id}
-                          className="group hover:bg-secondary"
-                        >
-                          <TableCell>{i + 1}</TableCell>
-                          <TableCell className="sticky left-0 bg-background duration-300 group-hover:bg-secondary">
-                            {player.name}
-                          </TableCell>
-                          <TableCell className="bg-primary/5 text-center">
-                            {wickets}
-                          </TableCell>
-                          <TableCell className="text-center">
-                            {matchesPlayed}
-                          </TableCell>
-                          <TableCell className="text-center">
-                            {economy ? round(economy, 1) : "-"}
-                          </TableCell>
-                          <TableCell className="text-center">
-                            {getBowlerBestSpellStr(bestSpell)}
-                          </TableCell>
-                          <TableCell className="text-center">
-                            {strikeRate ? round(strikeRate, 1) : "-"}
-                          </TableCell>
-                          <TableCell className="text-center">
-                            {threeHauls}
-                          </TableCell>
-                          <TableCell className="text-center">
-                            {fourHauls}
-                          </TableCell>
-                          <TableCell className="text-center">
-                            {fiveHauls}
-                          </TableCell>
-                          <TableCell className="text-center">
-                            {hattricks}
-                          </TableCell>
-                          <TableCell className="text-center">
-                            {maidens}
-                          </TableCell>
-                          <TableCell className="text-center">{dots}</TableCell>
-                          <TableCell className="text-center">
-                            {getOverStr(totalBalls)}
-                          </TableCell>
-                          <TableCell className="text-center">
-                            {runsConceded}
-                          </TableCell>
-                        </TableRow>
-                      );
-                    },
-                  )
-                ) : (
-                  <TableRow>
-                    <TableCell colSpan={11} className="text-center">
-                      No records found
-                    </TableCell>
-                  </TableRow>
-                )}
-              </TableBody>
-            </Table>
-            <div className="flex flex-col">
-              {bowlingRecords.length > numRecordsToShow && (
-                <Button
-                  className="mt-4 w-full max-w-sm self-center"
-                  onClick={handleShowAll}
-                >
-                  Show all
-                </Button>
-              )}
-            </div>
-          </CardContent>
-        </Card>
-      )}
-      <OverallBowlingRecords
-        bowlingRecords={bowlingRecords}
-        isFetching={isFetching}
+    <TabsContent value="wickets" className="mt-0">
+      <RecordsTable<Row>
+        title="Most wickets"
+        rows={bowlingRecords}
+        rowKey={(r) => r.player.id}
+        name={(r) => r.player.name}
+        isLoading={isFetching}
+        primary={{ key: "w", label: "Wkts", title: "wickets", value: (r) => r.wickets }}
+        columns={[
+          { key: "m", label: "M", title: "matches", value: (r) => r.matchesPlayed },
+          { key: "o", label: "O", title: "overs", value: (r) => getOverStr(r.totalBalls) },
+          { key: "r", label: "R", title: "runs conceded", value: (r) => r.runsConceded },
+          { key: "bb", label: "BB", title: "best bowling", value: (r) => getBowlerBestSpellStr(r.bestSpell) },
+          { key: "econ", label: "Econ", title: "economy", value: (r) => (r.economy ? round(r.economy, 1) : "-") },
+          { key: "sr", label: "SR", title: "balls per wicket", value: (r) => (r.strikeRate ? round(r.strikeRate, 1) : "-") },
+          { key: "dots", label: "Dots", value: (r) => r.dots },
+          { key: "md", label: "Mdns", title: "maidens", value: (r) => r.maidens },
+          { key: "3w", label: "3W", title: "three-wicket hauls", value: (r) => r.threeHauls },
+          { key: "4w", label: "4W", value: (r) => r.fourHauls },
+          { key: "5w", label: "5W", value: (r) => r.fiveHauls },
+          { key: "ht", label: "HT", title: "hat-tricks", value: (r) => r.hattricks },
+        ]}
       />
+      <OverallBowlingRecords bowlingRecords={bowlingRecords} isFetching={isFetching} />
     </TabsContent>
   );
 }

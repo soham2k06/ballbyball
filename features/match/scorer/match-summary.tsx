@@ -1,6 +1,18 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 
+import {
+  ArrowLeft,
+  Award,
+  BarChart3,
+  ClipboardList,
+  LineChart,
+  ListOrdered,
+  Swords,
+  Trophy,
+  Undo2,
+} from "lucide-react";
+
 import { useStatsOpenContext } from "@/contexts/stats-open-context";
 import { oversStr, resultOf, type MatchState } from "@/lib/scoring";
 import { abbreviateEntity, calcBestPerformance, cn } from "@/lib/utils";
@@ -10,7 +22,6 @@ import { isNotOut, matchPerformances } from "@/features/match/stats/performance"
 
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Separator } from "@/components/ui/separator";
 
 import TargetInfo from "./target-info";
 
@@ -49,140 +60,181 @@ function MatchSummary({ open, match, state, hasEnded, onUndo, undoLabel = "Undo"
       .slice(0, 3);
 
   const [first, second] = state.innings;
+  const winnerId = result && result.winner !== -1 ? state.setup.teams[result.winner].id : null;
+
+  const statLinks = [
+    { label: "Scorecard", icon: ClipboardList, onClick: () => handleShowScorecard(true) },
+    { label: "Over summaries", icon: ListOrdered, onClick: () => handleShowOverSummaries(true) },
+    { label: "Run rate", icon: BarChart3, onClick: () => handleShowRunrateChart(true) },
+    { label: "Worm chart", icon: LineChart, onClick: () => handleShowWormChart(true) },
+    { label: "Rivalries", icon: Swords, onClick: () => handleShowPlayerRivalries(true) },
+  ];
 
   return (
     <Dialog open={open}>
-      <DialogContent removeCloseButton className="max-h-[92%] overflow-y-auto overscroll-none">
-        <DialogHeader className="w-full flex-row items-center justify-between border-b pb-6">
+      <DialogContent removeCloseButton className="gap-0 overscroll-none p-0 sm:p-0">
+        <DialogHeader className="flex-row items-center justify-between gap-2 space-y-0 border-b p-4 pr-4">
           <DialogTitle>Match Summary</DialogTitle>
           {onUndo && (
-            <Button variant="destructive" onClick={onUndo}>
+            <Button size="sm" variant="outline" onClick={onUndo} className="text-destructive">
+              <Undo2 className="mr-1.5 size-4" />
               {undoLabel}
             </Button>
           )}
         </DialogHeader>
 
-        <div className="flex justify-between gap-2">
-          {state.innings.map((inn, i) => (
-            <div key={inn.index} className={cn("flex flex-col justify-between", { "items-end": i === 1 })}>
-              <h4 className="text-lg font-semibold">{inn.battingTeam.name}</h4>
-              <p>
-                {inn.runs}/{inn.wickets} ({oversStr(inn.legalBalls)})
-              </p>
+        <div className="space-y-4 p-4">
+          {/* Scores and result */}
+          <div className="rounded-xl border">
+            <div className="divide-y">
+              {state.innings.map((inn) => {
+                const won = winnerId === inn.battingTeam.id;
+                return (
+                  <div key={inn.index} className="flex items-center justify-between gap-3 px-3 py-2.5">
+                    <span
+                      className={cn(
+                        "flex min-w-0 items-center gap-1.5 truncate",
+                        won ? "font-semibold" : "text-muted-foreground",
+                      )}
+                    >
+                      {inn.battingTeam.name}
+                      {won && <Trophy className="size-4 shrink-0 text-amber-500" />}
+                    </span>
+                    {inn.balls.length ? (
+                      <span className="shrink-0 tabular-nums">
+                        <span className={cn("text-lg font-bold", !won && "text-muted-foreground")}>
+                          {inn.runs}/{inn.wickets}
+                        </span>{" "}
+                        <span className="text-xs text-muted-foreground">({oversStr(inn.legalBalls)})</span>
+                      </span>
+                    ) : (
+                      <span className="text-xs text-muted-foreground">Yet to bat</span>
+                    )}
+                  </div>
+                );
+              })}
             </div>
-          ))}
-        </div>
-        {hasEnded && result ? (
-          <p className="text-center font-medium">{result.text}</p>
-        ) : state.current === 1 && state.target !== null ? (
-          <TargetInfo
-            target={state.target}
-            ballsRemaining={second.maxBalls - second.legalBalls}
-            runs={second.runs}
-            curTeam={second.battingTeam.name}
-          />
-        ) : (
-          <p className="text-center font-medium">
-            {first.balls.length ? "First innings in progress" : "Yet to start"}
-          </p>
-        )}
-        {potm && (
-          <>
-            <Separator className="my-2" />
-            <div className="rounded-md bg-muted p-2">
-              <h4 className="mb-1 text-xs font-bold uppercase text-muted-foreground">Player of the Match</h4>
-              <p>
-                <strong>{potm.name}</strong> ({abbreviateEntity(potm.team)}) ·{" "}
-                {!!potm.ballsBowled && (
-                  <>
-                    {potm.wicketsTaken}/{potm.runConceded} ({oversStr(potm.ballsBowled)})
-                  </>
-                )}
-                {!!potm.ballsBowled && !!potm.ballsFaced && " & "}
-                {!!potm.ballsFaced && (
-                  <>
-                    {potm.runsScored}
-                    {isNotOut(state, potm.playerId) && "*"} ({potm.ballsFaced})
-                  </>
-                )}
-              </p>
+            <div className="rounded-b-xl bg-primary/5 px-3 py-2.5 text-center text-sm font-semibold text-primary">
+              {hasEnded && result ? (
+                result.text
+              ) : state.current === 1 && state.target !== null ? (
+                <TargetInfo
+                  target={state.target}
+                  ballsRemaining={second.maxBalls - second.legalBalls}
+                  runs={second.runs}
+                  curTeam={second.battingTeam.name}
+                />
+              ) : first.balls.length ? (
+                "First innings in progress"
+              ) : (
+                "Yet to start"
+              )}
             </div>
-          </>
-        )}
+          </div>
 
-        <ul className="space-y-2">
-          {state.innings.map((inn) => {
-            const header = (
-              <span className="custom-divider text-sm">
-                {abbreviateEntity(inn.battingTeam.name)} · {inn.runs}/{inn.wickets} ({oversStr(inn.legalBalls)})
-              </span>
-            );
-            if (!inn.balls.length)
-              return (
-                <div key={inn.index}>
-                  {header}
-                  <p className="mt-2 text-center text-sm text-muted-foreground">Yet to play</p>
-                </div>
-              );
-            return (
-              <div key={inn.index}>
-                {header}
-                <div className="flex justify-between">
-                  <ul className="space-y-2">
-                    {top(inn.battingTeam.name, "batsman").map((p) => (
-                      <li key={p.playerId}>
-                        <h4>{p.name}</h4>
-                        <p className="text-sm text-muted-foreground">
-                          {p.runsScored}
-                          {isNotOut(state, p.playerId) && "*"} ({p.ballsFaced})
-                        </p>
-                      </li>
-                    ))}
-                  </ul>
-                  <ul className="space-y-2 text-right">
-                    {top(inn.bowlingTeam.name, "bowler").map((p) => (
-                      <li key={p.playerId}>
-                        <h4>{p.name}</h4>
-                        <p className="text-sm text-muted-foreground">
-                          {p.wicketsTaken}/{p.runConceded} ({oversStr(p.ballsBowled)})
-                        </p>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
+          {potm && (
+            <div className="flex items-center gap-3 rounded-xl border border-amber-500/30 bg-amber-500/10 p-3">
+              <div className="flex size-10 shrink-0 items-center justify-center rounded-full bg-amber-500/20 text-amber-600 dark:text-amber-400">
+                <Award className="size-5" />
               </div>
-            );
-          })}
-        </ul>
-
-            <Separator className="my-2" />
-            <div className="flex flex-wrap gap-2">
-              <Button size="sm" onClick={() => handleShowScorecard(true)}>
-                Scorecard
-              </Button>
-              <Button size="sm" onClick={() => handleShowRunrateChart(true)}>
-                Run rate chart
-              </Button>
-              <Button size="sm" onClick={() => handleShowWormChart(true)}>
-                Worm Chart
-              </Button>
-              <Button size="sm" onClick={() => handleShowOverSummaries(true)}>
-                Over summaries
-              </Button>
-              <Button size="sm" onClick={() => handleShowPlayerRivalries(true)}>
-                Player rivalries
-              </Button>
+              <div className="min-w-0">
+                <p className="text-[11px] font-bold uppercase tracking-wide text-amber-700 dark:text-amber-400">
+                  Player of the match
+                </p>
+                <p className="truncate font-semibold">
+                  {potm.name}{" "}
+                  <span className="text-sm font-normal text-muted-foreground">
+                    ({abbreviateEntity(potm.team)})
+                  </span>
+                </p>
+                <p className="text-sm tabular-nums text-muted-foreground">
+                  {!!potm.ballsFaced && (
+                    <>
+                      {potm.runsScored}
+                      {isNotOut(state, potm.playerId) && "*"} ({potm.ballsFaced})
+                    </>
+                  )}
+                  {!!potm.ballsBowled && !!potm.ballsFaced && " & "}
+                  {!!potm.ballsBowled && (
+                    <>
+                      {potm.wicketsTaken}/{potm.runConceded} ({oversStr(potm.ballsBowled)})
+                    </>
+                  )}
+                </p>
+              </div>
             </div>
-            <Separator className="my-2" />
-            <Button
-              className="sticky bottom-0 w-full"
-              asChild
-              variant="secondary"
-            >
-              <Link href={`/matches${userRef ? `?user=${userRef}` : ""}`}>
-                Back & Finish
-              </Link>
-            </Button>
+          )}
+
+          {/* Top performers per innings */}
+          {state.innings.map((inn) => (
+            <section key={inn.index}>
+              <h3 className="mb-2 flex items-baseline justify-between gap-2 text-sm">
+                <span className="truncate font-semibold">{inn.battingTeam.name} innings</span>
+                <span className="shrink-0 tabular-nums text-muted-foreground">
+                  {inn.runs}/{inn.wickets} ({oversStr(inn.legalBalls)})
+                </span>
+              </h3>
+              {!inn.balls.length ? (
+                <p className="rounded-lg bg-muted/50 py-3 text-center text-sm text-muted-foreground">
+                  Yet to play
+                </p>
+              ) : (
+                <div className="grid grid-cols-2 divide-x rounded-lg border text-sm">
+                  <ul className="min-w-0 divide-y">
+                    {top(inn.battingTeam.name, "batsman").map((p) => (
+                      <li key={p.playerId} className="flex items-baseline justify-between gap-2 px-2.5 py-2">
+                        <span className="truncate">{p.name}</span>
+                        <span className="shrink-0 tabular-nums">
+                          <span className="font-semibold">
+                            {p.runsScored}
+                            {isNotOut(state, p.playerId) && "*"}
+                          </span>
+                          <span className="text-xs text-muted-foreground"> ({p.ballsFaced})</span>
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                  <ul className="min-w-0 divide-y">
+                    {top(inn.bowlingTeam.name, "bowler").map((p) => (
+                      <li key={p.playerId} className="flex items-baseline justify-between gap-2 px-2.5 py-2">
+                        <span className="truncate">{p.name}</span>
+                        <span className="shrink-0 tabular-nums">
+                          <span className="font-semibold">
+                            {p.wicketsTaken}/{p.runConceded}
+                          </span>
+                          <span className="text-xs text-muted-foreground"> ({oversStr(p.ballsBowled)})</span>
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+            </section>
+          ))}
+
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+            {statLinks.map(({ label, icon: Icon, onClick }, i) => (
+              <Button
+                key={label}
+                variant={i === 0 ? "default" : "outline"}
+                size="sm"
+                onClick={onClick}
+                className={cn("justify-start", i === 0 && "col-span-2 justify-center sm:col-span-1")}
+              >
+                <Icon className="mr-2 size-4" />
+                {label}
+              </Button>
+            ))}
+          </div>
+        </div>
+
+        <div className="sticky bottom-0 border-t bg-background p-4">
+          <Button className="w-full" asChild variant="secondary">
+            <Link href={`/matches${userRef ? `?user=${userRef}` : ""}`}>
+              <ArrowLeft className="mr-2 size-4" /> Back to matches
+            </Link>
+          </Button>
+        </div>
       </DialogContent>
     </Dialog>
   );

@@ -1,10 +1,12 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 
-import { usePlayerMatches } from "@/api-hooks/use-player-matches";
-import { getOverStr, round } from "@/lib/utils";
+import { ChevronRight } from "lucide-react";
 
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { usePlayerMatches } from "@/api-hooks/use-player-matches";
+import { useMediaQuery } from "@/lib/hooks/use-media-query";
+import { cn, getOverStr, round } from "@/lib/utils";
+
 import {
   Dialog,
   DialogContent,
@@ -12,7 +14,13 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { ScrollArea } from "@/components/ui/scroll-area";
+import {
+  Drawer,
+  DrawerContent,
+  DrawerDescription,
+  DrawerHeader,
+  DrawerTitle,
+} from "@/components/ui/drawer";
 import { Skeleton } from "@/components/ui/skeleton";
 
 interface PlayerMatchesProps {
@@ -21,125 +29,221 @@ interface PlayerMatchesProps {
   setPlayerMatchesOpen: (playerId: string | undefined) => void;
 }
 
-function MatchSkeleton() {
+const dateFmt = new Intl.DateTimeFormat("en-IN", {
+  day: "numeric",
+  month: "short",
+  year: "numeric",
+});
+
+function Summary({ label, value }: { label: string; value: React.ReactNode }) {
   return (
-    <Card>
-      <CardHeader className="!pb-1">
-        <Skeleton className="h-[19.5px] w-full" />
-      </CardHeader>
-      <CardContent className="space-y-2">
-        <Skeleton className="h-5 w-1/3" />
-        <Skeleton className="h-4 w-1/2" />
-      </CardContent>
-    </Card>
+    <div className="rounded-lg bg-muted/60 px-2 py-1.5 text-center">
+      <p className="text-lg font-bold tabular-nums leading-tight">{value}</p>
+      <p className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
+        {label}
+      </p>
+    </div>
   );
 }
 
+type MatchesData = ReturnType<typeof usePlayerMatches>["data"];
+
+function SummaryRow({
+  data = [],
+  isFetching,
+}: {
+  data: MatchesData;
+  isFetching: boolean;
+}) {
+  const decided = data.filter((m) => m.hasPlayerWon !== undefined);
+  const won = decided.filter((m) => m.hasPlayerWon).length;
+  const winRate = decided.length ? round((won / decided.length) * 100, 0) : 0;
+  return (
+    <div className="grid grid-cols-3 gap-2">
+      <Summary label="Played" value={isFetching ? "–" : data.length} />
+      <Summary label="Won" value={isFetching ? "–" : won} />
+      <Summary label="Win rate" value={isFetching ? "–" : `${winRate}%`} />
+    </div>
+  );
+}
+
+function MatchList({
+  data = [],
+  isFetching,
+  userRef,
+  className,
+}: {
+  data: MatchesData;
+  isFetching: boolean;
+  userRef: string | null;
+  className?: string;
+}) {
+  return (
+    <ul
+      className={cn("divide-y overflow-y-auto overscroll-contain", className)}
+    >
+      {isFetching ? (
+        Array.from({ length: 5 }).map((_, i) => (
+          <li key={i} className="flex items-center gap-3 px-4 py-3">
+            <Skeleton className="size-8 rounded-full" />
+            <div className="flex-1 space-y-1.5">
+              <Skeleton className="h-4 w-2/3" />
+              <Skeleton className="h-3 w-1/2" />
+            </div>
+          </li>
+        ))
+      ) : data.length ? (
+        data.map((match) => {
+          const didBat = match.batScore.totalBalls > 0;
+          const didBowl =
+            match.bowlScore.totalBalls > 0 || match.bowlScore.runs > 0;
+          const result =
+            match.hasPlayerWon === undefined
+              ? null
+              : match.hasPlayerWon
+                ? "W"
+                : "L";
+          return (
+            <li key={match.id}>
+              <Link
+                href={`/match/${match.id}${userRef ? `?user=${userRef}` : ""}`}
+                className="flex items-center gap-3 px-4 py-3 hover:bg-muted/50"
+              >
+                <span
+                  className={cn(
+                    "flex size-8 shrink-0 items-center justify-center rounded-full text-xs font-bold",
+                    result === "W" &&
+                      "bg-emerald-500/15 text-emerald-700 dark:text-emerald-400",
+                    result === "L" && "bg-destructive/10 text-destructive",
+                    !result && "bg-muted text-muted-foreground",
+                  )}
+                  aria-label={
+                    result === "W"
+                      ? "Won"
+                      : result === "L"
+                        ? "Lost"
+                        : "No result"
+                  }
+                >
+                  {result ?? "–"}
+                </span>
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-baseline justify-between gap-2">
+                    <p className="truncate text-sm font-semibold">
+                      {match.name}
+                    </p>
+                    <span className="shrink-0 text-[11px] text-muted-foreground">
+                      {dateFmt.format(new Date(match.createdAt))}
+                    </span>
+                  </div>
+                  <div className="mt-1 flex flex-wrap gap-1.5 text-xs tabular-nums">
+                    <span
+                      className={cn(
+                        "rounded-md px-1.5 py-0.5",
+                        didBat
+                          ? "bg-primary/10 text-primary"
+                          : "bg-muted text-muted-foreground",
+                      )}
+                    >
+                      {didBat ? (
+                        <>
+                          <span className="font-semibold">
+                            {match.batScore.runs}
+                            {match.batScore.isNotout && "*"}
+                          </span>{" "}
+                          ({match.batScore.totalBalls})
+                        </>
+                      ) : (
+                        "Didn't bat"
+                      )}
+                    </span>
+                    <span
+                      className={cn(
+                        "rounded-md px-1.5 py-0.5",
+                        didBowl
+                          ? "bg-amber-500/15 text-amber-700 dark:text-amber-400"
+                          : "bg-muted text-muted-foreground",
+                      )}
+                    >
+                      {didBowl ? (
+                        <>
+                          <span className="font-semibold">
+                            {match.bowlScore.wickets}/{match.bowlScore.runs}
+                          </span>{" "}
+                          ({getOverStr(match.bowlScore.totalBalls)})
+                        </>
+                      ) : (
+                        "Didn't bowl"
+                      )}
+                    </span>
+                  </div>
+                  {match.winInfo && (
+                    <p className="mt-1 truncate text-xs text-muted-foreground">
+                      {match.winInfo}
+                    </p>
+                  )}
+                </div>
+                <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
+              </Link>
+            </li>
+          );
+        })
+      ) : (
+        <li className="px-4 py-10 text-center text-sm text-muted-foreground">
+          No matches yet.
+        </li>
+      )}
+    </ul>
+  );
+}
+
+const TITLE = "Matches";
+const DESCRIPTION = "Every match this player was part of.";
+
 function PlayerMatches({ playerId, setPlayerMatchesOpen }: PlayerMatchesProps) {
-  const sp = useSearchParams();
-  const userRef = sp.get("user");
+  const userRef = useSearchParams().get("user");
+  const isMobile = useMediaQuery("(max-width: 640px)");
   const { data = [], isFetching } = usePlayerMatches(playerId);
+  const onOpenChange = (open: boolean) =>
+    !open && setPlayerMatchesOpen(undefined);
 
-  const matchesWon = data.filter((match) => match.hasPlayerWon).length;
-
-  const winRate = matchesWon ? round((matchesWon / data.length) * 100) : 0;
+  if (isMobile)
+    return (
+      <Drawer open={!!playerId} onOpenChange={onOpenChange}>
+        <DrawerContent className="max-h-[92dvh]">
+          <DrawerHeader className="space-y-3 border-b px-4 pb-3 pt-3 text-left">
+            <div>
+              <DrawerTitle>{TITLE}</DrawerTitle>
+              <DrawerDescription>{DESCRIPTION}</DrawerDescription>
+            </div>
+            <SummaryRow data={data} isFetching={isFetching} />
+          </DrawerHeader>
+          <MatchList
+            data={data}
+            isFetching={isFetching}
+            userRef={userRef}
+            className="min-h-0 flex-1 pb-[env(safe-area-inset-bottom)]"
+          />
+        </DrawerContent>
+      </Drawer>
+    );
 
   return (
-    <Dialog
-      open={!!playerId}
-      onOpenChange={() => setPlayerMatchesOpen(playerId ? undefined : playerId)}
-    >
-      <DialogContent>
-        {isFetching ? (
-          <DialogHeader>
-            <DialogTitle>Matches</DialogTitle>
-            <DialogDescription>Loading...</DialogDescription>
-          </DialogHeader>
-        ) : (
-          <DialogHeader>
-            <DialogTitle>{data.length} Matches</DialogTitle>
-            <DialogDescription>
-              {matchesWon} ({winRate}%) Won
-            </DialogDescription>
-          </DialogHeader>
-        )}
-        <ScrollArea className="max-h-[480px]">
-          <ul className="-m-0.5 flex flex-col gap-3 p-0.5">
-            {isFetching ? (
-              <>
-                <MatchSkeleton />
-                <MatchSkeleton />
-                <MatchSkeleton />
-                <MatchSkeleton />
-                <MatchSkeleton />
-              </>
-            ) : data.length ? (
-              data.map((match) => {
-                const didBat = match.batScore.totalBalls > 0;
-                const didBowl =
-                  match.bowlScore.totalBalls > 0 || match.bowlScore.runs > 0;
-                const isNotout = match.batScore.isNotout;
-
-                return (
-                  <Link
-                    // className="rounded-md border shadow"
-                    key={match.id}
-                    href={
-                      userRef
-                        ? `/match/${match.id}?user=${userRef}`
-                        : `/match/${match.id}`
-                    }
-                  >
-                    <Card className="rounded-md border shadow">
-                      <CardHeader className="flex flex-row justify-between gap-2 space-y-0 !pb-1">
-                        <CardTitle className="text-lg leading-none">
-                          {match.name}{" "}
-                          {match.hasPlayerWon !== undefined && (
-                            <span className="font-sans text-xs">
-                              {match.hasPlayerWon === true ? "(Won)" : "(Lost)"}
-                            </span>
-                          )}
-                        </CardTitle>
-                        <p className="text-right text-xs text-muted-foreground">
-                          Created at{" "}
-                          {new Date(match.createdAt).toLocaleDateString()}
-                        </p>
-                      </CardHeader>
-                      <CardContent>
-                        <div className="flex justify-between gap-2">
-                          <p>
-                            {didBat ? (
-                              <>
-                                {match.batScore.runs}
-                                {isNotout && "*"} ({match.batScore.totalBalls})
-                              </>
-                            ) : (
-                              "Did Not Bat"
-                            )}{" "}
-                            •{" "}
-                            {didBowl ? (
-                              <>
-                                {match.bowlScore.wickets}/{match.bowlScore.runs}{" "}
-                                ({getOverStr(match.bowlScore.totalBalls)})
-                              </>
-                            ) : (
-                              "Did Not Bowl"
-                            )}
-                          </p>
-                        </div>
-                        <p className="text-sm text-muted-foreground">
-                          {match.winInfo}
-                        </p>
-                      </CardContent>
-                    </Card>
-                  </Link>
-                );
-              })
-            ) : (
-              "No matches found"
-            )}
-          </ul>
-        </ScrollArea>
+    <Dialog open={!!playerId} onOpenChange={onOpenChange}>
+      <DialogContent className="gap-0 p-0 sm:p-0">
+        <DialogHeader className="space-y-3 border-b p-4">
+          <div>
+            <DialogTitle>{TITLE}</DialogTitle>
+            <DialogDescription>{DESCRIPTION}</DialogDescription>
+          </div>
+          <SummaryRow data={data} isFetching={isFetching} />
+        </DialogHeader>
+        <MatchList
+          data={data}
+          isFetching={isFetching}
+          userRef={userRef}
+          className="max-h-[60dvh]"
+        />
       </DialogContent>
     </Dialog>
   );

@@ -1,6 +1,10 @@
+import { useState } from "react";
+
+import { ChevronDown, CircleDot, Hand, Swords, type LucideIcon } from "lucide-react";
+
 import { usePlayerStats } from "@/api-hooks/use-player-stats";
 import { useMediaQuery } from "@/lib/hooks/use-media-query";
-import { getBowlerBestSpellStr, getOverStr, round } from "@/lib/utils";
+import { cn, getBowlerBestSpellStr, getOverStr, round } from "@/lib/utils";
 import type { PlayerStats } from "@/types";
 
 import {
@@ -19,9 +23,45 @@ import {
 } from "@/components/ui/drawer";
 import { Skeleton } from "@/components/ui/skeleton";
 
-import MoreBatting from "./more-batting";
-import MoreBowling from "./more-bowling";
 import { Stat } from "./stat";
+
+function Section({
+  title,
+  icon: Icon,
+  main,
+  more,
+}: {
+  title: string;
+  icon: LucideIcon;
+  main: React.ReactNode;
+  more?: React.ReactNode;
+}) {
+  const [open, setOpen] = useState(false);
+  return (
+    <section>
+      <div className="mb-1.5 flex items-center justify-between">
+        <h4 className="flex items-center gap-1.5 text-sm font-semibold">
+          <Icon className="size-4 text-primary" /> {title}
+        </h4>
+        {more && (
+          <button
+            type="button"
+            onClick={() => setOpen((o) => !o)}
+            className="flex items-center gap-0.5 text-xs font-medium text-primary"
+            aria-expanded={open}
+          >
+            {open ? "Less" : "More"}
+            <ChevronDown className={cn("size-3.5 transition-transform", open && "rotate-180")} />
+          </button>
+        )}
+      </div>
+      <div className="grid grid-cols-3 gap-1.5">
+        {main}
+        {open && more}
+      </div>
+    </section>
+  );
+}
 
 function Content({
   data,
@@ -31,122 +71,80 @@ function Content({
   isLoading: boolean;
 }) {
   const matchesPlayed = data?.matchesPlayed;
-
   const batStrikeRate =
-    Math.round(
-      ((data?.batting.runs ?? 0) / (data?.batting.balls ?? 1)) * 10000,
-    ) / 100;
-
+    Math.round(((data?.batting.runs ?? 0) / (data?.batting.balls ?? 1)) * 10000) / 100;
   const outTimes = data?.batting.wickets;
   const batAverage = (data?.batting.runs ?? 0) / (outTimes ?? 0);
-
   const highestScore = data?.batting.highestScore;
   const bestSpell = data?.bowling.bestSpell;
+  const wickets = data?.bowling.wickets ?? 0;
+  const bowlStrikeRate = wickets ? (data?.bowling.balls ?? 0) / wickets : 0;
+  const s = (label: string, value: number | string | undefined) => (
+    <Stat key={label} isLoading={isLoading} data={value} dataKey={label} />
+  );
 
   return (
-    <div className="space-y-1 sm:space-y-4">
-      <div className="overflow-hidden rounded-xl">
-        <div className="mb-1 flex h-12 items-center justify-between bg-primary p-2 text-primary-foreground">
-          <h4 className="text-lg font-semibold md:text-xl">Batting</h4>
-          {data && <MoreBatting data={data} />}
-        </div>
-        <div className="grid grid-cols-3 gap-1">
-          <Stat
-            isLoading={isLoading}
-            data={data?.batting.runs}
-            dataKey="Runs"
-          />
-          <Stat
-            isLoading={isLoading}
-            data={matchesPlayed && batAverage ? round(batAverage) : "-"}
-            dataKey="Average"
-          />
-          <Stat
-            isLoading={isLoading}
-            data={data?.batting.balls ? batStrikeRate : "-"}
-            dataKey="Strike rate"
-          />
-          <Stat
-            isLoading={isLoading}
-            data={data?.batting.fifties}
-            dataKey="Fifties"
-          />
-          <Stat
-            isLoading={isLoading}
-            data={data?.batting.centuries}
-            dataKey="Centuries"
-          />
-          <Stat
-            isLoading={isLoading}
-            data={
-              data
-                ? `${highestScore?.runs}${highestScore?.isNotout ? "*" : ""} (${highestScore?.balls})`
-                : "-"
-            }
-            dataKey="Best"
-          />
-        </div>
-      </div>
-      <div className="overflow-hidden rounded-xl">
-        <div className="mb-1 flex h-12 items-center justify-between bg-primary p-2 text-primary-foreground">
-          <h4 className="text-lg font-semibold md:text-xl">Bowling</h4>
-          {data && <MoreBowling data={data} />}
-        </div>
-        <div className="grid grid-cols-3 gap-1">
-          <Stat
-            isLoading={isLoading}
-            data={getOverStr(data?.bowling.balls ?? 0)}
-            dataKey="Overs"
-          />
-          <Stat
-            isLoading={isLoading}
-            data={data?.bowling.runs}
-            dataKey="Runs"
-          />
-          <Stat
-            isLoading={isLoading}
-            data={data?.bowling.wickets}
-            dataKey="Wickets"
-          />
-          <Stat
-            isLoading={isLoading}
-            data={data?.bowling.economy ? round(data?.bowling.economy) : "-"}
-            dataKey="Economy"
-          />
-          <Stat
-            isLoading={isLoading}
-            data={getBowlerBestSpellStr(bestSpell)}
-            dataKey="Best"
-          />
-          <Stat
-            isLoading={isLoading}
-            data={data?.bowling.maidens}
-            dataKey="Maidens"
-          />
-        </div>
-      </div>
-      <div className="overflow-hidden rounded-xl">
-        <div className="mb-1 flex h-12 items-center bg-primary p-2 text-primary-foreground">
-          <h4 className="text-lg font-semibold md:text-xl">Fielding</h4>
-        </div>
-        <div className="grid grid-cols-3 gap-1">
-          <Stat
-            isLoading={isLoading}
-            data={data?.fielding.catches ?? 0}
-            dataKey="Catches"
-          />
-          <Stat
-            isLoading={isLoading}
-            data={data?.fielding.runOuts ?? 0}
-            dataKey="Runouts"
-          />
-          <Stat
-            isLoading={isLoading}
-            data={data?.fielding.stumpings ?? 0}
-            dataKey="Stumpings"
-          />
-        </div>
-      </div>
+    <div className="space-y-4">
+      <Section
+        title="Batting"
+        icon={Swords}
+        main={[
+          s("Runs", data?.batting.runs),
+          s("Average", matchesPlayed && batAverage && batAverage !== Infinity ? round(batAverage) : "-"),
+          s("Strike rate", data?.batting.balls ? batStrikeRate : "-"),
+          s(
+            "Best",
+            data && highestScore
+              ? `${highestScore.runs}${highestScore.isNotout ? "*" : ""} (${highestScore.balls})`
+              : "-",
+          ),
+          s("50s", data?.batting.fifties),
+          s("100s", data?.batting.centuries),
+        ]}
+        more={
+          data && [
+            s("Fours", data.batting.fours),
+            s("Sixes", data.batting.sixes),
+            s("Boundary %", round(data.batting.boundaryRate) + "%"),
+            s("Dots", data.batting.dotsPlayed),
+            s("Singles", data.batting.singles),
+            s("20s", data.batting.twenties),
+            s("30s", data.batting.thirties),
+            s("Ducks", data.batting.ducks),
+          ]
+        }
+      />
+      <Section
+        title="Bowling"
+        icon={CircleDot}
+        main={[
+          s("Wickets", data?.bowling.wickets),
+          s("Overs", getOverStr(data?.bowling.balls ?? 0)),
+          s("Economy", data?.bowling.economy ? round(data.bowling.economy) : "-"),
+          s("Best", getBowlerBestSpellStr(bestSpell)),
+          s("Runs", data?.bowling.runs),
+          s("Maidens", data?.bowling.maidens),
+        ]}
+        more={
+          data && [
+            s("Balls/wkt", bowlStrikeRate ? round(bowlStrikeRate) : "-"),
+            s("Dots", data.bowling.dotBalls),
+            s("Extras", data.bowling.extras),
+            s("3 wkts", data.bowling.threeHauls),
+            s("5 wkts", data.bowling.fiveHauls),
+            s("Hat-tricks", round(data.bowling.hattricks)),
+          ]
+        }
+      />
+      <Section
+        title="Fielding"
+        icon={Hand}
+        main={[
+          s("Catches", data?.fielding.catches ?? 0),
+          s("Run outs", data?.fielding.runOuts ?? 0),
+          s("Stumpings", data?.fielding.stumpings ?? 0),
+        ]}
+      />
     </div>
   );
 }
@@ -177,19 +175,21 @@ function PlayerStats({
         open={!!playerId}
         onOpenChange={() => setOpenedPlayer(playerId ? undefined : playerId)}
       >
-        <DrawerContent className="p-2 pt-0">
-          <DrawerHeader>
+        <DrawerContent className="max-h-[92dvh] px-4 pb-6 pt-0">
+          <DrawerHeader className="!px-0 text-left">
             <DrawerTitle>{playerName ?? "Unknown"}</DrawerTitle>
 
             {isLoading ? (
-              <Skeleton className="h-5 w-20 max-sm:mx-auto">
+              <Skeleton className="h-5 w-20">
                 <DrawerDescription className="sr-only"></DrawerDescription>
               </Skeleton>
             ) : (
-              <DrawerDescription>{matchesPlayed} Matches</DrawerDescription>
+              <DrawerDescription>{matchesPlayed} match{matchesPlayed === 1 ? "" : "es"} played</DrawerDescription>
             )}
           </DrawerHeader>
-          <Content data={data} isLoading={isLoading} />
+          <div className="overflow-y-auto overscroll-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            <Content data={data} isLoading={isLoading} />
+          </div>
         </DrawerContent>
       </Drawer>
     );
@@ -199,16 +199,16 @@ function PlayerStats({
       open={!!playerId}
       onOpenChange={() => setOpenedPlayer(playerId ? undefined : playerId)}
     >
-      <DialogContent className="p-2 pt-0">
+      <DialogContent>
         <DialogHeader>
           <DialogTitle>{playerName ?? "-"}</DialogTitle>
 
           {isLoading ? (
-            <Skeleton className="h-5 w-20 max-sm:mx-auto">
+            <Skeleton className="h-5 w-20">
               <DialogDescription className="sr-only"></DialogDescription>
             </Skeleton>
           ) : (
-            <DialogDescription>{matchesPlayed} Matches</DialogDescription>
+            <DialogDescription>{matchesPlayed} match{matchesPlayed === 1 ? "" : "es"} played</DialogDescription>
           )}
         </DialogHeader>
         <Content data={data} isLoading={isLoading} />

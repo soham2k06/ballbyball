@@ -216,6 +216,7 @@ function ScorerLayout() {
           <DangerActions
             handleRestart={() => update([])}
             backLink="/"
+            backLabel="Back to home"
             handleUndo={handleUndo}
           />
         </div>

@@ -6,31 +6,46 @@ import { DndContext } from "@dnd-kit/core";
 import { SortableContext } from "@dnd-kit/sortable";
 import { Player } from "@prisma/client";
 import { useQueryClient } from "@tanstack/react-query";
-import { useQueryState, parseAsInteger, parseAsString } from "nuqs";
 import axios from "axios";
+import { ArrowUpDown, Loader2, Plus, UserPlus, Users } from "lucide-react";
+import { useQueryState, parseAsInteger, parseAsString } from "nuqs";
 import { toast } from "sonner";
 
 import { getPlayersQueryOptions } from "@/api-hooks/use-players";
 import { useDeletePlayer, usePlayers, useSortPlayers } from "@/lib/hooks";
-import { cn } from "@/lib/utils";
 import { UpdatePlayerSchema } from "@/lib/validation/player";
 
 import AlertNote from "@/components/alert-note";
-import EmptyState from "@/components/empty-state";
-import PaginationNav from "@/components/pagination-nav";
-import { Input } from "@/components/ui/input";
-import { Select } from "@/components/ui/select";
-import { Skeleton } from "@/components/ui/skeleton";
+import {
+  CardGridSkeleton,
+  ListEmpty,
+  ListFooter,
+  ListPageHeader,
+  ListToolbar,
+  NoResults,
+  SearchInput,
+  SharedViewBanner,
+} from "@/components/list-page";
+import { Button } from "@/components/ui/button";
 
-import AddPlayerButton from "./add-player";
+import AddMultiplePlayersDialog from "./add-multiple-player-dialog";
 import AddEditPlayerFormDialog from "./add-update-player-dialog";
 import PlayerCard from "./player-card";
 import PlayerStats from "./stats";
 import PlayerMatches from "./stats/player-matches";
 
 const PAGE_SIZES = [10, 20, 50];
+const GRID = "grid w-full grid-cols-1 gap-1.5 min-[420px]:grid-cols-2 md:grid-cols-3 lg:grid-cols-4";
 
-function PlayerList({ userRef }: { userRef?: string | null }) {
+type SetPlayers = React.Dispatch<React.SetStateAction<(Player | undefined)[]>>;
+
+function PlayerList({
+  userRef,
+  sharedName,
+}: {
+  userRef?: string | null;
+  sharedName?: string | null;
+}) {
   const qc = useQueryClient();
 
   const [page, setPage] = useQueryState("page", parseAsInteger.withDefault(1));
@@ -58,7 +73,11 @@ function PlayerList({ userRef }: { userRef?: string | null }) {
   }, [search]);
 
   const [isSorting, setIsSorting] = useState(false);
+  // Set once the user has dragged something, so a refetch can't undo their changes.
+  const [orderDirty, setOrderDirty] = useState(false);
   const [playerData, setPlayerData] = useState<Player[]>([]);
+  const [addOpen, setAddOpen] = useState(false);
+  const [addMultipleOpen, setAddMultipleOpen] = useState(false);
   const { mutate: deleteMutate } = useDeletePlayer();
 
   const [playerToDelete, setPlayerToDelete] = useState<string | undefined>();
@@ -83,16 +102,23 @@ function PlayerList({ userRef }: { userRef?: string | null }) {
   );
 
   useEffect(() => {
-    if (!isSorting) setPlayerData(players as Player[]);
+    if (!orderDirty) setPlayerData(players as Player[]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [players]);
 
+  function stopSorting() {
+    setIsSorting(false);
+    setOrderDirty(false);
+  }
+
   function handleSort() {
+    if (!orderDirty) return stopSorting();
     sortPlayers(
       { players: playerData },
       {
         onSuccess: () => {
-          setIsSorting(false);
-          toast.success("Players sorted successfully");
+          stopSorting();
+          toast.success("Player order saved");
         },
         onError: () => {
           toast.error("Failed to sort players");
@@ -126,151 +152,181 @@ function PlayerList({ userRef }: { userRef?: string | null }) {
     }
   }
 
-  function handlePageSizeChange(e: React.ChangeEvent<HTMLSelectElement>) {
-    setPageSize(parseInt(e.target.value));
-    setPage(1);
-  }
-
   const isEmpty = !isLoading && !playerData.length;
-  const dndDisabled = isSorting ? false : true;
+  const sortLoading = isSorting && isLoading;
 
-  if (isLoading && !playerData.length) {
-    return (
-      <div className="mt-4 grid grid-cols-2 gap-2 md:grid-cols-4 lg:grid-cols-6">
-        {Array.from({ length: Math.min(pageSize, 12) }).map((_, i) => (
-          <Skeleton key={i} className="h-16 w-full rounded-md" />
-        ))}
-      </div>
-    );
-  }
+  const list = (
+    <DndContext
+      onDragEnd={(e) => {
+        if (!isSorting) return;
+        const target = e.over?.id as string;
+        const from = e.active?.id as string;
+        if (!from || !target || from === target) return;
+        setOrderDirty(true);
+        setPlayerData((prevData) => {
+          const targetIndex = prevData.findIndex((player) => player?.id === target);
+          const fromIndex = prevData.findIndex((player) => player?.id === from);
+          if (targetIndex === -1 || fromIndex === -1) return prevData;
+          const next = [...prevData];
+          const [moved] = next.splice(fromIndex, 1);
+          next.splice(targetIndex, 0, moved);
+          return next.map((player, index) => ({ ...player, order: index + 1 }));
+        });
+      }}
+    >
+      <SortableContext items={playerData}>
+        <ul className={GRID}>
+          {playerData.map((player, i) => (
+            <PlayerCard
+              isSorting={isSorting}
+              position={i + 1}
+              key={player.id}
+              player={player}
+              userRef={userRef}
+              setPlayerToDelete={setPlayerToDelete}
+              setPlayerToUpdate={setPlayerToUpdate}
+              setOpenedPlayer={setOpenedPlayer}
+              setPlayerMatchesOpen={setPlayerMatchesOpen}
+            />
+          ))}
+        </ul>
+      </SortableContext>
+    </DndContext>
+  );
 
   return (
     <>
-      <div className={cn({ "flex flex-col": isEmpty })}>
-        {!userRef && (
-          <AddPlayerButton
-            isSorting={isSorting}
-            setIsSorting={setIsSorting}
-            setPlayerData={
-              setPlayerData as React.Dispatch<
-                React.SetStateAction<(Player | undefined)[]>
-              >
-            }
-            handleSort={handleSort}
-            isSortPending={isPending}
-          />
-        )}
+      <div className="w-full">
+        <ListPageHeader
+          title="Players"
+          description={userRef ? "Tap a player to see their stats" : "Tap a player to see their stats and matches"}
+          actions={
+            !userRef &&
+            !isSorting && (
+              <>
+                <Button onClick={() => setAddOpen(true)}>
+                  <Plus className="mr-1.5 size-4" /> Add player
+                </Button>
+                <Button variant="outline" onClick={() => setAddMultipleOpen(true)}>
+                  <UserPlus className="mr-1.5 size-4" /> Add multiple
+                </Button>
+              </>
+            )
+          }
+        />
+        {userRef && <SharedViewBanner name={sharedName} />}
 
-        {!isSorting && (
-          <div className="mt-4 flex w-full flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <Input
-              placeholder="Search players..."
-              value={inputSearch}
-              onChange={(e) => setInputSearch(e.target.value)}
-              className="max-w-xs"
-            />
+        {isSorting ? (
+          <div className="sticky top-2 z-20 mb-4 flex flex-col gap-3 rounded-xl border border-primary/30 bg-background/95 p-3 shadow-sm backdrop-blur sm:flex-row sm:items-center sm:justify-between">
+            <div className="text-sm">
+              <p className="font-semibold">Reorder players</p>
+              <p className="text-muted-foreground">
+                Drag players into the order you want. This order is used everywhere players are listed.
+              </p>
+            </div>
+            <div className="grid shrink-0 grid-cols-2 gap-2 sm:flex">
+              <Button variant="outline" onClick={stopSorting} disabled={isPending}>
+                Cancel
+              </Button>
+              <Button onClick={handleSort} disabled={isPending || sortLoading}>
+                {isPending && <Loader2 className="mr-2 size-4 animate-spin" />}
+                Save order
+              </Button>
+            </div>
           </div>
+        ) : (
+          (playerData.length > 0 || search) && (
+            <ListToolbar>
+              <SearchInput
+                placeholder="Search players"
+                value={inputSearch}
+                onChange={setInputSearch}
+              />
+              {!userRef && playersCount > 1 && (
+                <Button
+                  variant="outline"
+                  className="w-full sm:w-auto"
+                  onClick={() => {
+                    setInputSearch("");
+                    setIsSorting(true);
+                  }}
+                >
+                  <ArrowUpDown className="mr-1.5 size-4" /> Reorder
+                </Button>
+              )}
+            </ListToolbar>
+          )
         )}
 
-        {playerData?.length ? (
-          <DndContext
-            onDragEnd={(e) => {
-              if (dndDisabled) return;
-              const target = e.over?.id as string;
-              const from = e.active?.id as string;
-
-              if (from && target && from !== target)
-                setPlayerData((prevData) => {
-                  const targetIndex = prevData.findIndex(
-                    (player) => player?.id === target,
-                  );
-                  const fromIndex = prevData.findIndex(
-                    (player) => player?.id === from,
-                  );
-
-                  if (
-                    targetIndex !== -1 &&
-                    fromIndex !== -1 &&
-                    targetIndex !== fromIndex
-                  ) {
-                    const newPlayerData = [...prevData];
-                    const [movedPlayer] = newPlayerData.splice(fromIndex, 1);
-                    newPlayerData.splice(targetIndex, 0, movedPlayer);
-                    return newPlayerData.map((player, index) => ({
-                      ...player,
-                      order: index + 1,
-                    }));
-                  }
-
-                  return prevData;
-                });
-            }}
-          >
-            <SortableContext items={playerData}>
-              <ul className="mt-4 grid grid-cols-2 gap-2 md:grid-cols-4 lg:grid-cols-6">
-                {playerData.map((player) => (
-                  <PlayerCard
-                    isSorting={isSorting}
-                    key={player.id}
-                    player={player}
-                    userRef={userRef}
-                    setPlayerToDelete={setPlayerToDelete}
-                    setPlayerToUpdate={setPlayerToUpdate}
-                    setOpenedPlayer={setOpenedPlayer}
-                    setPlayerMatchesOpen={setPlayerMatchesOpen}
-                  />
-                ))}
-              </ul>
-            </SortableContext>
-          </DndContext>
+        {(isLoading && !playerData.length) || sortLoading ? (
+          <CardGridSkeleton
+            count={Math.min(pageSize, 12)}
+            className={GRID}
+            itemClassName="h-[42px] !rounded-lg"
+          />
+        ) : isEmpty && search ? (
+          <NoResults query={search} onClear={() => setInputSearch("")} />
+        ) : isEmpty ? (
+          <ListEmpty
+            icon={Users}
+            title={userRef ? "No players yet" : "Add your players"}
+            description={
+              userRef
+                ? "No players have been added here yet."
+                : "Start with everyone who plays. Next you'll split them into teams, then start a match."
+            }
+            action={
+              !userRef && (
+                <>
+                  <Button onClick={() => setAddOpen(true)}>
+                    <Plus className="mr-1.5 size-4" /> Add player
+                  </Button>
+                  <Button variant="outline" onClick={() => setAddMultipleOpen(true)}>
+                    <UserPlus className="mr-1.5 size-4" /> Add multiple
+                  </Button>
+                </>
+              )
+            }
+          />
         ) : (
-          <EmptyState document="players" />
+          list
         )}
 
         {!isSorting && playerData.length > 0 && (
-          <div className="mt-6 flex w-full flex-col items-center gap-4 sm:flex-row sm:justify-between">
-            <div className="flex items-center gap-2 text-sm text-muted-foreground">
-              <span>Rows per page</span>
-              <Select
-                value={String(pageSize)}
-                onChange={handlePageSizeChange}
-                className="h-8 w-[70px]"
-              >
-                {PAGE_SIZES.map((s) => (
-                  <option key={s} value={String(s)}>
-                    {s}
-                  </option>
-                ))}
-              </Select>
-              <span>
-                {(page - 1) * pageSize + 1}–
-                {Math.min(page * pageSize, playersCount)} of {playersCount}
-              </span>
-            </div>
-
-            <PaginationNav
-              page={page}
-              totalPages={totalPages}
-              onPageChange={setPage}
-              onPrefetchEnter={handlePrefetchEnter}
-              onPrefetchLeave={handlePrefetchLeave}
-            />
-          </div>
+          <ListFooter
+            page={page}
+            pageSize={pageSize}
+            pageSizes={PAGE_SIZES}
+            total={playersCount}
+            onPageChange={setPage}
+            onPageSizeChange={(size) => {
+              setPageSize(size);
+              setPage(1);
+            }}
+            onPrefetchEnter={handlePrefetchEnter}
+            onPrefetchLeave={handlePrefetchLeave}
+          />
         )}
       </div>
 
       {!userRef && (
         <>
           <AddEditPlayerFormDialog
+            open={addOpen}
+            setOpen={setAddOpen}
+            setPlayerData={setPlayerData as SetPlayers}
+          />
+          <AddMultiplePlayersDialog
+            open={addMultipleOpen}
+            setOpen={setAddMultipleOpen}
+            setPlayerData={setPlayerData as SetPlayers}
+          />
+          <AddEditPlayerFormDialog
             open={!!playerToUpdate}
             setOpen={() =>
               setPlayerToUpdate(playerToUpdate ? undefined : playerToUpdate)
             }
-            setPlayerData={
-              setPlayerData as React.Dispatch<
-                React.SetStateAction<(Player | undefined)[]>
-              >
-            }
+            setPlayerData={setPlayerData as SetPlayers}
             playerToUpdate={playerToUpdate}
           />
           <AlertNote

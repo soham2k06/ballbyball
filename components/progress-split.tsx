@@ -1,40 +1,42 @@
 import { Skeleton } from "./ui/skeleton";
 
+/** Two-sided percentage bar (left = primary blue, right = amber). */
 function ProgressSplit({
   points,
   title,
+  labels,
   isLoading,
 }: {
   points: [number, number];
   title: string;
+  /** Names for the two sides, shown under the bar. */
+  labels?: [string, string];
   isLoading?: boolean;
 }) {
+  const [a, b] = points;
+  const total = a + b || 1;
+  const left = Math.min(Math.max((a / total) * 100, 6), 94);
   return (
-    <div className="mt-2 flex flex-col items-center justify-center gap-1 sm:gap-2">
-      <h4 className="font-medium max-sm:text-sm sm:font-semibold">{title}</h4>
+    <div className="space-y-1.5">
+      <div className="flex items-baseline justify-between text-xs">
+        <span className="font-semibold tabular-nums text-primary">{isLoading ? "–" : `${a}%`}</span>
+        <span className="font-medium text-muted-foreground">{title}</span>
+        <span className="font-semibold tabular-nums text-amber-600 dark:text-amber-400">
+          {isLoading ? "–" : `${b}%`}
+        </span>
+      </div>
       {isLoading ? (
-        <div className="flex w-full gap-1">
-          <Skeleton className="flex h-4 w-full rounded-r-none" />
-          <Skeleton className="flex h-4 w-full rounded-l-none" />
-        </div>
+        <Skeleton className="h-2 w-full rounded-full" />
       ) : (
-        <div className="flex w-full">
-          <div
-            className="flex h-4 items-center justify-center rounded-l-md bg-emerald-500 text-xs font-semibold"
-            style={{
-              width: (points[0] < 10 ? "10" : points[0]) + "%",
-            }}
-          >
-            {points[0]}%
-          </div>
-          <div
-            className="flex h-4 items-center justify-center rounded-r-md bg-amber-500 text-xs font-semibold"
-            style={{
-              width: (points[1] < 10 ? "10" : points[1]) + "%",
-            }}
-          >
-            {points[1]}%
-          </div>
+        <div className="flex h-2 w-full gap-0.5 overflow-hidden rounded-full">
+          <div className="rounded-l-full bg-primary" style={{ width: `${left}%` }} />
+          <div className="flex-1 rounded-r-full bg-amber-500" />
+        </div>
+      )}
+      {labels && (
+        <div className="flex justify-between gap-2 text-[11px] text-muted-foreground">
+          <span className="truncate">{labels[0]}</span>
+          <span className="truncate text-right">{labels[1]}</span>
         </div>
       )}
     </div>

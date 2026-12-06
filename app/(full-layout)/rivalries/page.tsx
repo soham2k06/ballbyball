@@ -18,17 +18,15 @@ async function Rivalries({ searchParams }: Props) {
   if (!userRef) await checkSession();
 
   return (
-    <>
+    <div className="w-full">
       <div className="mb-4">
-        <h1 className="text-3xl font-semibold tracking-tight max-sm:text-xl">
-          Rivalries
-        </h1>
-        <p className="text-sm text-muted-foreground">
-          Select player or batsman/bowler to see their head-to-head stats.
+        <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Rivalries</h1>
+        <p className="mt-1 text-sm text-muted-foreground">
+          Head-to-head records between batters and bowlers.
         </p>
       </div>
       <RivalriesList />
-    </>
+    </div>
   );
 }
 

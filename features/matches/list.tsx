@@ -2,7 +2,10 @@
 
 import { useEffect, useRef, useState } from "react";
 
+import Link from "next/link";
+
 import { useQueryClient } from "@tanstack/react-query";
+import { Trophy } from "lucide-react";
 import { useQueryState, parseAsInteger, parseAsString } from "nuqs";
 
 import {
@@ -10,23 +13,30 @@ import {
   getMatchesQueryOptions,
 } from "@/api-hooks/use-matches";
 import { useDeleteMatch, useMatches, useTeams } from "@/lib/hooks";
-import { cn } from "@/lib/utils";
 import { UpdateMatchSchema } from "@/lib/validation/match";
 
 import AlertNote from "@/components/alert-note";
-import EmptyState from "@/components/empty-state";
-import PaginationNav from "@/components/pagination-nav";
-import { Input } from "@/components/ui/input";
-import { Select } from "@/components/ui/select";
-import { Skeleton } from "@/components/ui/skeleton";
+import {
+  CardGridSkeleton,
+  ListEmpty,
+  ListFooter,
+  ListPageHeader,
+  ListToolbar,
+  NoResults,
+  SearchInput,
+  SortSelect,
+  SharedViewBanner,
+} from "@/components/list-page";
+import { Button } from "@/components/ui/button";
 
 import Match from "./match-card";
 import Start from "./start";
 import StartUpdateMatchDialog from "./start-update-dialog";
 
 const PAGE_SIZES = [5, 10, 20, 50];
+const GRID = "grid w-full grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3";
 
-function MatchList() {
+function MatchList({ sharedName }: { sharedName?: string | null }) {
   const qc = useQueryClient();
 
   const [userRef] = useQueryState("user");
@@ -113,52 +123,74 @@ function MatchList() {
     }
   }
 
-  function handlePageSizeChange(e: React.ChangeEvent<HTMLSelectElement>) {
-    setPageSize(parseInt(e.target.value));
-    setPage(1);
-  }
-
-  function handleSortChange(e: React.ChangeEvent<HTMLSelectElement>) {
-    setSort(e.target.value);
-    setPage(1);
-  }
-
   const isEmpty = !isLoading && !matches.length;
 
   return (
-    <div className={cn({ "flex flex-col": isEmpty })}>
-      {!userRef && (
-        <Start
-          teams={teams}
-          isLoading={isTeamsLoading}
-          isFetching={isTeamsFetching}
-        />
+    <div className="w-full">
+      <ListPageHeader
+        title="Matches"
+        description={userRef ? undefined : "Score live or look back at past games"}
+        actions={
+          !userRef && (
+            <Start
+              teams={teams}
+              isLoading={isTeamsLoading}
+              isFetching={isTeamsFetching}
+            />
+          )
+        }
+      />
+      {userRef && <SharedViewBanner name={sharedName} />}
+
+      {(matches.length > 0 || search) && (
+        <ListToolbar>
+          <SearchInput
+            placeholder="Search matches"
+            value={inputSearch}
+            onChange={setInputSearch}
+          />
+          <SortSelect
+            value={sort}
+            onChange={(v) => {
+              setSort(v);
+              setPage(1);
+            }}
+          />
+        </ListToolbar>
       )}
 
-      <div className="mt-4 flex w-full flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <Input
-          placeholder="Search matches..."
-          value={inputSearch}
-          onChange={(e) => setInputSearch(e.target.value)}
-          className="max-w-xs"
-        />
-        <Select value={sort} onChange={handleSortChange} className="w-40">
-          <option value="desc">Latest first</option>
-          <option value="asc">Oldest first</option>
-        </Select>
-      </div>
-
       {isLoading && !matches.length ? (
-        <div className="mt-4 grid w-full grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {Array.from({ length: Math.min(pageSize, 5) }).map((_, i) => (
-            <Skeleton key={i} className="h-32 w-full rounded-md" />
-          ))}
-        </div>
+        <CardGridSkeleton
+          count={Math.min(pageSize, 6)}
+          className={GRID}
+          itemClassName="h-48"
+        />
+      ) : isEmpty && search ? (
+        <NoResults query={search} onClear={() => setInputSearch("")} />
       ) : isEmpty ? (
-        <EmptyState document="matches" />
+        <ListEmpty
+          icon={Trophy}
+          title={userRef ? "No matches yet" : "Start your first match"}
+          description={
+            userRef
+              ? "Nothing has been scored here yet."
+              : teams.length < 2
+                ? "You need two teams to start a match. Add players, make teams, then come back here."
+                : "Pick two teams, set the overs and start scoring ball by ball."
+          }
+          action={
+            !userRef &&
+            !isTeamsLoading &&
+            teams.length < 2 && (
+              <Button asChild variant="outline">
+                <Link href="/teams">Create teams</Link>
+              </Button>
+            )
+          }
+        />
       ) : (
         <>
-          <ul className="mt-4 grid w-full grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <ul className={GRID}>
             {matches.map((match) => (
               <Match
                 key={match.id}
@@ -169,34 +201,19 @@ function MatchList() {
             ))}
           </ul>
 
-          <div className="mt-6 flex w-full flex-col items-center gap-4 sm:flex-row sm:justify-between">
-            <div className="flex items-center gap-2 text-sm text-muted-foreground">
-              <span>Rows per page</span>
-              <Select
-                value={String(pageSize)}
-                onChange={handlePageSizeChange}
-                className="h-8 w-[70px]"
-              >
-                {PAGE_SIZES.map((s) => (
-                  <option key={s} value={String(s)}>
-                    {s}
-                  </option>
-                ))}
-              </Select>
-              <span>
-                {(page - 1) * pageSize + 1}–
-                {Math.min(page * pageSize, matchesCount)} of {matchesCount}
-              </span>
-            </div>
-
-            <PaginationNav
-              page={page}
-              totalPages={totalPages}
-              onPageChange={setPage}
-              onPrefetchEnter={handlePrefetchEnter}
-              onPrefetchLeave={handlePrefetchLeave}
-            />
-          </div>
+          <ListFooter
+            page={page}
+            pageSize={pageSize}
+            pageSizes={PAGE_SIZES}
+            total={matchesCount}
+            onPageChange={setPage}
+            onPageSizeChange={(size) => {
+              setPageSize(size);
+              setPage(1);
+            }}
+            onPrefetchEnter={handlePrefetchEnter}
+            onPrefetchLeave={handlePrefetchLeave}
+          />
         </>
       )}
 

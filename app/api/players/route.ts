@@ -25,7 +25,8 @@ export async function GET(req: NextRequest) {
       prisma.player.findMany({
         where,
         select: { id: true, name: true, order: true },
-        orderBy: { order: "asc" as const },
+        // id breaks ties so pages and the reorder view agree when orders repeat
+        orderBy: [{ order: "asc" as const }, { id: "asc" as const }],
         ...(paginated ? { skip: (page - 1) * pageSize, take: pageSize } : {}),
       }),
       prisma.player.count({ where }),

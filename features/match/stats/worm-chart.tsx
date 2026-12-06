@@ -50,7 +50,7 @@ function WormChart({
   const combineData = () => {
     const maxBalls = Math.max(worm1.length, worm2.length, totalOvers * 6);
     return Array.from({ length: maxBalls }, (_, i) => ({
-      over: (i + 1) % 6 === 0 ? (i + 1) / 6 : "",
+      ball: i + 1,
       overStr: oversStr(i + 1, true),
       [teams[0].name]: worm1[i]?.runs ?? null,
       [teams[1].name]: worm2[i]?.runs ?? null,
@@ -63,7 +63,7 @@ function WormChart({
 
   const chartData = [
     {
-      over: "",
+      ball: 0,
       overStr: "0.0",
       [teams[0].name]: 0,
       [teams[1].name]: 0,
@@ -74,6 +74,14 @@ function WormChart({
     },
     ...combineData(),
   ];
+
+  // One tick per over, thinned out so labels don't collide on small screens.
+  const lastBall = chartData.length - 1;
+  const overs = Math.ceil(lastBall / 6);
+  const step = overs <= 10 ? 1 : overs <= 20 ? 2 : 5;
+  const overTicks = Array.from({ length: Math.floor(overs / step) + 1 }, (_, i) => i * step * 6).filter(
+    (b) => b <= lastBall,
+  );
 
   const CustomDot1 = (props: JSX.Element["props"]) => {
     const { cx, cy, index } = props;
@@ -123,8 +131,12 @@ function WormChart({
           margin={{ top: 20, left: -32, bottom: 5 }}
         >
           <XAxis
-            tickCount={totalOvers}
-            dataKey="over"
+            type="number"
+            dataKey="ball"
+            domain={[0, lastBall]}
+            ticks={overTicks}
+            tickFormatter={(ball: number) => String(ball / 6)}
+            interval={0}
             tickLine={false}
             fontSize={12}
             stroke="hsla(var(--muted-foreground) / 0.75)"

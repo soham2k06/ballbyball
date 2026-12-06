@@ -96,7 +96,7 @@ type PlayerMatches = {
   name: string;
   batScore: PlayerScore & { isNotout: boolean };
   bowlScore: PlayerScore;
-  hasPlayerWon: boolean;
+  hasPlayerWon?: boolean;
   winInfo: string;
   createdAt: Date;
 };

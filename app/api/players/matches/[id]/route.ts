@@ -25,10 +25,11 @@ export async function GET(
         name: m.name,
         createdAt: m.createdAt,
         winInfo: m.hasEnded && m.result ? m.result.text : "Not ended yet",
+        // undefined = no result yet (or a tie), so it isn't counted as a loss.
         hasPlayerWon:
           m.hasEnded && (winnerIndex === 0 || winnerIndex === 1)
             ? m.setup.teams[winnerIndex].playerIds.includes(id)
-            : false,
+            : undefined,
         batScore: {
           runs: bat.runs,
           totalBalls: bat.balls,

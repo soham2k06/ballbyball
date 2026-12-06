@@ -1,26 +1,14 @@
 "use client";
 
-import { useState } from "react";
-
 import { useRecords } from "@/api-hooks/use-records";
 import { careerBatting } from "@/lib/scoring";
 import { round } from "@/lib/utils";
 import { RecordsProps } from "@/types";
 
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
 import { TabsContent } from "@/components/ui/tabs";
 
 import OverallBattingRecords from "./overall-batting-records";
-import RecordsSkeleton from "./records-skeleton";
+import { RecordsTable } from "./records-table";
 
 function BattingRecords({ date, matches }: RecordsProps) {
   const { records = [], isFetching } = useRecords({
@@ -58,144 +46,34 @@ function BattingRecords({ date, matches }: RecordsProps) {
         b.matchesPlayed - a.matchesPlayed,
     );
 
-  const [numRecordsToShow, setNumRecordsToShow] = useState(10);
-
-  const recordsToShow = battingRecords.slice(0, numRecordsToShow);
-
-  function handleShowAll() {
-    setNumRecordsToShow(battingRecords.length);
-  }
+  type Row = (typeof battingRecords)[number];
+  const dash = (n: number, digits = 1) => (n ? round(n, digits) : "-");
 
   return (
-    <TabsContent value="runs">
-      {isFetching ? (
-        <RecordsSkeleton title="Most runs" />
-      ) : (
-        <Card className="overflow-x-auto">
-          <CardHeader>
-            <CardTitle>Most runs</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <Table>
-              <TableHeader>
-                <TableRow className="group bg-primary hover:bg-primary/90 [&>th]:text-center [&>th]:text-primary-foreground">
-                  <TableHead className="!text-left">Pos</TableHead>
-                  <TableHead className="sticky left-0 min-w-24 bg-primary !text-left transition-colors group-hover:bg-[#3d72ed]">
-                    Player
-                  </TableHead>
-                  <TableHead>Runs</TableHead>
-                  <TableHead>Matches</TableHead>
-                  <TableHead>Innings</TableHead>
-                  <TableHead>NO</TableHead>
-                  <TableHead>Best</TableHead>
-                  <TableHead>AVG</TableHead>
-                  <TableHead>SR</TableHead>
-                  <TableHead>BF</TableHead>
-                  <TableHead>30s</TableHead>
-                  <TableHead>50s</TableHead>
-                  <TableHead>100s</TableHead>
-                  <TableHead>4s</TableHead>
-                  <TableHead>6s</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {recordsToShow.length ? (
-                  recordsToShow.map(
-                    (
-                      {
-                        player,
-                        runs,
-                        matchesPlayed,
-                        innings,
-                        milestones,
-                        ballsFaced,
-                        notOuts,
-                        average,
-                        strikeRate,
-                        fours,
-                        sixes,
-                      },
-                      i,
-                    ) => {
-                      return (
-                        <TableRow
-                          key={player.id}
-                          className="group hover:bg-secondary"
-                        >
-                          <TableCell>{i + 1}</TableCell>
-                          <TableCell className="sticky left-0 bg-background duration-300 group-hover:bg-secondary">
-                            {player.name}
-                          </TableCell>
-                          <TableCell className="bg-primary/5 text-center">
-                            {runs}
-                          </TableCell>
-                          <TableCell className="text-center">
-                            {matchesPlayed}
-                          </TableCell>
-                          <TableCell className="text-center">
-                            {innings}
-                          </TableCell>
-                          <TableCell className="text-center">
-                            {notOuts}
-                          </TableCell>
-                          <TableCell className="text-center">
-                            {milestones.highestScore.runs}
-                            {milestones.highestScore.isNotout ? "*" : ""}
-                          </TableCell>
-                          <TableCell className="text-center">
-                            {innings
-                              ? average === Infinity
-                                ? "N/A"
-                                : round(average, 1)
-                              : "-"}
-                          </TableCell>
-                          <TableCell className="text-center">
-                            {Math.round(strikeRate)}
-                          </TableCell>
-                          <TableCell className="text-center">
-                            {ballsFaced}
-                          </TableCell>
-                          <TableCell className="text-center">
-                            {milestones.thirties}
-                          </TableCell>
-                          <TableCell className="text-center">
-                            {milestones.fifties}
-                          </TableCell>
-                          <TableCell className="text-center">
-                            {milestones.centuries}
-                          </TableCell>
-                          <TableCell className="text-center">{fours}</TableCell>
-                          <TableCell className="text-center">{sixes}</TableCell>
-                        </TableRow>
-                      );
-                    },
-                  )
-                ) : (
-                  <TableRow>
-                    <TableCell colSpan={12} className="text-center">
-                      No records found
-                    </TableCell>
-                  </TableRow>
-                )}
-              </TableBody>
-            </Table>
-            <div className="flex flex-col">
-              {battingRecords.length > numRecordsToShow && (
-                <Button
-                  className="mt-4 w-full max-w-sm self-center"
-                  onClick={handleShowAll}
-                >
-                  Show all
-                </Button>
-              )}
-            </div>
-          </CardContent>
-        </Card>
-      )}
-      <OverallBattingRecords
-        battingRecords={battingRecords}
-        isFetching={isFetching}
+    <TabsContent value="runs" className="mt-0">
+      <RecordsTable<Row>
+        title="Most runs"
+        rows={battingRecords}
+        rowKey={(r) => r.player.id}
+        name={(r) => r.player.name}
+        isLoading={isFetching}
+        primary={{ key: "runs", label: "Runs", value: (r) => r.runs }}
+        columns={[
+          { key: "m", label: "M", title: "matches", value: (r) => r.matchesPlayed },
+          { key: "inn", label: "Inn", title: "innings", value: (r) => r.innings },
+          { key: "hs", label: "HS", title: "highest score", value: (r) => `${r.milestones.highestScore.runs}${r.milestones.highestScore.isNotout ? "*" : ""}` },
+          { key: "avg", label: "Avg", title: "average", value: (r) => (r.innings ? (r.average === Infinity ? "-" : dash(r.average)) : "-") },
+          { key: "sr", label: "SR", title: "strike rate", value: (r) => dash(r.strikeRate, 0) },
+          { key: "no", label: "NO", title: "not outs", value: (r) => r.notOuts },
+          { key: "bf", label: "BF", title: "balls faced", value: (r) => r.ballsFaced },
+          { key: "4s", label: "4s", value: (r) => r.fours },
+          { key: "6s", label: "6s", value: (r) => r.sixes },
+          { key: "30", label: "30s", value: (r) => r.milestones.thirties },
+          { key: "50", label: "50s", value: (r) => r.milestones.fifties },
+          { key: "100", label: "100s", value: (r) => r.milestones.centuries },
+        ]}
       />
+      <OverallBattingRecords battingRecords={battingRecords} isFetching={isFetching} />
     </TabsContent>
   );
 }

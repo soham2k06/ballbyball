@@ -1,8 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 
 import { Prisma } from "@prisma/client";
-import { endOfDay, startOfDay } from "date-fns";
 
+import { parseDateRange } from "@/lib/date-range";
 import prisma from "@/lib/db/prisma";
 import { buildRivalries } from "@/lib/scoring";
 import { errorResponse } from "@/lib/server/http";
@@ -16,7 +16,7 @@ export async function GET(req: NextRequest) {
     const batsman = sp.get("batsman");
     const bowler = sp.get("bowler");
     const all = sp.get("all") === "true";
-    const date = sp.get("date");
+    const range = parseDateRange(sp.get("date"));
 
     const userId = user ?? (await getValidatedUser());
 
@@ -27,11 +27,7 @@ export async function GET(req: NextRequest) {
         ...(batsman && { batsmanId: batsman }),
         ...(bowler && { bowlerId: bowler }),
       }),
-      ...(date && {
-        Match: {
-          createdAt: { gte: startOfDay(new Date(date)), lt: endOfDay(new Date(date)) },
-        },
-      }),
+      ...(range && { Match: { createdAt: { gte: range.from, lte: range.to } } }),
     };
 
     const events = await prisma.ballEvent.findMany({

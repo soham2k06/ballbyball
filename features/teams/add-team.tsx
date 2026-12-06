@@ -4,6 +4,8 @@ import { useState } from "react";
 
 import Link from "next/link";
 
+import { Plus } from "lucide-react";
+
 import { usePlayers } from "@/api-hooks/use-players";
 
 import { Button } from "@/components/ui/button";
@@ -32,8 +34,8 @@ function AddTeamButton() {
 
   return (
     <>
-      <Button onClick={handleAddTeamClick} disabled={isLoading}>
-        Add single
+      <Button variant="outline" onClick={handleAddTeamClick} disabled={isLoading}>
+        <Plus className="mr-1.5 size-4" /> Add team
       </Button>
 
       <CreateTeamDialog open={open} setOpen={setOpen} />

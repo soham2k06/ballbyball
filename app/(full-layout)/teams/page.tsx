@@ -1,5 +1,6 @@
 import { Metadata } from "next";
 
+import { getSharedUserName } from "@/lib/server/shared-user";
 import { checkSession } from "@/lib/utils";
 
 import TeamList from "@/features/teams/list";
@@ -17,14 +18,9 @@ async function Teams({ searchParams }: Props) {
   const { user: userRef } = await searchParams;
   if (!userRef) await checkSession();
 
-  return (
-    <div className="w-full">
-      <h1 className="mb-4 text-3xl font-semibold tracking-tight max-sm:text-xl">
-        Teams
-      </h1>
-      <TeamList userRef={userRef ?? null} />
-    </div>
-  );
+  const sharedName = await getSharedUserName(userRef);
+
+  return <TeamList userRef={userRef ?? null} sharedName={sharedName} />;
 }
 
 export default Teams;

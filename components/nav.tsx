@@ -6,7 +6,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 
-import { Eye, Menu, X } from "lucide-react";
+import { Eye, Link2, LogOut, Menu, X } from "lucide-react";
 import { Session } from "next-auth";
 import { signOut } from "next-auth/react";
 import { toast } from "sonner";
@@ -101,14 +101,32 @@ function Nav({
                     </AvatarFallback>
                   </Avatar>
                 </DropdownMenuTrigger>
-                <DropdownMenuContent>
-                  <DropdownMenuLabel>{session.user?.name}</DropdownMenuLabel>
+                <DropdownMenuContent align="end" className="w-60">
+                  <DropdownMenuLabel className="flex items-center gap-2.5 px-2.5 py-2">
+                    <Avatar className="size-9">
+                      <AvatarImage src={session.user?.image ?? ""} />
+                      <AvatarFallback>
+                        {abbreviateEntity(session?.user?.name ?? "")}
+                      </AvatarFallback>
+                    </Avatar>
+                    <span className="min-w-0">
+                      <span className="block truncate text-sm font-semibold text-foreground">
+                        {session.user?.name}
+                      </span>
+                      {session.user?.email && (
+                        <span className="block truncate text-xs font-normal">
+                          {session.user.email}
+                        </span>
+                      )}
+                    </span>
+                  </DropdownMenuLabel>
                   <DropdownMenuSeparator />
-                  <DropdownMenuItem onClick={() => signOut()}>
-                    Sign out
-                  </DropdownMenuItem>
                   <DropdownMenuItem onClick={handleCopyLink}>
-                    Copy Link
+                    <Link2 /> Copy share link
+                  </DropdownMenuItem>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem variant="destructive" onClick={() => signOut()}>
+                    <LogOut /> Sign out
                   </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>

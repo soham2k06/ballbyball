@@ -2,24 +2,33 @@
 
 import { useEffect, useRef, useState } from "react";
 
+import Link from "next/link";
+
 import { Player } from "@prisma/client";
 import { useQueryClient } from "@tanstack/react-query";
+import { Users } from "lucide-react";
 import { useQueryState, parseAsInteger, parseAsString } from "nuqs";
 
 import { getTeamsQueryOptions } from "@/api-hooks/use-teams";
-import { useDeleteTeam, useTeams } from "@/lib/hooks";
-import { cn } from "@/lib/utils";
+import { useDeleteTeam, usePlayers, useTeams } from "@/lib/hooks";
 import { UpdateTeamSchema } from "@/lib/validation/team";
 import { TeamWithPlayers } from "@/types";
 
 import AddTeam from "@/features/teams/add-team";
 
 import AlertNote from "@/components/alert-note";
-import EmptyState from "@/components/empty-state";
-import PaginationNav from "@/components/pagination-nav";
-import { Input } from "@/components/ui/input";
-import { Select } from "@/components/ui/select";
-import { Skeleton } from "@/components/ui/skeleton";
+import {
+  CardGridSkeleton,
+  ListEmpty,
+  ListFooter,
+  ListPageHeader,
+  ListToolbar,
+  NoResults,
+  SearchInput,
+  SharedViewBanner,
+  SortSelect,
+} from "@/components/list-page";
+import { Button } from "@/components/ui/button";
 
 import AddUpdateTeamDialog from "./add-update-team-dialog";
 import TeamBuilder from "./team-builder";
@@ -27,8 +36,15 @@ import TeamCard from "./team-card";
 import TeamPlayers from "./team-players";
 
 const PAGE_SIZES = [10, 20, 50];
+const GRID = "grid w-full grid-cols-1 gap-3 min-[420px]:grid-cols-2 md:grid-cols-3 lg:grid-cols-4";
 
-function TeamList({ userRef }: { userRef: string | null }) {
+function TeamList({
+  userRef,
+  sharedName,
+}: {
+  userRef: string | null;
+  sharedName?: string | null;
+}) {
   const qc = useQueryClient();
 
   const [page, setPage] = useQueryState("page", parseAsInteger.withDefault(1));
@@ -67,6 +83,8 @@ function TeamList({ userRef }: { userRef: string | null }) {
     userRef,
   });
   const { mutate: deleteMutate, isPending } = useDeleteTeam();
+  // Only needed to guide first-time users (no players → no teams).
+  const { playersCount, isLoading: playersLoading } = usePlayers(userRef ? { userRef } : {});
 
   const [teamToDelete, setTeamToDelete] = useState<string | undefined>();
   const [teamToUpdate, setTeamToUpdate] = useState<
@@ -113,104 +131,107 @@ function TeamList({ userRef }: { userRef: string | null }) {
     });
   }
 
-  function handleUpdateClick(_: unknown, team: TeamWithPlayers) {
+  function handleUpdateClick(team: TeamWithPlayers) {
     setTeamToUpdate({
       playerIds: team.players?.map((player) => player.id) ?? [],
       ...team,
     });
   }
 
-  function handlePageSizeChange(e: React.ChangeEvent<HTMLSelectElement>) {
-    setPageSize(parseInt(e.target.value));
-    setPage(1);
-  }
-
-  function handleSortChange(e: React.ChangeEvent<HTMLSelectElement>) {
-    setSort(e.target.value);
-    setPage(1);
-  }
-
   const isEmpty = !isLoading && !teams.length;
 
-  if (isLoading && !teams.length) {
-    return (
-      <div className="mt-4 grid grid-cols-2 gap-2 md:grid-cols-4 lg:grid-cols-6">
-        {Array.from({ length: Math.min(pageSize, 12) }).map((_, i) => (
-          <Skeleton key={i} className="h-16 w-full rounded-md" />
-        ))}
-      </div>
-    );
-  }
-
   return (
-    <div className={cn({ "flex flex-col": isEmpty })}>
-      {!userRef && (
-        <div className="max-sm:grid max-sm:gap-2 sm:space-x-2">
-          <TeamBuilder />
-          <AddTeam />
-        </div>
+    <div className="w-full">
+      <ListPageHeader
+        title="Teams"
+        description={userRef ? undefined : "Tap a team to see its players"}
+        actions={
+          !userRef && (
+            <>
+              <TeamBuilder />
+              <AddTeam />
+            </>
+          )
+        }
+      />
+      {userRef && <SharedViewBanner name={sharedName} />}
+
+      {(teams.length > 0 || search) && (
+        <ListToolbar>
+          <SearchInput
+            placeholder="Search teams"
+            value={inputSearch}
+            onChange={setInputSearch}
+          />
+          <SortSelect
+            value={sort}
+            onChange={(v) => {
+              setSort(v);
+              setPage(1);
+            }}
+          />
+        </ListToolbar>
       )}
 
-      <div className="mt-4 flex w-full flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <Input
-          placeholder="Search teams..."
-          value={inputSearch}
-          onChange={(e) => setInputSearch(e.target.value)}
-          className="max-w-xs"
+      {isLoading && !teams.length ? (
+        <CardGridSkeleton
+          count={Math.min(pageSize, 8)}
+          className={GRID}
+          itemClassName="h-[104px]"
         />
-        <Select value={sort} onChange={handleSortChange} className="w-40">
-          <option value="desc">Latest first</option>
-          <option value="asc">Oldest first</option>
-        </Select>
-      </div>
-
-      {teams.length ? (
+      ) : isEmpty && search ? (
+        <NoResults query={search} onClear={() => setInputSearch("")} />
+      ) : isEmpty ? (
+        <ListEmpty
+          icon={Users}
+          title={userRef ? "No teams yet" : "Make your first team"}
+          description={
+            userRef
+              ? "No teams have been created here yet."
+              : !playersLoading && !playersCount
+                ? "Teams are built from your players. Add players first, then come back to split them into teams."
+                : "Use Build teams to split your players into two sides at once, or add one team at a time."
+          }
+          action={
+            !userRef &&
+            !playersLoading &&
+            !playersCount && (
+              <Button asChild variant="outline">
+                <Link href="/players">Add players</Link>
+              </Button>
+            )
+          }
+        />
+      ) : (
         <>
-          <ul className="mt-4 grid w-full grid-cols-2 gap-2 md:grid-cols-4 lg:grid-cols-6">
-            {teams.map((team, i) => (
+          <ul className={GRID}>
+            {teams.map((team) => (
               <TeamCard
                 key={team.id}
                 team={team}
                 setTeamToDelete={setTeamToDelete}
                 setShowingTeam={setShowingTeam}
                 userRef={userRef}
-                handleUpdateClick={(team) => handleUpdateClick(i, team)}
+                handleUpdateClick={handleUpdateClick}
                 setOpen={setOpenTeam}
               />
             ))}
           </ul>
 
-          <div className="mt-6 flex w-full flex-col items-center gap-4 sm:flex-row sm:justify-between">
-            <div className="flex items-center gap-2 text-sm text-muted-foreground">
-              <span>Rows per page</span>
-              <Select
-                value={String(pageSize)}
-                onChange={handlePageSizeChange}
-                className="h-8 w-[70px]"
-              >
-                {PAGE_SIZES.map((s) => (
-                  <option key={s} value={String(s)}>
-                    {s}
-                  </option>
-                ))}
-              </Select>
-              <span>
-                {(page - 1) * pageSize + 1}–
-                {Math.min(page * pageSize, teamsCount)} of {teamsCount}
-              </span>
-            </div>
-
-            <PaginationNav
-              page={page}
-              totalPages={totalPages}
-              onPageChange={setPage}
-              onPrefetchEnter={handlePrefetchEnter}
-              onPrefetchLeave={handlePrefetchLeave}
-            />
-          </div>
+          <ListFooter
+            page={page}
+            pageSize={pageSize}
+            pageSizes={PAGE_SIZES}
+            total={teamsCount}
+            onPageChange={setPage}
+            onPageSizeChange={(size) => {
+              setPageSize(size);
+              setPage(1);
+            }}
+            onPrefetchEnter={handlePrefetchEnter}
+            onPrefetchLeave={handlePrefetchLeave}
+          />
         </>
-      ) : (
-        <EmptyState document="teams" />
       )}
 
       {!userRef && (

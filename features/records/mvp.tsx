@@ -1,25 +1,13 @@
 "use client";
 
-import { useState } from "react";
-
 import { useRecords } from "@/api-hooks/use-records";
 import { calcBestPerformance, getMVP, round } from "@/lib/utils";
 import { PlayerPerformance, RecordsProps } from "@/types";
 
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
 import { TabsContent } from "@/components/ui/tabs";
 
 import OverallMVPRecords from "./overall-mvp-records";
-import RecordsSkeleton from "./records-skeleton";
+import { RecordsTable } from "./records-table";
 
 function MVP({ date, matches }: RecordsProps) {
   const { records = [], isFetching } = useRecords({ matches, date });
@@ -45,113 +33,30 @@ function MVP({ date, matches }: RecordsProps) {
 
   const mvp = calculateMVP(mvpRecords);
 
-  const [numRecordsToShow, setNumRecordsToShow] = useState(10);
-
-  const recordsToShow = mvp.slice(0, numRecordsToShow);
-
-  function handleShowAll() {
-    setNumRecordsToShow(mvp.length);
-  }
+  type Row = (typeof mvp)[number];
 
   return (
-    <TabsContent value="mvp">
-      {isFetching ? (
-        <RecordsSkeleton title="Most Valuable Players" />
-      ) : (
-        <Card className="overflow-x-auto">
-          <CardHeader>
-            <CardTitle>Most Valuable Players</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <Table>
-              <TableHeader>
-                <TableRow className="group bg-primary hover:bg-primary/90 [&>th]:text-center [&>th]:text-primary-foreground">
-                  <TableHead className="!text-left">Pos</TableHead>
-                  <TableHead className="sticky left-0 min-w-24 bg-primary !text-left transition-colors group-hover:bg-[#3d72ed]">
-                    Player
-                  </TableHead>
-                  <TableHead>Points</TableHead>
-                  <TableHead>Matches</TableHead>
-                  <TableHead>Win Rate</TableHead>
-                  <TableHead>AVG</TableHead>
-                  <TableHead>Runs</TableHead>
-                  <TableHead>Wickets</TableHead>
-                  <TableHead>50s</TableHead>
-                  <TableHead>100s</TableHead>
-                  <TableHead>Catches</TableHead>
-                  <TableHead>Runouts</TableHead>
-                  <TableHead>Stumps</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {recordsToShow.length ? (
-                  recordsToShow.map(
-                    (
-                      {
-                        name,
-                        winRate,
-                        playerId,
-                        points,
-                        runsScored,
-                        wicketsTaken,
-                        fifties,
-                        centuries,
-                        matchesPlayed,
-                        catches,
-                        runOuts,
-                        stumpings,
-                        ppm,
-                      },
-                      i,
-                    ) => {
-                      return (
-                        <TableRow
-                          key={playerId}
-                          className="group hover:bg-secondary [&>td]:text-center"
-                        >
-                          <TableCell className="!text-left">{i + 1}</TableCell>
-                          <TableCell className="sticky left-0 bg-background !text-left duration-300 group-hover:bg-secondary">
-                            {name}
-                          </TableCell>
-                          <TableCell className="bg-primary/5">
-                            {points}
-                          </TableCell>
-                          <TableCell>{matchesPlayed}</TableCell>
-                          <TableCell>{round(winRate, 0)}%</TableCell>
-                          <TableCell>{ppm ? round(ppm) : 0}</TableCell>
-                          <TableCell>{runsScored}</TableCell>
-                          <TableCell>{wicketsTaken}</TableCell>
-                          <TableCell>{fifties}</TableCell>
-                          <TableCell>{centuries}</TableCell>
-                          <TableCell>{catches}</TableCell>
-                          <TableCell>{runOuts}</TableCell>
-                          <TableCell>{stumpings}</TableCell>
-                        </TableRow>
-                      );
-                    },
-                  )
-                ) : (
-                  <TableRow>
-                    <TableCell colSpan={12} className="text-center">
-                      No records found
-                    </TableCell>
-                  </TableRow>
-                )}
-              </TableBody>
-            </Table>
-            <div className="flex flex-col">
-              {mvp.length > numRecordsToShow && (
-                <Button
-                  className="mt-4 w-full max-w-sm self-center"
-                  onClick={handleShowAll}
-                >
-                  Show all
-                </Button>
-              )}
-            </div>
-          </CardContent>
-        </Card>
-      )}
+    <TabsContent value="mvp" className="mt-0">
+      <RecordsTable<Row>
+        title="Most valuable players"
+        rows={mvp}
+        rowKey={(r) => r.playerId}
+        name={(r) => r.name}
+        isLoading={isFetching}
+        primary={{ key: "pts", label: "Pts", title: "points", value: (r) => Math.round(r.points ?? 0) }}
+        columns={[
+          { key: "m", label: "M", title: "matches", value: (r) => r.matchesPlayed },
+          { key: "win", label: "Win%", title: "matches won", value: (r) => `${round(r.winRate, 0)}%` },
+          { key: "ppm", label: "Pts/M", title: "points per match", value: (r) => (r.ppm ? round(r.ppm) : 0) },
+          { key: "runs", label: "Runs", value: (r) => r.runsScored },
+          { key: "wkts", label: "Wkts", title: "wickets", value: (r) => r.wicketsTaken },
+          { key: "50", label: "50s", value: (r) => r.fifties },
+          { key: "100", label: "100s", value: (r) => r.centuries },
+          { key: "ct", label: "Ct", title: "catches", value: (r) => r.catches },
+          { key: "ro", label: "RO", title: "run outs", value: (r) => r.runOuts },
+          { key: "st", label: "St", title: "stumpings", value: (r) => r.stumpings },
+        ]}
+      />
       <OverallMVPRecords mvp={mvp} isFetching={isFetching} />
     </TabsContent>
   );
