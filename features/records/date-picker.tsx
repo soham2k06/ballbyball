@@ -31,7 +31,7 @@ interface DatePickerProps {
 const PRESETS: { label: string; range: () => DateRange }[] = [
   { label: "Today", range: () => ({ from: new Date(), to: new Date() }) },
   { label: "Last 7 days", range: () => ({ from: subDays(new Date(), 6), to: new Date() }) },
-  { label: "Last 30 days", range: () => ({ from: subDays(new Date(), 29), to: new Date() }) },
+  // { label: "Last 30 days", range: () => ({ from: subDays(new Date(), 29), to: new Date() }) },
   { label: "This month", range: () => ({ from: startOfMonth(new Date()), to: new Date() }) },
   { label: "This year", range: () => ({ from: startOfYear(new Date()), to: new Date() }) },
 ];

@@ -4,7 +4,7 @@ import { useSearchParams } from "next/navigation";
 import { Edit, Eye, MoreVertical, Play, Trash2 } from "lucide-react";
 
 import { matchSetup } from "@/lib/hooks/use-scorer";
-import { oversStr, replay, resultOf } from "@/lib/scoring";
+import { oversStr, replay, resultOf, round } from "@/lib/scoring";
 import { cn } from "@/lib/utils";
 import { UpdateMatchSchema } from "@/lib/validation/match";
 import { MatchExtended } from "@/types";
@@ -56,7 +56,7 @@ function MatchCard({ match, setMatchToDelete, setMatchToUpdate }: MatchProps) {
     if (state.current === 0) {
       const inn = state.innings[0];
       return inn.balls.length
-        ? `${inn.battingTeam.name} batting · ${inn.runRate.toFixed(2)} runs per over`
+        ? `${inn.battingTeam.name} batting · ${round(inn.runRate)} runs per over`
         : null;
     }
     if (state.target == null) return null;

@@ -1,8 +1,18 @@
-import { runRate, WICKET_META, oversStr, type Ball } from "@/lib/scoring";
+import { isLegal, oversStr, runRate, WICKET_META, type Ball } from "@/lib/scoring";
+import { cn } from "@/lib/utils";
 
 import BallSummary from "../scorer/ball-summary";
 
 import { overSummaries } from "./utils";
+
+export function NoBallsYet() {
+  return (
+    <div className="flex min-h-64 flex-col items-center justify-center gap-1 p-6 text-center">
+      <p className="font-semibold">No balls bowled yet</p>
+      <p className="text-sm text-muted-foreground">Overs will show up here as you score.</p>
+    </div>
+  );
+}
 
 function FullOverSummary({
   balls,
@@ -14,83 +24,108 @@ function FullOverSummary({
   showDetails: boolean;
   nameOf: (id: string) => string;
 }) {
-  if (!balls.length)
-    return (
-      <div className="flex h-full min-h-96 flex-col items-center justify-center space-y-2 text-center">
-        <h2 className="text-2xl font-bold">There is no data to show!</h2>
-        <p>Start adding runs to see data</p>
-      </div>
-    );
+  if (!balls.length) return <NoBallsYet />;
+
+  const summaries = overSummaries(balls, nameOf);
+  const last = summaries.length - 1;
 
   return (
-    <ul className="h-[calc(100dvh-160px)] divide-y overflow-y-auto p-2">
-      {overSummaries(balls, nameOf).map((summary) => (
-        <div
-          key={summary.number}
-          className={`mx-auto flex max-w-7xl flex-col py-4 first:pt-0 ${showDetails ? "gap-4" : "gap-2"}`}
-        >
-          <div className="space-y-2 rounded-md bg-muted p-2">
-            <div className="flex justify-between">
-              <div className="flex flex-col gap-0.5 text-sm font-semibold">
-                <h3>End of over {summary.number}</h3>
-                <p className="text-xs">
-                  {summary.overScore.runs}/{summary.overScore.wickets}
-                </p>
-              </div>
-              <div className="flex flex-col items-end gap-0.5 text-sm font-semibold">
-                <p>
-                  {summary.teamScore.runs}/{summary.teamScore.wickets}
-                </p>
-                <p className="text-xs">RR: {runRate(summary.teamScore.runs, summary.teamScore.legalBalls)}</p>
-              </div>
-            </div>
-            <div className="flex justify-between">
-              <ul className="flex flex-col gap-1 text-xs leading-none">
-                {summary.batsmen.map((b, i) => (
-                  <li key={i} className="flex gap-2">
-                    <p>{b.name}</p>
-                    <p>
-                      {b.runs} ({b.balls})
-                    </p>
-                  </li>
-                ))}
-              </ul>
-              <ul className="flex flex-col gap-1 text-xs leading-none">
-                {summary.bowler.map((b, i) => (
-                  <li key={i} className="flex gap-2">
-                    <p>{b.name}</p>
-                    <p>
-                      {b.runs}/{b.wickets} ({oversStr(b.balls)})
-                    </p>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          </div>
-          {showDetails ? (
-            <ul className="flex flex-col gap-4">
-              {summary.balls.map(({ ball, overStr, batsman, bowler, fielder }, i) => (
-                <li className="flex items-center gap-4 sm:gap-8" key={i}>
-                  <BallSummary ball={ball} radius="sm" />
-                  <p className="max-sm:text-sm">
-                    {overStr}: {bowler} to {batsman}
-                    {ball.wicket &&
-                      ` - ${WICKET_META[ball.wicket.kind].label}${
-                        ball.wicket.playerOutId !== ball.batsmanId ? ` (${ball.wicket.playerOutId === ball.nonStrikerId ? "non-striker" : "other"})` : ""
-                      }${fielder && ball.wicket.kind !== "CAUGHT_AND_BOWLED" ? ` by ${fielder}` : ""}`}
+    // Latest over first: that's the one a scorer usually wants to check.
+    <ul className="mx-auto min-h-0 w-full max-w-3xl flex-1 space-y-3 overflow-y-auto px-4 pb-6 pt-1">
+      {summaries
+        .map((summary, i) => ({ summary, inProgress: i === last && summary.balls.filter((b) => isLegal(b.ball)).length < 6 }))
+        .reverse()
+        .map(({ summary, inProgress }) => {
+          const { overScore, teamScore } = summary;
+          const bowler = summary.bowler[0];
+          return (
+            <li key={summary.number} className="overflow-hidden rounded-xl border bg-card">
+              <div className="flex items-start justify-between gap-3 px-3 pt-3">
+                <div className="min-w-0">
+                  <p className="flex items-center gap-2 font-semibold">
+                    Over {summary.number}
+                    {inProgress && (
+                      <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-medium text-primary">
+                        In progress
+                      </span>
+                    )}
                   </p>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <ul className="flex items-center gap-2 overflow-x-auto">
-              {summary.balls.map(({ ball }, i) => (
-                <BallSummary key={i} ball={ball} size="sm" />
-              ))}
-            </ul>
-          )}
-        </div>
-      ))}
+                  {bowler && <p className="truncate text-xs text-muted-foreground">{bowler.name}</p>}
+                </div>
+                <p className="shrink-0 text-right tabular-nums">
+                  <span className="text-lg font-bold">{overScore.runs}</span>
+                  <span className="text-xs text-muted-foreground"> run{overScore.runs === 1 ? "" : "s"}</span>
+                  {overScore.wickets > 0 && (
+                    <span className="ml-1.5 rounded-full bg-destructive/15 px-1.5 py-0.5 text-[11px] font-semibold text-destructive">
+                      {overScore.wickets}W
+                    </span>
+                  )}
+                </p>
+              </div>
+
+              {showDetails ? (
+                <ul className="mt-2 divide-y">
+                  {summary.balls.map(({ ball, overStr, batsman, bowler: by, fielder }, i) => (
+                    <li key={i} className="flex items-center gap-3 px-3 py-2">
+                      <span className="w-7 shrink-0 text-xs tabular-nums text-muted-foreground">{overStr}</span>
+                      <BallSummary ball={ball} size="sm" radius="sm" />
+                      <p className="min-w-0 text-sm">
+                        <span className="text-muted-foreground">{by} to </span>
+                        {batsman}
+                        {ball.wicket && (
+                          <span className="block text-xs font-medium text-destructive">
+                            {WICKET_META[ball.wicket.kind].label}
+                            {ball.wicket.playerOutId !== ball.batsmanId &&
+                              ` (${ball.wicket.playerOutId === ball.nonStrikerId ? "non-striker" : "other"})`}
+                            {fielder && ball.wicket.kind !== "CAUGHT_AND_BOWLED" && ` by ${fielder}`}
+                          </span>
+                        )}
+                      </p>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <ul className="flex flex-wrap items-center gap-1.5 px-3 pt-2">
+                  {summary.balls.map(({ ball }, i) => (
+                    <BallSummary key={i} ball={ball} size="sm" />
+                  ))}
+                </ul>
+              )}
+
+              <div
+                className={cn(
+                  "mt-3 flex items-start justify-between gap-3 bg-muted/50 px-3 py-2 text-xs tabular-nums",
+                  showDetails && "mt-0 border-t",
+                )}
+              >
+                <div className="space-y-0.5">
+                  <p>
+                    <span className="font-semibold">
+                      {teamScore.runs}/{teamScore.wickets}
+                    </span>
+                    <span className="text-muted-foreground">
+                      {" "}
+                      · RR {runRate(teamScore.runs, teamScore.legalBalls).toFixed(2)}
+                    </span>
+                  </p>
+                  {bowler && (
+                    <p className="text-muted-foreground">
+                      {bowler.name} {bowler.wickets}/{bowler.runs} ({oversStr(bowler.balls)})
+                    </p>
+                  )}
+                </div>
+                <ul className="min-w-0 space-y-0.5 text-right">
+                  {summary.batsmen.map((b) => (
+                    <li key={b.name} className="truncate">
+                      {b.name} <span className="font-semibold">{b.runs}</span>
+                      <span className="text-muted-foreground"> ({b.balls})</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </li>
+          );
+        })}
     </ul>
   );
 }

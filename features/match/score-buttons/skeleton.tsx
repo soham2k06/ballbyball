@@ -1,39 +1,22 @@
-import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 
-function ButtonSkeleton() {
-  return (
-    <Button
-      variant="secondary"
-      className="h-20 w-full animate-pulse rounded-none text-lg text-muted-foreground"
-    />
-  );
-}
+import { Skeleton } from "@/components/ui/skeleton";
 
+import { boundaryKeyClass, keyClass } from "./styles";
+
+/** Same grid and key sizes as the real pad (shared classes, so they can't drift apart). */
 function ScoreButtonsSkeleton() {
   return (
-    <div className="space-y-4">
-      <div className="grid w-full grid-cols-4 justify-center gap-[2px] overflow-hidden rounded-md">
-        {Array(4)
-          .fill(0)
-          .map((_, i) => (
-            <ButtonSkeleton key={i} />
-          ))}
-      </div>
-
-      <div className="flex w-full justify-center gap-2">
-        {Array(2)
-          .fill(0)
-          .map((_, i) => (
-            <ButtonSkeleton key={i} />
-          ))}
-      </div>
-      <div className="flex w-full justify-center gap-2">
-        {Array(4)
-          .fill(0)
-          .map((_, i) => (
-            <ButtonSkeleton key={i} />
-          ))}
-      </div>
+    <div className="grid grid-cols-4 gap-2">
+      {Array.from({ length: 4 }, (_, i) => (
+        <Skeleton key={`a${i}`} className={keyClass} />
+      ))}
+      {Array.from({ length: 2 }, (_, i) => (
+        <Skeleton key={`b${i}`} className={cn(keyClass, boundaryKeyClass)} />
+      ))}
+      {Array.from({ length: 4 }, (_, i) => (
+        <Skeleton key={`c${i}`} className={keyClass} />
+      ))}
     </div>
   );
 }

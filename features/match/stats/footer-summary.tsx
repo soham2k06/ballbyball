@@ -1,109 +1,84 @@
 import { BarChart3, ListOrdered } from "lucide-react";
 
-import { isTeamWicket, splitOvers, teamRuns } from "@/lib/scoring";
+import { isLegal, isTeamWicket, splitOvers, teamRuns } from "@/lib/scoring";
 
 import { Button } from "@/components/ui/button";
-import {
-  Drawer,
-  DrawerContent,
-  DrawerHeader,
-  DrawerTitle,
-  DrawerTrigger,
-} from "@/components/ui/drawer";
-import { Separator } from "@/components/ui/separator";
+import { Drawer, DrawerContent, DrawerDescription, DrawerHeader, DrawerTitle, DrawerTrigger } from "@/components/ui/drawer";
 
 import BallSummary, { type BallView } from "../scorer/ball-summary";
 
+import { NoBallsYet } from "./full-over-summary";
 import OverStats from "./over-stats";
 
-function FooterSummary({
-  curOverRuns,
-  curOverWickets,
-  extras,
-  runRate,
-  balls,
-}: {
-  curOverRuns: number;
-  curOverWickets: number;
-  extras: number;
-  runRate: number;
-  balls: BallView[];
-}) {
-  const overSummaries = splitOvers(balls);
+/** Extras plus quick links to the run rate chart and over list (instant scorer). */
+function FooterSummary({ extras, runRate, balls }: { extras: number; runRate: number; balls: BallView[] }) {
+  const overs = splitOvers(balls);
+  const last = overs.length - 1;
 
   return (
-    <div className="flex w-full items-center justify-between rounded-md bg-muted p-2 text-lg text-muted-foreground">
-      <div className="flex items-center">
-        <span>Extras: {extras}</span>
-        <Separator
-          orientation="vertical"
-          className="mx-2 h-6 bg-muted-foreground"
-        />
-        <span>
-          This Over: {curOverRuns || 0}/{curOverWickets || 0}
-        </span>
-      </div>
+    <div className="flex w-full items-center justify-between gap-2 rounded-xl border bg-card py-1.5 pl-3 pr-1.5 text-sm">
+      <span className="text-muted-foreground">
+        Extras <span className="font-semibold tabular-nums text-foreground">{extras}</span>
+      </span>
 
-      <div className="flex gap-2">
+      <div className="flex gap-1">
         <Drawer>
           <DrawerTrigger asChild>
-            <Button size="icon" name="bar-chart" title="bar chart">
-              <BarChart3 />
+            <Button variant="ghost" size="sm" className="gap-1.5">
+              <BarChart3 className="size-4" />
+              Run rate
             </Button>
           </DrawerTrigger>
           <DrawerContent>
-            <DrawerHeader className="mb-2 pb-4 pt-6 ">
-              <DrawerTitle className="text-center text-2xl">
-                CRR: {runRate}
-              </DrawerTitle>
+            <DrawerHeader className="mx-auto w-full max-w-3xl px-4 pb-3 pt-4 text-left">
+              <DrawerTitle className="text-lg">Run rate</DrawerTitle>
+              <DrawerDescription className="tabular-nums">CRR {runRate.toFixed(2)} · dashed line</DrawerDescription>
             </DrawerHeader>
-            <OverStats balls={balls} runRate={runRate} />
+            <div className="pb-4">
+              <OverStats balls={balls} runRate={runRate} />
+            </div>
           </DrawerContent>
         </Drawer>
         <Drawer>
           <DrawerTrigger asChild>
-            <Button size="icon" name="over-summary" title="over-summary">
-              <ListOrdered />
+            <Button variant="ghost" size="sm" className="gap-1.5">
+              <ListOrdered className="size-4" />
+              Overs
             </Button>
           </DrawerTrigger>
-          <DrawerContent>
-            <DrawerHeader className="mb-2 pb-4 pt-6 shadow shadow-muted">
-              <DrawerTitle className="text-center text-2xl">
-                Overs Summary
-              </DrawerTitle>
+          <DrawerContent className="max-h-[92dvh]">
+            <DrawerHeader className="mx-auto w-full max-w-3xl px-4 pb-3 pt-4 text-left">
+              <DrawerTitle className="text-lg">Over summaries</DrawerTitle>
+              <DrawerDescription>Latest over first</DrawerDescription>
             </DrawerHeader>
-            {overSummaries.length > 0 ? (
-              <ul className="mx-auto h-[calc(100dvh-160px)] w-full max-w-7xl divide-y overflow-y-auto p-2">
-                {overSummaries.map((over, overI) => {
-                  const runs = over.reduce((a, b) => a + teamRuns(b), 0);
-                  const wickets = over.filter(isTeamWicket).length;
-                  return (
-                    <div
-                      key={overI}
-                      className="flex items-center gap-4 py-4 first:pt-0"
-                    >
-                      <div className="flex min-w-20 gap-2 whitespace-nowrap text-sm font-bold">
-                        <h3>O. {overI + 1}</h3>
-                        <span>
-                          ({runs}/{wickets})
-                        </span>
-                      </div>
-                      <ul className="flex h-12 items-center gap-2 overflow-x-auto">
-                        {over.map((ball, ballI) => (
-                          <BallSummary key={ballI} ball={ball} size="sm" />
-                        ))}
-                      </ul>
-                    </div>
-                  );
-                })}
+            {overs.length > 0 ? (
+              <ul className="mx-auto min-h-0 w-full max-w-3xl flex-1 space-y-2 overflow-y-auto px-4 pb-6">
+                {overs
+                  .map((over, i) => ({ over, i }))
+                  .reverse()
+                  .map(({ over, i }) => {
+                    const runs = over.reduce((a, b) => a + teamRuns(b), 0);
+                    const wickets = over.filter(isTeamWicket).length;
+                    const inProgress = i === last && over.filter(isLegal).length < 6;
+                    return (
+                      <li key={i} className="flex items-center gap-3 rounded-xl border bg-card p-3">
+                        <div className="w-16 shrink-0">
+                          <p className="text-sm font-semibold">Over {i + 1}</p>
+                          <p className="text-xs tabular-nums text-muted-foreground">
+                            {inProgress ? "in progress" : `${runs}/${wickets}`}
+                          </p>
+                        </div>
+                        <ul className="flex flex-wrap items-center gap-1.5">
+                          {over.map((ball, ballI) => (
+                            <BallSummary key={ballI} ball={ball} size="sm" />
+                          ))}
+                        </ul>
+                      </li>
+                    );
+                  })}
               </ul>
             ) : (
-              <div className="flex h-full min-h-96 flex-col items-center justify-center space-y-2 text-center">
-                <h2 className="text-2xl font-bold">
-                  There is no data to show!
-                </h2>
-                <p>Start adding runs to see data</p>
-              </div>
+              <NoBallsYet />
             )}
           </DrawerContent>
         </Drawer>

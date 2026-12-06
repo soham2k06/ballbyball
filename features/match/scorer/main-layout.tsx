@@ -2,15 +2,18 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 
+import { Undo2 } from "lucide-react";
 import { toast } from "sonner";
 
 import { StatsOpenProvider } from "@/contexts/stats-open-context";
 import { useScorer } from "@/lib/hooks/use-scorer";
 import {
+  battingLine,
+  bowlingLine,
   currentOver,
-  isLegal,
   isRetirement,
   lastOverBowler,
+  oversStr,
   WICKET_KINDS,
   WICKET_META,
   type WicketKind,
@@ -19,20 +22,18 @@ import type { MatchExtended, PlayerSimplified } from "@/types";
 
 import { SelectBatsman, SelectBowler, type PlayerOption } from "@/features/match/players-selection";
 
-import { Card, CardContent } from "@/components/ui/card";
-import { Separator } from "@/components/ui/separator";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 
 import BatsmanScores from "../player-scores/batsman";
 import BowlerScores from "../player-scores/bowler";
 import ScoreButtons from "../score-buttons";
 import Tools from "../stats/tools";
 
-import BallSummary from "./ball-summary";
 import DangerActions from "./danger-actions";
 import MatchSummary from "./match-summary";
-import ScoreDisplay from "./score-display";
+import ScoreDisplay, { ThisOver } from "./score-display";
 import { SyncConflictDialog, SyncStatus } from "./sync-status";
-import TargetInfo from "./target-info";
 import WicketDialog from "./wicket-dialog";
 
 function ScorerLayout({ match, userRef }: { match: MatchExtended; userRef: string | null }) {
@@ -66,7 +67,7 @@ function ScorerLayout({ match, userRef }: { match: MatchExtended; userRef: strin
 
   const canAct = scorer.ready && !readOnly && !ended && sync.status !== "conflict";
   const overBalls = currentOver(inn.balls);
-  const slots = overBalls.length + (6 - overBalls.filter(isLegal).length);
+  const canUndo = scorer.ready && !readOnly && sync.status !== "conflict" && balls.length > 0;
 
   // ---------------------------------------------------------------- dialogs
 
@@ -76,17 +77,27 @@ function ScorerLayout({ match, userRef }: { match: MatchExtended; userRef: strin
   const batsmanOptions: PlayerOption[] = inn.battingTeam.playerIds.map((id) => {
     const out = inn.outIds.includes(id);
     const batting = id === lineup.strikerId || id === lineup.nonStrikerId;
+    const line = battingLine(inn.balls, id);
     return {
       ...named(id),
       disabled: out || batting,
       note: out ? "Out" : batting ? "Batting" : retiredIds.has(id) ? "Retired" : undefined,
+      detail: line.balls || line.runs || out ? `${line.runs} (${line.balls})` : undefined,
     };
   });
   const lastBowler = lastOverBowler(state);
-  const bowlerOptions: PlayerOption[] = inn.bowlingTeam.playerIds.map((id) => ({
-    ...named(id),
-    note: id === lastBowler ? "Bowled last over" : undefined,
-  }));
+  const bowlerOptions: PlayerOption[] = inn.bowlingTeam.playerIds.map((id) => {
+    const line = bowlingLine(inn.balls, id);
+    return {
+      ...named(id),
+      note: id === lastBowler ? "Bowled last over" : undefined,
+      warn: id === lastBowler,
+      detail: line.balls
+        ? `${oversStr(line.balls)} ov · ${line.runs} runs · ${line.wickets} wkt${line.wickets === 1 ? "" : "s"}`
+        : undefined,
+    };
+  });
+  const nextOver = Math.floor(inn.legalBalls / 6) + 1;
 
   const needBatsmen = canAct && !wicketKind && pend.batsmenNeeded > 0;
   const needBowler = canAct && !wicketKind && !needBatsmen && pend.bowlerNeeded;
@@ -107,7 +118,8 @@ function ScorerLayout({ match, userRef }: { match: MatchExtended; userRef: strin
       else actions.retire(lineup.strikerId);
       return;
     }
-    if (WICKET_META[kind].needsFielder) setWicketKind(kind);
+    // Hit wicket asks whether it was off a wide.
+    if (WICKET_META[kind].needsFielder || kind === "HIT_WICKET") setWicketKind(kind);
     else actions.score({ runs: 0, wicket: { kind } });
   }
 
@@ -124,44 +136,54 @@ function ScorerLayout({ match, userRef }: { match: MatchExtended; userRef: strin
   return (
     <StatsOpenProvider>
       {!readOnly ? (
-        <Card className="relative max-sm:w-full max-sm:border-0 max-sm:shadow-none sm:w-96 sm:p-2">
-          <div className="absolute left-0 top-0 flex w-full items-center justify-between sm:p-2">
+        <Card className="flex flex-col gap-2 max-sm:w-full max-sm:border-0 max-sm:bg-transparent max-sm:shadow-none sm:w-[26rem] sm:p-4">
+          <header className="flex items-center justify-between gap-2">
             <SyncStatus sync={sync} onRetry={actions.retrySync} />
-            <DangerActions backLink="/matches" handleRestart={handleRestart} handleUndo={actions.undo} />
-          </div>
-          <CardContent className="max-sm:p-0">
-            <ScoreDisplay
-              curTeam={inn.battingTeam.name}
-              runs={inn.runs}
-              wickets={inn.wickets}
-              totalBalls={inn.legalBalls}
-              runRate={inn.runRate}
+            <div className="flex items-center gap-2">
+              <Button
+                variant="secondary"
+                size="sm"
+                className="h-9 gap-1.5"
+                disabled={!canUndo}
+                onClick={() => actions.undo()}
+              >
+                <Undo2 className="size-4" />
+                Undo
+              </Button>
+              <DangerActions backLink="/matches" handleRestart={handleRestart} handleUndo={actions.undo} />
+            </div>
+          </header>
+
+          <ScoreDisplay
+            teamName={inn.battingTeam.name}
+            label={state.current === 0 ? "1st innings" : "2nd innings"}
+            runs={inn.runs}
+            wickets={inn.wickets}
+            totalBalls={inn.legalBalls}
+            maxBalls={inn.maxBalls}
+            runRate={inn.runRate}
+            chase={
+              state.current === 1 && state.target !== null && !state.isOver
+                ? {
+                    target: state.target,
+                    runsNeeded: state.target - inn.runs,
+                    ballsRemaining: inn.maxBalls - inn.legalBalls,
+                  }
+                : null
+            }
+          >
+            <ThisOver balls={overBalls} />
+          </ScoreDisplay>
+
+          <div className="divide-y rounded-2xl border bg-card">
+            <BatsmanScores
+              players={inn.battingTeam.playerIds.map(named)}
+              lineup={lineup}
+              balls={inn.balls}
             />
-            {state.current === 1 && state.target !== null && !state.isOver && (
-              <TargetInfo
-                runs={inn.runs}
-                target={state.target}
-                ballsRemaining={inn.maxBalls - inn.legalBalls}
-                curTeam={inn.battingTeam.name}
-              />
-            )}
+            <BowlerScores player={lineup.bowlerId ? named(lineup.bowlerId) : undefined} balls={inn.balls} />
+          </div>
 
-            <ul className="mt-6 flex justify-start gap-2 overflow-x-auto">
-              {Array.from({ length: slots }, (_, i) => (
-                <BallSummary key={i} ball={overBalls[i]} />
-              ))}
-            </ul>
-          </CardContent>
-          <div className="my-4" />
-
-          <BatsmanScores
-            players={inn.battingTeam.playerIds.map(named)}
-            lineup={lineup}
-            balls={inn.balls}
-          />
-          <div className="my-2 md:my-4" />
-          <BowlerScores player={lineup.bowlerId ? named(lineup.bowlerId) : undefined} balls={inn.balls} />
-          <Separator className="my-3" />
           <ScoreButtons
             onScore={(input) => actions.score(input)}
             onWicket={handleWicket}
@@ -170,7 +192,6 @@ function ScorerLayout({ match, userRef }: { match: MatchExtended; userRef: strin
             disabled={!canAct || !pend.canScore}
           />
 
-          <div className="mt-4 md:mt-6" />
           <Tools match={match} scorer={scorer} />
 
           {/* DIALOGS — each is mounted fresh so no selection leaks between uses */}
@@ -191,6 +212,7 @@ function ScorerLayout({ match, userRef }: { match: MatchExtended; userRef: strin
               key={`bowl-${balls.length}`}
               open
               teamName={inn.bowlingTeam.name}
+              subtitle={`Over ${nextOver}`}
               players={bowlerOptions}
               onSubmit={(id) => actions.selectBowler(id)}
               onUndo={undoFromDialog}

@@ -1,19 +1,16 @@
 import { useState } from "react";
 
-import { X } from "lucide-react";
-
-import { abbreviateEntity, cn } from "@/lib/utils";
-
-import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
-
-import type { PlayerOption } from "./select-batsman";
+import PickerDialog from "./picker-dialog";
+import PlayerRow from "./player-row";
+import { byAvailability, type PlayerOption } from "./select-batsman";
 
 interface SelectBowlerProps {
   open: boolean;
   teamName: string;
   players: PlayerOption[];
   initial?: string | null;
+  /** Extra context after the team name, e.g. "Over 3". */
+  subtitle?: string;
   // eslint-disable-next-line no-unused-vars
   onSubmit: (playerId: string) => void;
   onUndo?: () => void;
@@ -21,52 +18,39 @@ interface SelectBowlerProps {
 }
 
 /** Mount it fresh for every use so its state starts clean. */
-function SelectBowler({ open, teamName, players, initial, onSubmit, onUndo, onClose }: SelectBowlerProps) {
+function SelectBowler({ open, teamName, players, initial, subtitle, onSubmit, onUndo, onClose }: SelectBowlerProps) {
   const [selected, setSelected] = useState<string | null>(initial ?? null);
 
   return (
-    <Dialog open={open} onOpenChange={(o) => !o && onClose?.()}>
-      <DialogContent removeCloseButton className="flex flex-col gap-4">
-        <div className="flex items-center justify-between">
-          <DialogTitle className="text-2xl font-semibold tracking-tight">
-            Select Bowler - {abbreviateEntity(teamName)}
-          </DialogTitle>
-          {onClose ? (
-            <Button variant="ghost" size="icon" onClick={onClose}>
-              <X />
-            </Button>
-          ) : (
-            onUndo && (
-              <Button variant="destructive" onClick={onUndo}>
-                Undo
-              </Button>
-            )
-          )}
-        </div>
-        <ul className="max-h-96 space-y-2 overflow-auto">
-          {players.map((p) => (
-            <li key={p.id}>
-              <button
-                type="button"
-                disabled={p.disabled}
-                onClick={() => setSelected(p.id)}
-                className={cn("flex w-full items-center justify-between rounded bg-muted p-2 text-left text-sm", {
-                  "bg-emerald-500 font-black text-emerald-950": selected === p.id,
-                  "opacity-75": !!selected && selected !== p.id,
-                  "cursor-not-allowed brightness-50": p.disabled,
-                })}
-              >
-                <span>{p.name}</span>
-                <span className="whitespace-nowrap text-xs">{p.note}</span>
-              </button>
-            </li>
-          ))}
-        </ul>
-        <Button disabled={!selected} onClick={() => selected && onSubmit(selected)}>
-          Submit
-        </Button>
-      </DialogContent>
-    </Dialog>
+    <PickerDialog
+      open={open}
+      title={onClose ? "Change bowler" : "Next bowler"}
+      description={
+        <>
+          <span className="font-medium text-foreground">{teamName}</span>
+          {subtitle && ` · ${subtitle}`}
+        </>
+      }
+      submitLabel={selected ? "Confirm" : "Select a bowler"}
+      canSubmit={!!selected}
+      onSubmit={() => selected && onSubmit(selected)}
+      onUndo={onUndo}
+      onClose={onClose}
+    >
+      {byAvailability(players).map((p) => (
+        <li key={p.id}>
+          <PlayerRow
+            name={p.name}
+            detail={p.detail}
+            selected={selected === p.id}
+            disabled={p.disabled}
+            tag={p.note}
+            tagTone={p.warn ? "warn" : "default"}
+            onClick={() => setSelected(p.id)}
+          />
+        </li>
+      ))}
+    </PickerDialog>
   );
 }
 

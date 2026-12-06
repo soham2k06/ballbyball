@@ -156,7 +156,7 @@ function TeamList({
       />
       {userRef && <SharedViewBanner name={sharedName} />}
 
-      {(teams.length > 0 || search) && (
+      {(isLoading || teams.length > 0 || search) && (
         <ListToolbar>
           <SearchInput
             placeholder="Search teams"

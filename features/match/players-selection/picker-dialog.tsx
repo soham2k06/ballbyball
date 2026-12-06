@@ -1,0 +1,71 @@
+import type { ReactNode } from "react";
+
+import { Undo2, X } from "lucide-react";
+
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
+
+interface PickerDialogProps {
+  open: boolean;
+  title: string;
+  description: ReactNode;
+  submitLabel: string;
+  canSubmit: boolean;
+  onSubmit: () => void;
+  onUndo?: () => void;
+  /** When set the dialog can be dismissed (manual changes from settings). */
+  onClose?: () => void;
+  children: ReactNode;
+}
+
+/** Frame shared by the batter and bowler pickers: header, scrolling list, sticky confirm. */
+function PickerDialog({
+  open,
+  title,
+  description,
+  submitLabel,
+  canSubmit,
+  onSubmit,
+  onUndo,
+  onClose,
+  children,
+}: PickerDialogProps) {
+  return (
+    <Dialog open={open} onOpenChange={(o) => !o && onClose?.()}>
+      <DialogContent
+        removeCloseButton
+        onOpenAutoFocus={(e) => e.preventDefault()}
+        onEscapeKeyDown={(e) => !onClose && e.preventDefault()}
+        onInteractOutside={(e) => !onClose && e.preventDefault()}
+        className="flex flex-col gap-0 overflow-hidden p-0 sm:p-0"
+      >
+        <div className="flex items-start justify-between gap-3 border-b px-4 py-3">
+          <div className="min-w-0 space-y-0.5">
+            <DialogTitle className="text-lg">{title}</DialogTitle>
+            <DialogDescription className="truncate">{description}</DialogDescription>
+          </div>
+          {onClose ? (
+            <Button variant="ghost" size="icon" className="-mr-2 shrink-0" aria-label="Close" onClick={onClose}>
+              <X className="size-5" />
+            </Button>
+          ) : (
+            onUndo && (
+              <Button variant="outline" size="sm" className="shrink-0 gap-1.5 text-destructive" onClick={onUndo}>
+                <Undo2 className="size-4" />
+                Undo ball
+              </Button>
+            )
+          )}
+        </div>
+        <ul className="min-h-0 flex-1 space-y-1.5 overflow-y-auto p-3">{children}</ul>
+        <div className="border-t p-3">
+          <Button className="h-11 w-full rounded-xl text-base" disabled={!canSubmit} onClick={onSubmit}>
+            {submitLabel}
+          </Button>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+export default PickerDialog;

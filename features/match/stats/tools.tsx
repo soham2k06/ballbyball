@@ -1,10 +1,11 @@
+import { ClipboardList } from "lucide-react";
+
 import { useStatsOpenContext } from "@/contexts/stats-open-context";
 import type { Scorer } from "@/lib/hooks/use-scorer";
 import { abbreviateEntity } from "@/lib/utils";
 import type { MatchExtended } from "@/types";
 
 import Scorecard from "@/features/match/player-scores/scorecard";
-
 
 import { Button } from "@/components/ui/button";
 import {
@@ -29,11 +30,14 @@ function Tools({ match, scorer, readOnly }: ToolsProps) {
   const [first, second] = scorer.state.innings;
 
   return (
-    <div className="flex w-full items-center gap-2 text-lg text-muted-foreground">
+    <div className="grid w-full grid-cols-2 gap-2">
       <StatsAndSettings match={match} scorer={scorer} readOnly={readOnly} />
       <Drawer open={showScorecard} onOpenChange={handleShowScorecard}>
         <DrawerTrigger asChild>
-          <Button className="w-full">Scorecard</Button>
+          <Button variant="outline" className="h-10 w-full gap-2 rounded-xl">
+            <ClipboardList className="size-4" />
+            Scorecard
+          </Button>
         </DrawerTrigger>
         <DrawerContent className="h-[92dvh] overflow-y-hidden">
           <DrawerHeader className="pb-2 sm:py-3">

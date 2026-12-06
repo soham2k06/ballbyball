@@ -40,8 +40,10 @@ function PlayerSelect({
   options,
   placeholder,
   onChange,
+  className,
 }: {
   id: string;
+  className?: string;
   label: string;
   value: QueryType;
   options: PlayerSimplified[];
@@ -50,7 +52,7 @@ function PlayerSelect({
   onChange: (value: string | null) => void;
 }) {
   return (
-    <div className="min-w-0 flex-1 space-y-1.5">
+    <div className={cn("min-w-0 flex-1 space-y-1.5", className)}>
       <Label htmlFor={id} className="text-xs text-muted-foreground">
         {label}
       </Label>
@@ -129,8 +131,11 @@ function PlayerSelection({
       )}
 
       {mode === "h2h" && (
-        <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
+        // Mobile: selects stacked, swap button in a narrow column beside them.
+        // Desktop: one row, swap button lined up with the selects (not labels).
+        <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-2 gap-y-3 sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] sm:gap-x-3">
           <PlayerSelect
+            className="col-start-1 row-start-1"
             id="rivalries-batsman"
             label="Batter"
             value={batsman}
@@ -142,7 +147,7 @@ function PlayerSelection({
             type="button"
             variant="outline"
             size="icon"
-            className="size-9 shrink-0 self-center rounded-full sm:mb-0.5 sm:size-10 sm:rotate-90"
+            className="col-start-2 row-span-2 row-start-1 size-10 self-center rounded-full sm:row-span-1 sm:self-end"
             disabled={!batsman && !bowler}
             onClick={() => {
               setBatsman(bowler);
@@ -150,9 +155,10 @@ function PlayerSelection({
             }}
             aria-label="Swap batter and bowler"
           >
-            <ArrowUpDown className="size-4" />
+            <ArrowUpDown className="size-4 sm:rotate-90" />
           </Button>
           <PlayerSelect
+            className="col-start-1 row-start-2 sm:col-start-3 sm:row-start-1"
             id="rivalries-bowler"
             label="Bowler"
             value={bowler}

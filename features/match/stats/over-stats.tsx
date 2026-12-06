@@ -12,6 +12,8 @@ import { isTeamWicket, splitOvers, teamRuns } from "@/lib/scoring";
 
 import type { BallView } from "../scorer/ball-summary";
 
+import { NoBallsYet } from "./full-over-summary";
+
 function OverStats({
   balls,
   totalOvers,
@@ -34,7 +36,7 @@ function OverStats({
 
   return (
     <div className="h-96 p-2">
-      {chartSummaryData.length > 0 ? (
+      {balls.length > 0 ? (
         <div className="mx-auto h-full max-w-7xl">
           <ResponsiveContainer width="100%" height="100%">
             <BarChart
@@ -97,10 +99,7 @@ function OverStats({
           </ResponsiveContainer>
         </div>
       ) : (
-        <div className="flex h-full flex-col items-center justify-center space-y-2 text-center">
-          <h2 className="text-2xl font-bold">There is no data to show!</h2>
-          <p>Start adding runs to see data</p>
-        </div>
+        <NoBallsYet />
       )}
     </div>
   );

@@ -35,10 +35,24 @@ const dateFmt = new Intl.DateTimeFormat("en-IN", {
   year: "numeric",
 });
 
-function Summary({ label, value }: { label: string; value: React.ReactNode }) {
+function Summary({
+  label,
+  value,
+  isLoading,
+}: {
+  label: string;
+  value: React.ReactNode;
+  isLoading?: boolean;
+}) {
   return (
     <div className="rounded-lg bg-muted/60 px-2 py-1.5 text-center">
-      <p className="text-lg font-bold tabular-nums leading-tight">{value}</p>
+      {isLoading ? (
+        <div className="flex h-[22.5px] items-center justify-center">
+          <Skeleton className="h-5 w-8" />
+        </div>
+      ) : (
+        <p className="text-lg font-bold tabular-nums leading-tight">{value}</p>
+      )}
       <p className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
         {label}
       </p>
@@ -60,9 +74,9 @@ function SummaryRow({
   const winRate = decided.length ? round((won / decided.length) * 100, 0) : 0;
   return (
     <div className="grid grid-cols-3 gap-2">
-      <Summary label="Played" value={isFetching ? "–" : data.length} />
-      <Summary label="Won" value={isFetching ? "–" : won} />
-      <Summary label="Win rate" value={isFetching ? "–" : `${winRate}%`} />
+      <Summary label="Played" value={data.length} isLoading={isFetching} />
+      <Summary label="Won" value={won} isLoading={isFetching} />
+      <Summary label="Win rate" value={`${winRate}%`} isLoading={isFetching} />
     </div>
   );
 }
@@ -83,13 +97,23 @@ function MatchList({
       className={cn("divide-y overflow-y-auto overscroll-contain", className)}
     >
       {isFetching ? (
-        Array.from({ length: 5 }).map((_, i) => (
-          <li key={i} className="flex items-center gap-3 px-4 py-3">
-            <Skeleton className="size-8 rounded-full" />
-            <div className="flex-1 space-y-1.5">
-              <Skeleton className="h-4 w-2/3" />
-              <Skeleton className="h-3 w-1/2" />
+        Array.from({ length: 6 }).map((_, i) => (
+          <li key={i} className="flex items-center gap-3 px-4 py-3" aria-hidden>
+            <Skeleton className="size-8 shrink-0 rounded-full" />
+            <div className="min-w-0 flex-1">
+              <div className="flex h-5 items-center justify-between gap-2">
+                <Skeleton className="h-3.5 w-2/5" />
+                <Skeleton className="h-3 w-16" />
+              </div>
+              <div className="mt-1 flex gap-1.5">
+                <Skeleton className="h-5 w-14 rounded-md" />
+                <Skeleton className="h-5 w-16 rounded-md" />
+              </div>
+              <div className="mt-1 flex h-4 items-center">
+                <Skeleton className="h-3 w-1/2" />
+              </div>
             </div>
+            <Skeleton className="size-4 shrink-0 rounded-sm" />
           </li>
         ))
       ) : data.length ? (
@@ -210,7 +234,7 @@ function PlayerMatches({ playerId, setPlayerMatchesOpen }: PlayerMatchesProps) {
   if (isMobile)
     return (
       <Drawer open={!!playerId} onOpenChange={onOpenChange}>
-        <DrawerContent className="max-h-[92dvh]">
+        <DrawerContent className="h-[85dvh]">
           <DrawerHeader className="space-y-3 border-b px-4 pb-3 pt-3 text-left">
             <div>
               <DrawerTitle>{TITLE}</DrawerTitle>

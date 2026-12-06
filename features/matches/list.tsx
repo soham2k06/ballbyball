@@ -142,7 +142,7 @@ function MatchList({ sharedName }: { sharedName?: string | null }) {
       />
       {userRef && <SharedViewBanner name={sharedName} />}
 
-      {(matches.length > 0 || search) && (
+      {(isLoading || matches.length > 0 || search) && (
         <ListToolbar>
           <SearchInput
             placeholder="Search matches"

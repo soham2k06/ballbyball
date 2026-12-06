@@ -1,18 +1,19 @@
 import { useState } from "react";
 
-import { X } from "lucide-react";
-
-import { abbreviateEntity, cn } from "@/lib/utils";
 import type { PlayerSimplified } from "@/types";
 
-import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
+import PickerDialog from "./picker-dialog";
+import PlayerRow from "./player-row";
 
 export interface PlayerOption extends PlayerSimplified {
   /** Can't be picked (out, already batting, ...). */
   disabled?: boolean;
   /** Short status shown on the right ("Out", "Retired", ...). */
   note?: string;
+  /** Show the note as a warning. */
+  warn?: boolean;
+  /** Muted second line, e.g. figures so far. */
+  detail?: string;
 }
 
 interface SelectBatsmanProps {
@@ -24,12 +25,17 @@ interface SelectBatsmanProps {
   /** Labels for the picks, in order (e.g. ["Striker", "Non-striker"]). */
   positions?: string[];
   initial?: string[];
+  title?: string;
   // eslint-disable-next-line no-unused-vars
   onSubmit: (playerIds: string[]) => void;
   onUndo?: () => void;
   /** When set the dialog can be dismissed (manual changes from settings). */
   onClose?: () => void;
 }
+
+/** Available players first, then the ones that can't be picked. */
+export const byAvailability = (players: PlayerOption[]) =>
+  [...players].sort((a, b) => Number(!!a.disabled) - Number(!!b.disabled));
 
 /** Picks `count` batsmen. Mount it fresh for every use so its state starts clean. */
 function SelectBatsman({
@@ -39,6 +45,7 @@ function SelectBatsman({
   count,
   positions,
   initial = [],
+  title,
   onSubmit,
   onUndo,
   onClose,
@@ -54,60 +61,49 @@ function SelectBatsman({
     });
   }
 
+  const remaining = count - selected.length;
+  const next = positions?.[selected.length];
+  const hint =
+    remaining > 0
+      ? count > 1
+        ? `Tap the ${next?.toLowerCase() ?? "batter"}${selected.length === 0 ? " first" : ""}`
+        : "Who's coming in?"
+      : "Ready";
+
   return (
-    <Dialog open={open} onOpenChange={(o) => !o && onClose?.()}>
-      <DialogContent removeCloseButton className="flex flex-col gap-4">
-        <div className="flex items-center justify-between">
-          <DialogTitle className="text-2xl font-semibold tracking-tight">
-            Select {count === 1 ? "Batsman" : "Batsmen"} - {abbreviateEntity(teamName)}
-          </DialogTitle>
-          {onClose ? (
-            <Button variant="ghost" size="icon" onClick={onClose}>
-              <X />
-            </Button>
-          ) : (
-            onUndo && (
-              <Button variant="destructive" onClick={onUndo}>
-                Undo
-              </Button>
-            )
-          )}
-        </div>
-        <ul className="max-h-96 space-y-2 overflow-auto">
-          {players.map((p) => {
-            const index = selected.indexOf(p.id);
-            const isSelected = index !== -1;
-            const isFull = selected.length >= count && count > 1;
-            return (
-              <li key={p.id}>
-                <button
-                  type="button"
-                  disabled={p.disabled}
-                  onClick={() => toggle(p.id)}
-                  className={cn(
-                    "flex w-full items-center justify-between rounded bg-muted p-2 text-left text-sm",
-                    {
-                      "bg-emerald-500 font-black text-emerald-950": isSelected,
-                      "opacity-75": isFull && !isSelected,
-                      "cursor-not-allowed brightness-50": p.disabled,
-                    },
-                  )}
-                >
-                  <span>{p.name}</span>
-                  <span className="whitespace-nowrap">
-                    {isSelected && positions?.[index]}
-                    {!isSelected && p.note}
-                  </span>
-                </button>
-              </li>
-            );
-          })}
-        </ul>
-        <Button disabled={selected.length !== count} onClick={() => onSubmit(selected)}>
-          Submit
-        </Button>
-      </DialogContent>
-    </Dialog>
+    <PickerDialog
+      open={open}
+      title={title ?? (count === 1 ? `New ${positions?.[0]?.toLowerCase() ?? "batter"}` : "Opening batters")}
+      description={
+        <>
+          <span className="font-medium text-foreground">{teamName}</span> · {hint}
+        </>
+      }
+      submitLabel={remaining > 0 ? `Select ${remaining} more` : "Confirm"}
+      canSubmit={remaining === 0}
+      onSubmit={() => onSubmit(selected)}
+      onUndo={onUndo}
+      onClose={onClose}
+    >
+      {byAvailability(players).map((p) => {
+        const index = selected.indexOf(p.id);
+        const isSelected = index !== -1;
+        return (
+          <li key={p.id}>
+            <PlayerRow
+              name={p.name}
+              detail={p.detail}
+              selected={isSelected}
+              badge={count > 1 ? index + 1 : undefined}
+              disabled={p.disabled || (!isSelected && count > 1 && remaining === 0)}
+              tag={isSelected ? positions?.[index] : p.note}
+              tagTone={isSelected ? "selected" : p.warn ? "warn" : "default"}
+              onClick={() => toggle(p.id)}
+            />
+          </li>
+        );
+      })}
+    </PickerDialog>
   );
 }
 

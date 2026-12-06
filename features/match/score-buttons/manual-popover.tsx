@@ -1,11 +1,16 @@
 import { useState } from "react";
 
-import { Menu, X } from "lucide-react";
+import { ArrowLeftRight, Menu } from "lucide-react";
+
+import { cn } from "@/lib/utils";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 
+import { keyClass } from "./styles";
+
+/** "More" key: less common runs, a custom run count and swapping strike. */
 function ManualScorePopover({
   onRuns,
   onSwapStrike,
@@ -43,58 +48,68 @@ function ManualScorePopover({
         <Button
           variant="secondary"
           disabled={disabled}
-          className="size-20 w-full text-lg text-muted-foreground"
+          aria-label="More: other runs, swap strike"
+          title="More"
+          className={cn(keyClass, open && "ring-2 ring-primary")}
         >
-          {open ? <X className="size-5" /> : <Menu className="size-5" />}
+          <Menu className="size-6" strokeWidth={2.5} />
         </Button>
       </PopoverTrigger>
-      <PopoverContent className="w-80" align="end">
-        <div className="space-y-4">
-          <div className="flex gap-2">
-            {onSwapStrike && (
-              <Button
-                variant="secondary"
-                className="w-full"
-                onClick={() => {
-                  onSwapStrike();
-                  setOpen(false);
-                }}
-              >
-                Swap Strike
-              </Button>
-            )}
+      <PopoverContent className="w-72 space-y-3 rounded-xl p-3" align="end">
+        <div className="space-y-2">
+          <p className="text-sm font-semibold">Runs</p>
+          <div className="grid grid-cols-2 gap-2">
             {[3, 5].map((runs) => (
-              <Button key={runs} variant="secondary" className="w-full" onClick={() => submit(runs)}>
+              <Button
+                key={runs}
+                variant="secondary"
+                className="h-12 rounded-lg text-lg font-semibold"
+                onClick={() => submit(runs)}
+              >
                 {runs}
               </Button>
             ))}
           </div>
           <form
-            className="space-y-1"
+            className="flex items-center gap-2"
             onSubmit={(e) => {
               e.preventDefault();
               submit(parseInt(value));
             }}
           >
-            <div className="flex w-full items-center gap-2">
-              <Input
-                type="number"
-                inputMode="numeric"
-                min={1}
-                max={9}
-                className="w-full"
-                placeholder="Manual Score"
-                value={value}
-                onChange={(e) => {
-                  setValue(e.target.value);
-                  setError(null);
-                }}
-              />
-              <Button size="sm">Add</Button>
-            </div>
-            {error && <p className="text-sm font-medium text-destructive">{error}</p>}
+            <Input
+              type="number"
+              inputMode="numeric"
+              min={1}
+              max={9}
+              className="h-10"
+              placeholder="Other (1–9)"
+              aria-label="Custom runs"
+              value={value}
+              onChange={(e) => {
+                setValue(e.target.value);
+                setError(null);
+              }}
+            />
+            <Button className="h-10" disabled={!value}>
+              Add
+            </Button>
           </form>
+          {error && <p className="text-xs font-medium text-destructive">{error}</p>}
         </div>
+        {onSwapStrike && (
+          <Button
+            variant="outline"
+            className="h-11 w-full gap-2 rounded-lg"
+            onClick={() => {
+              onSwapStrike();
+              setOpen(false);
+            }}
+          >
+            <ArrowLeftRight className="size-4" />
+            Swap strike
+          </Button>
+        )}
       </PopoverContent>
     </Popover>
   );

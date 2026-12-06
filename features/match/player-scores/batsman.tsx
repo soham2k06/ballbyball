@@ -1,4 +1,5 @@
 import { battingLine, type Ball, type Lineup } from "@/lib/scoring";
+import { cn } from "@/lib/utils";
 import type { PlayerSimplified } from "@/types";
 
 interface BatsmanScoresProps {
@@ -8,37 +9,55 @@ interface BatsmanScoresProps {
   balls: Ball[];
 }
 
+/** Name column takes the rest; numbers are narrow, right-aligned and tabular. */
+export const ROW = "grid grid-cols-[minmax(0,1fr)_2rem_2rem_2rem_2rem_2.75rem] items-center gap-x-1 px-3";
+export const HEAD = "text-[11px] font-bold uppercase tracking-wide text-muted-foreground";
+
+/** Name column on the left, then the stat columns. */
+export function TableHead({ title, cols }: { title: string; cols: string[] }) {
+  return (
+    <div className={cn(ROW, HEAD, "pb-0.5 text-right")}>
+      <span className="text-left">{title}</span>
+      {cols.map((c) => (
+        <span key={c}>{c}</span>
+      ))}
+    </div>
+  );
+}
+
+export const BATTING_COLS = ["R", "B", "4s", "6s", "SR"];
+export const BattingHead = () => <TableHead title="Batting" cols={BATTING_COLS} />;
+
+/** Height of one player row (py-1 + text-sm line). */
+export const PLAYER_ROW = "py-1 text-right text-sm tabular-nums";
+
 function BatsmanScores({ players, lineup, balls }: BatsmanScoresProps) {
   const ids = [lineup.strikerId, lineup.nonStrikerId].filter((id): id is string => !!id);
 
   return (
-    <div className="flex w-full flex-col justify-between gap-1 rounded-md bg-muted p-2 text-lg">
-      <div className="flex border-b border-muted-foreground/20 pb-1 text-sm font-bold text-muted-foreground">
-        <div className="mr-4 w-full max-w-28 text-left text-[13px] uppercase">batting</div>
-        <div className="grid w-full grid-cols-[1fr_1fr_1fr_1fr_auto] gap-2 text-xs">
-          <div className="text-center">R</div>
-          <div className="text-center">B</div>
-          <div className="text-center">4s</div>
-          <div className="text-center">6s</div>
-          <div className="min-w-8 text-center">SR</div>
-        </div>
-      </div>
+    <div className="py-1.5">
+      <BattingHead />
+      {ids.length === 0 && <p className="px-3 py-1 text-sm text-muted-foreground">No batters selected</p>}
       {ids.map((id) => {
         const player = players.find((p) => p.id === id);
         const line = battingLine(balls, id);
+        const onStrike = id === lineup.strikerId;
         return (
-          <div key={id} className="flex items-center text-sm">
-            <div className="mr-4 flex w-full max-w-28 text-[13px] font-bold">
-              <p className="max-w-28 truncate">{player?.name ?? "Unknown"}</p>
-              {id === lineup.strikerId && "*"}
-            </div>
-            <div className="grid w-full grid-cols-[1fr_1fr_1fr_1fr_auto] gap-2">
-              <div className="text-center text-xs tabular-nums">{line.runs}</div>
-              <div className="text-center text-xs tabular-nums">{line.balls}</div>
-              <div className="text-center text-xs tabular-nums">{line.fours}</div>
-              <div className="text-center text-xs tabular-nums">{line.sixes}</div>
-              <div className="min-w-8 text-center text-xs tabular-nums">{line.strikeRate}</div>
-            </div>
+          <div key={id} className={cn(ROW, PLAYER_ROW)}>
+            <span className="flex min-w-0 items-center gap-1.5 text-left">
+              <span
+                aria-label={onStrike ? "On strike" : undefined}
+                className={cn("size-1.5 shrink-0 rounded-full", onStrike ? "bg-emerald-500" : "bg-transparent")}
+              />
+              <span className={cn("truncate", onStrike ? "font-semibold" : "font-medium text-muted-foreground")}>
+                {player?.name ?? "Unknown"}
+              </span>
+            </span>
+            <span className="font-bold">{line.runs}</span>
+            <span className="text-muted-foreground">{line.balls}</span>
+            <span>{line.fours}</span>
+            <span>{line.sixes}</span>
+            <span className="text-muted-foreground">{line.strikeRate}</span>
           </div>
         );
       })}

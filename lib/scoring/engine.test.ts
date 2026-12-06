@@ -190,6 +190,16 @@ describe("wickets and batsman selection", () => {
     expect(inn).toMatchObject({ runs: 1, wickets: 1, legalBalls: 0 });
   });
 
+  it("hit wicket off a wide", () => {
+    const d = addBall(s, base, { runs: 0, extra: "WIDE", wicket: { kind: "HIT_WICKET" } });
+    const inn = currentInnings(replay(s, d.balls));
+    // The wide counts (1 run, not a ball of the over); the batter faced nothing; the bowler gets the wicket.
+    expect(inn).toMatchObject({ runs: 1, wickets: 1, legalBalls: 0 });
+    expect(battingLine(d.balls, "a1")).toMatchObject({ runs: 0, balls: 0, isOut: true });
+    expect(bowlingLine(d.balls, "b1")).toMatchObject({ runs: 1, wickets: 1, balls: 0 });
+    expect(d.balls[0].wicket).toMatchObject({ kind: "HIT_WICKET", playerOutId: "a1", fielderId: null });
+  });
+
   it("out players can't be selected", () => {
     const d = addBall(s, base, { runs: 0, wicket: { kind: "BOWLED" } });
     expect(() => selectBatsmen(s, d, ["a1"])).toThrow(ScoringError);

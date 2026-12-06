@@ -65,7 +65,7 @@ const DrawerContent = React.forwardRef<
       {...props}
     >
       {direction === "bottom" && (
-        <div className="mx-auto mt-4 h-2 w-[100px] rounded-full bg-muted" />
+        <div className="mx-auto mt-4 h-2 w-[100px] shrink-0 rounded-full bg-muted" />
       )}
       {children}
     </DrawerPrimitive.Content>

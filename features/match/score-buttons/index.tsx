@@ -1,9 +1,11 @@
 import type { Extra, WicketKind } from "@/lib/scoring";
+import { cn } from "@/lib/utils";
 
 import { Button } from "@/components/ui/button";
 
 import ExtraPopover from "./extra-popover";
 import ManualScorePopover from "./manual-popover";
+import { boundaryKeyClass, keyClass, runButtonClass } from "./styles";
 import WicketPopover from "./wickets-popover";
 
 export interface ScoreInput {
@@ -26,67 +28,71 @@ const DELIVERY_RUNS = [0, 1, 2, 3, 4, 6];
 
 function ScoreButtons({ onScore, onWicket, wicketKinds, onSwapStrike, disabled }: ScoreButtonsProps) {
   return (
-    <div className="space-y-4">
-      <div className="grid w-full grid-cols-4 justify-center gap-[2px] overflow-hidden rounded-md">
-        <ExtraPopover
-          label="Byes"
-          extra="BYE"
-          align="start"
-          runOptions={DELIVERY_RUNS.filter((r) => r > 0)}
-          onScore={onScore}
+    <div className="grid grid-cols-4 gap-2">
+      <ExtraPopover
+        label="Byes"
+        title="Byes"
+        hint="Runs taken without the bat"
+        extra="BYE"
+        align="start"
+        runOptions={DELIVERY_RUNS.filter((r) => r > 0)}
+        onScore={onScore}
+        disabled={disabled}
+      />
+      <ExtraPopover
+        label="Wide"
+        title="Wide"
+        hint="Runs taken off the wide. 1 penalty run is added."
+        extra="WIDE"
+        runOptions={DELIVERY_RUNS}
+        onScore={onScore}
+        disabled={disabled}
+      />
+      <ExtraPopover
+        label="No ball"
+        title="No ball"
+        hint="Runs off the bat. 1 penalty run is added."
+        extra="NO_BALL"
+        runOptions={DELIVERY_RUNS}
+        onScore={onScore}
+        disabled={disabled}
+      />
+      {wicketKinds ? (
+        <WicketPopover kinds={wicketKinds} onWicket={onWicket} disabled={disabled} />
+      ) : (
+        <Button
+          variant="destructive"
           disabled={disabled}
-        />
-        <ExtraPopover label="WD" extra="WIDE" runOptions={DELIVERY_RUNS} onScore={onScore} disabled={disabled} />
-        <ExtraPopover label="NB" extra="NO_BALL" runOptions={DELIVERY_RUNS} onScore={onScore} disabled={disabled} />
-        {wicketKinds ? (
-          <WicketPopover kinds={wicketKinds} onWicket={onWicket} disabled={disabled} />
-        ) : (
-          <Button
-            size="lg"
-            variant="destructive"
-            disabled={disabled}
-            className="h-20 w-full rounded-none px-4 text-lg font-bold"
-            onClick={() => onWicket("BOWLED")}
-          >
-            OUT
-          </Button>
-        )}
-      </div>
+          className={cn(keyClass, "text-lg font-bold")}
+          onClick={() => onWicket("BOWLED")}
+        >
+          Out
+        </Button>
+      )}
 
-      <div className="flex w-full justify-center gap-2">
+      {[4, 6].map((runs) => (
         <Button
+          key={runs}
           disabled={disabled}
-          className="hover:bg-bg-emerald-500 h-20 w-full bg-emerald-500 text-lg font-bold text-emerald-50 dark:bg-emerald-600"
-          onClick={() => onScore({ runs: 4 })}
+          className={cn(keyClass, boundaryKeyClass, "text-3xl font-bold", runButtonClass(runs))}
+          onClick={() => onScore({ runs })}
         >
-          4
+          {runs}
         </Button>
+      ))}
+
+      {[0, 1, 2].map((runs) => (
         <Button
+          key={runs}
           disabled={disabled}
-          className="h-20 w-full bg-amber-400 text-lg font-bold text-amber-950 hover:bg-amber-400 dark:bg-amber-600 dark:text-amber-50"
-          onClick={() => onScore({ runs: 6 })}
+          variant="secondary"
+          className={keyClass}
+          onClick={() => onScore({ runs })}
         >
-          6
+          {runs}
         </Button>
-      </div>
-      <div className="flex w-full justify-center gap-2">
-        {[0, 1, 2].map((runs) => (
-          <Button
-            key={runs}
-            disabled={disabled}
-            variant="secondary"
-            className="h-20 w-full text-lg text-muted-foreground"
-            onClick={() => onScore({ runs })}
-          >
-            {runs}
-          </Button>
-        ))}
-        <ManualScorePopover
-          onRuns={(runs) => onScore({ runs })}
-          onSwapStrike={onSwapStrike}
-          disabled={disabled}
-        />
-      </div>
+      ))}
+      <ManualScorePopover onRuns={(runs) => onScore({ runs })} onSwapStrike={onSwapStrike} disabled={disabled} />
     </div>
   );
 }

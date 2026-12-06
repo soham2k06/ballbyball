@@ -1,6 +1,4 @@
-import { useEffect, useState } from "react";
-
-import { cn, abbreviateEntity } from "@/lib/utils";
+import { abbreviateEntity } from "@/lib/utils";
 
 interface TargetInfoProps {
   target: number;
@@ -9,55 +7,19 @@ interface TargetInfoProps {
   curTeam: string | undefined;
 }
 
-function TargetInfo({
-  ballsRemaining,
-  target,
-  runs,
-  curTeam,
-}: TargetInfoProps) {
-  const [showTarget, setShowTarget] = useState(false);
-
+/** One-line chase status, e.g. "IB need 35 off 18 · Target 57 · RRR 11.67". */
+function TargetInfo({ ballsRemaining, target, runs, curTeam }: TargetInfoProps) {
   const remainingRuns = Math.max(target - runs, 0);
-
-  const rrr = ballsRemaining > 0 ? Math.round((remainingRuns / ballsRemaining) * 6 * 10) / 10 : 0;
-
-  const toggleContent = () => setShowTarget(!showTarget);
-
-  useEffect(() => {
-    const TOGGLE_INTERVAL = 15000;
-    const intervalId = setInterval(() => {
-      setShowTarget((prevShowTarget) => !prevShowTarget);
-    }, TOGGLE_INTERVAL);
-
-    return () => clearInterval(intervalId);
-  }, []);
+  const rrr = ballsRemaining > 0 ? ((remainingRuns / ballsRemaining) * 6).toFixed(2) : "-";
 
   return (
-    <div className="relative">
-      <div
-        onClick={toggleContent}
-        className={cn(
-          "cursor-pointer text-center text-sm font-semibold text-muted-foreground transition-opacity duration-500",
-          {
-            "opacity-0": !showTarget,
-          },
-        )}
-      >
-        {abbreviateEntity(curTeam ?? "")} need {remainingRuns} in{" "}
-        {ballsRemaining} balls to win
-      </div>
-      <div
-        onClick={toggleContent}
-        className={cn(
-          "absolute left-1/2 top-0 -translate-x-1/2 cursor-pointer text-center text-sm font-semibold text-muted-foreground transition-opacity duration-500",
-          {
-            "opacity-0": showTarget,
-          },
-        )}
-      >
-        Target: {target} | RRR: {rrr}
-      </div>
-    </div>
+    <span className="tabular-nums">
+      {abbreviateEntity(curTeam ?? "")} need {remainingRuns} off {ballsRemaining}
+      <span className="font-normal text-muted-foreground">
+        {" "}
+        · Target {target} · RRR {rrr}
+      </span>
+    </span>
   );
 }
 

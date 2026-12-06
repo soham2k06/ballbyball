@@ -235,17 +235,18 @@ function PlayerList({
             </div>
           </div>
         ) : (
-          (playerData.length > 0 || search) && (
+          (isLoading || playerData.length > 0 || search) && (
             <ListToolbar>
               <SearchInput
                 placeholder="Search players"
                 value={inputSearch}
                 onChange={setInputSearch}
               />
-              {!userRef && playersCount > 1 && (
+              {!userRef && (isLoading || playersCount > 1) && (
                 <Button
                   variant="outline"
                   className="w-full sm:w-auto"
+                  disabled={isLoading}
                   onClick={() => {
                     setInputSearch("");
                     setIsSorting(true);

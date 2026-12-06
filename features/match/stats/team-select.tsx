@@ -1,4 +1,4 @@
-import { Select } from "@/components/ui/select";
+import { abbreviateEntity, cn } from "@/lib/utils";
 
 interface TeamSelectProps {
   /** Selected option id. */
@@ -6,17 +6,40 @@ interface TeamSelectProps {
   // eslint-disable-next-line no-unused-vars
   onChange: (id: string) => void;
   options: { id: string; name: string }[];
+  className?: string;
+  /** Fill the available width, splitting it evenly. */
+  stretch?: boolean;
 }
 
-function TeamSelect({ value, onChange, options }: TeamSelectProps) {
+/** Segmented switch between the two innings (or any short list of options). */
+function TeamSelect({ value, onChange, options, className, stretch }: TeamSelectProps) {
+  // Abbreviate all or none, so the two sides look alike.
+  const short = !stretch && options.some((o) => o.name.length > 12);
   return (
-    <Select value={value} onChange={(e) => onChange(e.target.value)} className="w-fit">
+    <div
+      role="tablist"
+      // A tap with a little finger movement shouldn't start dragging the drawer.
+      data-vaul-no-drag=""
+      className={cn("inline-flex shrink-0 rounded-lg bg-muted p-1", stretch && "flex w-full", className)}
+    >
       {options.map((o) => (
-        <option key={o.id} value={o.id}>
-          {o.name}
-        </option>
+        <button
+          key={o.id}
+          type="button"
+          role="tab"
+          aria-selected={value === o.id}
+          title={o.name}
+          onClick={() => onChange(o.id)}
+          className={cn(
+            "truncate rounded-md px-3 py-1 text-sm font-medium text-muted-foreground transition-colors",
+            stretch ? "flex-1" : "max-w-32",
+            value === o.id && "bg-background text-foreground shadow-sm",
+          )}
+        >
+          {short ? abbreviateEntity(o.name) : o.name}
+        </button>
       ))}
-    </Select>
+    </div>
   );
 }
 

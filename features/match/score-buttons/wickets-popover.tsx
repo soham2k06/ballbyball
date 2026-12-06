@@ -1,9 +1,12 @@
 import { useState } from "react";
 
 import { WICKET_META, type WicketKind } from "@/lib/scoring";
+import { cn } from "@/lib/utils";
 
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+
+import { keyClass } from "./styles";
 
 function WicketPopover({
   kinds,
@@ -16,32 +19,49 @@ function WicketPopover({
   onWicket: (kind: WicketKind) => void;
 }) {
   const [open, setOpen] = useState(false);
+  const dismissals = kinds.filter((k) => k !== "RETIRED_HURT");
+  const canRetire = kinds.includes("RETIRED_HURT");
+
+  const pick = (kind: WicketKind) => {
+    setOpen(false);
+    onWicket(kind);
+  };
+
   return (
     <Popover open={open} modal onOpenChange={setOpen}>
       <PopoverTrigger asChild>
         <Button
-          size="lg"
           variant="destructive"
           disabled={disabled}
-          className="h-20 rounded-none text-lg font-bold"
+          className={cn(keyClass, "text-lg font-bold", open && "ring-2 ring-destructive ring-offset-2 ring-offset-background")}
         >
-          OUT
+          Out
         </Button>
       </PopoverTrigger>
-      <PopoverContent align="end" className="grid w-full grid-cols-2 gap-2">
-        {kinds.map((kind) => (
+      <PopoverContent align="end" className="w-72 space-y-3 rounded-xl p-3">
+        <p className="text-sm font-semibold">How was the batter out?</p>
+        <div className="grid grid-cols-2 gap-2">
+          {dismissals.map((kind) => (
+            <Button
+              key={kind}
+              variant="secondary"
+              className="h-11 rounded-lg hover:bg-destructive hover:text-destructive-foreground"
+              onClick={() => pick(kind)}
+            >
+              {WICKET_META[kind].label}
+            </Button>
+          ))}
+        </div>
+        {canRetire && (
           <Button
-            key={kind}
-            size="sm"
-            variant={kind === "RETIRED_HURT" ? "secondary" : "default"}
-            onClick={() => {
-              setOpen(false);
-              onWicket(kind);
-            }}
+            variant="outline"
+            className="h-auto w-full flex-col gap-0 rounded-lg py-2"
+            onClick={() => pick("RETIRED_HURT")}
           >
-            {WICKET_META[kind].label}
+            <span>{WICKET_META.RETIRED_HURT.label}</span>
+            <span className="text-[11px] font-normal text-muted-foreground">Not a wicket · can bat again later</span>
           </Button>
-        ))}
+        )}
       </PopoverContent>
     </Popover>
   );

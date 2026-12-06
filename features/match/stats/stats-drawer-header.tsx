@@ -1,23 +1,26 @@
-import { cn } from "@/lib/utils";
+import type { ReactNode } from "react";
 
-import { DrawerHeader, DrawerTitle } from "@/components/ui/drawer";
+import { DrawerDescription, DrawerHeader, DrawerTitle } from "@/components/ui/drawer";
 
 import TeamSelect from "./team-select";
 
 interface StatsDrawerHeaderProps {
-  runRate?: number;
+  title: string;
+  description?: ReactNode;
   value: string;
   // eslint-disable-next-line no-unused-vars
   onChange: (id: string) => void;
   options: { id: string; name: string }[];
 }
 
-function StatsDrawerHeader({ runRate, value, onChange, options }: StatsDrawerHeaderProps) {
+/** Title on the left, innings switch on the right. */
+function StatsDrawerHeader({ title, description, value, onChange, options }: StatsDrawerHeaderProps) {
   return (
-    <DrawerHeader className="relative mb-2 flex items-center justify-between gap-2 pb-4 pt-6">
-      <DrawerTitle className="text-xl">
-        <span className={cn({ "sr-only": !runRate })}>CRR: {runRate}</span>
-      </DrawerTitle>
+    <DrawerHeader className="mx-auto flex w-full max-w-3xl items-center justify-between gap-3 px-4 pb-3 pt-4 text-left">
+      <div className="min-w-0 space-y-0.5">
+        <DrawerTitle className="text-lg">{title}</DrawerTitle>
+        {description && <DrawerDescription className="tabular-nums">{description}</DrawerDescription>}
+      </div>
       <TeamSelect value={value} onChange={onChange} options={options} />
     </DrawerHeader>
   );

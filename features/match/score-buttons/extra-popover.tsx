@@ -6,16 +6,14 @@ import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 
-export const runButtonClass = (runs: number) =>
-  cn({
-    "bg-amber-400 font-semibold text-amber-950 hover:bg-amber-500 dark:bg-amber-600 dark:text-amber-50":
-      runs === 6,
-    "bg-emerald-500 text-emerald-50 hover:bg-emerald-400 dark:bg-emerald-600": runs === 4,
-    "hover:brightness-95": runs === 4 || runs === 6,
-  });
+import { keyClass, runButtonClass } from "./styles";
 
 interface ExtraPopoverProps {
+  /** Text on the pad key. */
   label: string;
+  /** Heading inside the popover. */
+  title: string;
+  hint?: string;
   extra: Extra;
   /** Runs that can be taken off this kind of delivery (on top of any penalty run). */
   runOptions: number[];
@@ -25,27 +23,30 @@ interface ExtraPopoverProps {
   onScore: (input: { runs: number; extra: Extra }) => void;
 }
 
-function ExtraPopover({ label, extra, runOptions, align, disabled, onScore }: ExtraPopoverProps) {
+function ExtraPopover({ label, title, hint, extra, runOptions, align, disabled, onScore }: ExtraPopoverProps) {
   const [open, setOpen] = useState(false);
   return (
     <Popover open={open} modal onOpenChange={setOpen}>
       <PopoverTrigger asChild>
         <Button
-          size="lg"
           variant="secondary"
           disabled={disabled}
-          className="h-20 rounded-none text-lg text-muted-foreground"
+          className={cn(keyClass, "text-sm text-muted-foreground", open && "ring-2 ring-primary")}
         >
           {label}
         </Button>
       </PopoverTrigger>
-      <PopoverContent className="w-60" align={align}>
-        <div className="grid w-full grid-cols-3 gap-2">
+      <PopoverContent className="w-64 space-y-3 rounded-xl p-3" align={align}>
+        <div>
+          <p className="text-sm font-semibold">{title}</p>
+          {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
+        </div>
+        <div className="grid grid-cols-3 gap-2">
           {runOptions.map((runs) => (
             <Button
               key={runs}
               variant="secondary"
-              className={runButtonClass(runs)}
+              className={cn("h-12 rounded-lg text-lg font-semibold", runButtonClass(runs))}
               onClick={() => {
                 onScore({ runs, extra });
                 setOpen(false);
