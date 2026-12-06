@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { Loader2, Plus } from "lucide-react";
 
 import { useCreatePlayer, usePlayers, useUpdateTeam } from "@/lib/hooks";
-import { TeamWithPlayers } from "@/types";
+import type { PlayerSimplified } from "@/types";
 
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -25,7 +25,7 @@ interface UpdateTeamPlayersDialogProps {
   open: boolean;
   // eslint-disable-next-line no-unused-vars
   setOpen: (open: boolean) => void;
-  team: TeamWithPlayers & { captain?: string | null };
+  team: { id: string; name: string; players: PlayerSimplified[]; captain?: string | null };
 }
 
 function UpdateTeamPlayersDialog({

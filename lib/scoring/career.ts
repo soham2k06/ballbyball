@@ -1,0 +1,116 @@
+// Multi-match (career / records) aggregations for a single player.
+
+import { battingLine, bowlingLine, fieldingLine, hatTricks, round } from "./stats";
+import type { Ball } from "./types";
+
+export type RecordBall = Pick<
+  Ball,
+  "seq" | "innings" | "batsmanId" | "bowlerId" | "runs" | "extra" | "wicket"
+> & { matchId: string };
+
+export function groupBy<T>(xs: T[], key: (x: T) => string) {
+  const m = new Map<string, T[]>();
+  for (const x of xs) {
+    const k = key(x);
+    if (!m.has(k)) m.set(k, []);
+    m.get(k)!.push(x);
+  }
+  return m;
+}
+
+const byMatchInnings = (b: RecordBall) => `${b.matchId}:${b.innings}`;
+
+/**
+ * `balls`: every ball the player faced or was dismissed on (batsmanId === id
+ * or wicket.playerOutId === id), across matches.
+ */
+export function careerBatting(playerId: string, balls: RecordBall[]) {
+  const innings = Array.from(groupBy(balls, byMatchInnings).values())
+    .map((inn) => battingLine(inn, playerId))
+    .filter((l) => l.balls > 0 || l.isOut || l.runs > 0);
+
+  let highest = { runs: 0, balls: 0, isNotout: false };
+  let ducks = 0;
+  let twenties = 0;
+  let thirties = 0;
+  let fifties = 0;
+  let centuries = 0;
+  for (const l of innings) {
+    if (l.balls > 0 && l.runs === 0 && l.isOut) ducks++;
+    if (l.runs >= 20 && l.runs < 30) twenties++;
+    if (l.runs >= 30 && l.runs < 50) thirties++;
+    if (l.runs >= 50 && l.runs < 100) fifties++;
+    if (l.runs >= 100) centuries++;
+    if (l.runs > highest.runs) highest = { runs: l.runs, balls: l.balls, isNotout: !l.isOut };
+  }
+
+  const all = battingLine(balls, playerId);
+  const outs = innings.filter((l) => l.isOut).length;
+  const boundaryRuns = all.fours * 4 + all.sixes * 6;
+  return {
+    runs: all.runs,
+    balls: all.balls,
+    outs,
+    innings: innings.length,
+    notOuts: innings.length - outs,
+    fours: all.fours,
+    sixes: all.sixes,
+    dots: all.dots,
+    singles: all.singles,
+    strikeRate: all.balls ? (all.runs / all.balls) * 100 : 0,
+    average: outs ? all.runs / outs : all.runs ? Infinity : 0,
+    boundaryRate: all.runs ? (boundaryRuns / all.runs) * 100 : 0,
+    highest,
+    ducks,
+    twenties,
+    thirties,
+    fifties,
+    centuries,
+  };
+}
+
+/** `balls`: every ball bowled by the player, across matches. */
+export function careerBowling(playerId: string, balls: RecordBall[]) {
+  const spells = Array.from(groupBy(balls, byMatchInnings).values()).map((inn) =>
+    bowlingLine(inn, playerId),
+  );
+  // Haul / best-figure stats are per match (both innings combined).
+  const matchFigures = Array.from(groupBy(balls, (b) => b.matchId).values()).map((m) => ({
+    ...bowlingLine(m, playerId),
+    hatTricks: hatTricks([...m].sort((a, b) => a.seq - b.seq)),
+  }));
+
+  const total = {
+    balls: spells.reduce((a, s) => a + s.balls, 0),
+    runs: spells.reduce((a, s) => a + s.runs, 0),
+    wickets: spells.reduce((a, s) => a + s.wickets, 0),
+    maidens: spells.reduce((a, s) => a + s.maidens, 0),
+    dots: spells.reduce((a, s) => a + s.dots, 0),
+    extras: spells.reduce((a, s) => a + s.extras, 0),
+  };
+  const best = [...matchFigures]
+    .filter((f) => f.balls > 0 || f.wickets > 0)
+    .sort((a, b) => b.wickets - a.wickets || a.runs - b.runs)[0];
+
+  return {
+    ...total,
+    economy: total.balls ? round((total.runs / total.balls) * 6) : 0,
+    strikeRate: total.wickets ? total.balls / total.wickets : 0,
+    bestSpell: best ? { wickets: best.wickets, runs: best.runs, balls: best.balls } : undefined,
+    threeHauls: matchFigures.filter((f) => f.wickets === 3).length,
+    fourHauls: matchFigures.filter((f) => f.wickets === 4).length,
+    fiveHauls: matchFigures.filter((f) => f.wickets >= 5).length,
+    hatTricks: matchFigures.reduce((a, f) => a + f.hatTricks, 0),
+  };
+}
+
+export const careerFielding = (playerId: string, balls: RecordBall[]) =>
+  fieldingLine(balls, playerId);
+
+/** Did the player bat in this set of balls (faced a ball or was dismissed)? */
+export const hasBatted = (playerId: string, balls: Pick<Ball, "batsmanId" | "wicket">[]) =>
+  balls.some(
+    (b) =>
+      (b.batsmanId === playerId && b.wicket?.kind !== "RETIRED_HURT") ||
+      (!!b.wicket && b.wicket.kind !== "RETIRED_HURT" && b.wicket.playerOutId === playerId),
+  );

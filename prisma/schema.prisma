@@ -78,11 +78,16 @@ model Match {
   userId            String
   name              String
   overs             Int
-  curTeam           Int
   allowSinglePlayer Boolean     @default(false)
-  strikeIndex       Int         @default(0)
+  /// Derived from the ball log on every sync; kept for list queries.
+  curTeam           Int         @default(0)
   hasEnded          Boolean     @default(false)
-  curPlayers        CurPlayer[]
+  /// Players currently at the crease / bowling.
+  lineup            Lineup?
+  /// Incremented on every scoring sync (optimistic concurrency).
+  revision          Int         @default(0)
+  /// Id of the last applied sync operation (makes retries idempotent).
+  lastOpId          String?
   ballEvents        BallEvent[]
   matchTeams        MatchTeam[]
 
@@ -90,6 +95,12 @@ model Match {
   updatedAt DateTime @updatedAt
 
   @@map("matches")
+}
+
+type Lineup {
+  strikerId    String? @db.ObjectId
+  nonStrikerId String? @db.ObjectId
+  bowlerId     String? @db.ObjectId
 }
 
 model Player {
@@ -146,25 +157,52 @@ model MatchTeam {
 }
 
 model BallEvent {
-  id        String  @id @default(auto()) @map("_id") @db.ObjectId
-  userId    String
-  batsman   Player  @relation("playerBatsman", fields: [batsmanId], references: [id])
-  batsmanId String  @db.ObjectId
-  bowler    Player  @relation("playerBowler", fields: [bowlerId], references: [id])
-  bowlerId  String  @db.ObjectId
-  type      String
-  Match     Match?  @relation(fields: [matchId], references: [id])
-  matchId   String? @db.ObjectId
+  id           String     @id @default(auto()) @map("_id") @db.ObjectId
+  userId       String
+  Match        Match      @relation(fields: [matchId], references: [id])
+  matchId      String     @db.ObjectId
+  /// 0-based order within the match.
+  seq          Int
+  /// 0 = first innings, 1 = second innings.
+  innings      Int
+  /// Striker (faced the delivery).
+  batsman      Player     @relation("playerBatsman", fields: [batsmanId], references: [id])
+  batsmanId    String     @db.ObjectId
+  /// Null for balls migrated from the legacy string format.
+  nonStrikerId String?    @db.ObjectId
+  bowler       Player     @relation("playerBowler", fields: [bowlerId], references: [id])
+  bowlerId     String     @db.ObjectId
+  /// Runs run or hit (excludes the 1-run wide/no-ball penalty).
+  runs         Int
+  extra        ExtraType?
+  wicket       Wicket?
 
+  @@unique([matchId, seq])
+  @@index([batsmanId])
+  @@index([bowlerId])
+  @@index([userId])
   @@map("ballEvents")
 }
 
-type CurPlayer {
-  id   String     @db.ObjectId
-  type PlayerType
+type Wicket {
+  kind        WicketKind
+  playerOutId String     @db.ObjectId
+  fielderId   String?    @db.ObjectId
 }
 
-enum PlayerType {
-  batsman
-  bowler
+enum ExtraType {
+  WIDE
+  NO_BALL
+  BYE
+}
+
+enum WicketKind {
+  BOWLED
+  LBW
+  CAUGHT
+  CAUGHT_AND_BOWLED
+  RUN_OUT
+  STUMPED
+  HIT_WICKET
+  RETIRED_HURT
 }

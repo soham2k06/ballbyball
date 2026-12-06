@@ -16,9 +16,9 @@ function TargetInfo({
 }: TargetInfoProps) {
   const [showTarget, setShowTarget] = useState(false);
 
-  const remainingRuns = target - runs;
+  const remainingRuns = Math.max(target - runs, 0);
 
-  const rrr = Math.round((remainingRuns / ballsRemaining) * 6 * 10) / 10;
+  const rrr = ballsRemaining > 0 ? Math.round((remainingRuns / ballsRemaining) * 6 * 10) / 10 : 0;
 
   const toggleContent = () => setShowTarget(!showTarget);
 

@@ -1,99 +1,68 @@
 import { cva } from "class-variance-authority";
 
+import { ballLabel, isRetirement, type Ball } from "@/lib/scoring";
 import { cn } from "@/lib/utils";
-import { EventType } from "@/types";
 
-export const summaryVariants = cva(
-  "text-center flex justify-center items-center",
-  {
-    variants: {
-      variant: {
-        default: "bg-muted",
-        "0": "bg-muted text-muted-foreground flex justify-center items-center",
-        "1": "bg-muted text-foreground",
-        "2": "bg-muted text-foreground",
-        "3": "bg-muted text-foreground",
-        "4": "bg-emerald-500 text-emerald-50 dark:bg-emerald-600 font-extrabold",
-        "6": "bg-amber-400 text-amber-950 dark:bg-amber-600 dark:text-amber-50 font-extrabold",
-        "-2": "bg-muted text-muted-foreground",
-        "-3": "bg-muted text-muted-foreground",
-        "-5": "bg-muted text-muted-foreground",
-        "-1": "bg-destructive text-destructive-foreground font-extrabold",
-      },
-      size: {
-        xs: "size-6 min-w-6 text-[11px]",
-        sm: "h-8 min-w-8 text-sm",
-        default: "h-10 min-w-10 max-sm:min-w-8 max-sm:h-8",
-      },
-      radius: {
-        full: "rounded-full",
-        sm: "rounded-sm",
-      },
+export type BallView = Pick<Ball, "runs" | "extra" | "wicket">;
+
+export const summaryVariants = cva("text-center flex justify-center items-center", {
+  variants: {
+    variant: {
+      default: "bg-muted",
+      dot: "bg-muted text-muted-foreground flex justify-center items-center",
+      runs: "bg-muted text-foreground",
+      extra: "bg-muted text-muted-foreground",
+      four: "bg-emerald-500 text-emerald-50 dark:bg-emerald-600 font-extrabold",
+      six: "bg-amber-400 text-amber-950 dark:bg-amber-600 dark:text-amber-50 font-extrabold",
+      wicket: "bg-destructive text-destructive-foreground font-extrabold",
     },
-    defaultVariants: { variant: "default", radius: "full", size: "default" },
+    size: {
+      xs: "size-6 min-w-6 text-[11px]",
+      sm: "h-8 min-w-8 text-sm",
+      default: "h-10 min-w-10 max-sm:min-w-8 max-sm:h-8",
+    },
+    radius: {
+      full: "rounded-full",
+      sm: "rounded-sm",
+    },
   },
-);
+  defaultVariants: { variant: "default", radius: "full", size: "default" },
+});
 
+function variantOf(ball: BallView) {
+  if (ball.wicket && !isRetirement(ball)) return "wicket";
+  if (isRetirement(ball)) return "extra";
+  if (ball.runs === 4) return "four";
+  if (ball.runs === 6) return "six";
+  if (ball.extra) return "extra";
+  return ball.runs === 0 ? "dot" : "runs";
+}
+
+/** One ball bubble. Renders an empty placeholder when `ball` is undefined. */
 function BallSummary({
-  event,
+  ball,
   size = "default",
   radius = "full",
 }: {
-  event: EventType;
+  ball?: BallView;
   size?: "xs" | "sm" | "default";
   radius?: "full" | "sm";
 }) {
-  const isNoBall = event?.includes("-3");
-  const isWicket = event?.includes("-1");
-  const isByes = event?.includes("-5");
-  const isWide = event?.includes("-2");
-
-  let summaryToShow;
-
-  switch (event) {
-    case "0":
-      summaryToShow = (
+  if (!ball) return <li className={summaryVariants({ size, radius })} />;
+  const variant = variantOf(ball);
+  return (
+    <li className={summaryVariants({ variant, size, radius })}>
+      {variant === "dot" ? (
         <span
-          className={cn("bg-muted-foreground", {
+          className={cn("rounded-full bg-muted-foreground", {
             "size-2": size === "xs",
             "size-3": size === "sm",
             "size-4 max-sm:size-3": size === "default",
-            "rounded-full": event === "0",
           })}
         />
-      );
-      break;
-
-    default:
-      summaryToShow = event;
-      break;
-  }
-
-  if (isWicket) {
-    const runsAlongWithRunOut = event.split("_")[3];
-    if (runsAlongWithRunOut && runsAlongWithRunOut !== "0")
-      summaryToShow = "W" + runsAlongWithRunOut;
-    else summaryToShow = "W";
-  }
-  if (isNoBall) summaryToShow = event?.replace("-3", "NB");
-  if (isByes) summaryToShow = event?.replace("-5", "B");
-  if (isWide) summaryToShow = event?.replace("-2", "Wd");
-
-  const variant = (
-    isNoBall || isByes || isWide ? event.slice(2) : isWicket ? "-1" : event
-  ) as EventType;
-
-  return (
-    <li
-      className={cn(
-        summaryVariants({
-          variant,
-          size,
-          radius,
-        }),
+      ) : (
+        ballLabel(ball)
       )}
-    >
-      {summaryToShow}
     </li>
   );
 }

@@ -13,6 +13,9 @@ import {
 } from "@/lib/validation/match";
 import { MatchExtended } from "@/types";
 
+// Stable while loading, so effects depending on the list don't re-run every render.
+const NO_ITEMS: never[] = [];
+
 export interface MatchesParams {
   page?: string | null;
   pageSize?: string | null;
@@ -51,7 +54,7 @@ export function useMatches(params: MatchesParams = {}) {
     placeholderData: keepPreviousData,
   });
   return {
-    matches: data?.matches ?? [],
+    matches: data?.matches ?? NO_ITEMS,
     matchesCount: data?.count ?? 0,
     isLoading: isFetching,
     isFetched,

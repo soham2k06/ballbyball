@@ -1,375 +1,97 @@
-import { BallEvent } from "@prisma/client";
+import {
+  battingLine,
+  bowlingLine,
+  fielderOf,
+  isLegal,
+  isRetirement,
+  isTeamWicket,
+  oversStr,
+  splitOvers,
+  teamRuns,
+  type Ball,
+} from "@/lib/scoring";
 
-import { calcRuns, getIsvalidBall, getOverStr, getScore } from "@/lib/utils";
-import { CreateBallEventSchema } from "@/lib/validation/ball-event";
-import { PlayerSimplified } from "@/types";
-
-type Event = BallEvent | CreateBallEventSchema;
-
-type BallInfo = {
-  type: string;
-  batsman: string | undefined;
-  bowler: string | undefined;
-  fielder: string | undefined;
-  overStr: string;
-};
-
-function getNormalOverSummary(
-  ballEvents: Event[],
-  players?: PlayerSimplified[],
-) {
-  let ballLimitInOver = 6;
-
-  const overSummaries: {
-    teamScore: { runs: number; wickets: number };
-    over: Event[];
-    batsmen: {
-      name: string | undefined;
-      runs: number;
-      balls: number;
-    }[];
-    bowler: {
-      name: string | undefined;
-      runs: number;
-      balls: number;
-      wickets: number;
-    }[];
-  }[] = [];
-
-  let validBallCount = 0;
-  let currentOver: Event[] = [];
-  let accumulatedBatsmanEvents: { [key: string]: Event[] } = {};
-  let accumulatedBowlerEvents: { [key: string]: Event[] } = {};
-  let batsmanOut: { [key: string]: boolean } = {};
-
-  let totalRuns = 0;
-  let totalWickets = 0;
-
-  for (const ballEvent of ballEvents) {
-    const isInvalidBall = getIsvalidBall(ballEvent.type);
-
-    currentOver.push(ballEvent);
-
-    totalRuns += calcRuns([ballEvent.type]);
-    if (ballEvent.type.includes("-1")) totalWickets++;
-
-    if (ballEvent.batsmanId && !batsmanOut[ballEvent.batsmanId]) {
-      if (!accumulatedBatsmanEvents[ballEvent.batsmanId]) {
-        accumulatedBatsmanEvents[ballEvent.batsmanId] = [];
-      }
-      accumulatedBatsmanEvents[ballEvent.batsmanId].push(ballEvent);
-    }
-
-    if (ballEvent.type.includes("-1")) {
-      batsmanOut[ballEvent.batsmanId] = true;
-    }
-
-    if (ballEvent.bowlerId) {
-      if (!accumulatedBowlerEvents[ballEvent.bowlerId]) {
-        accumulatedBowlerEvents[ballEvent.bowlerId] = [];
-      }
-      accumulatedBowlerEvents[ballEvent.bowlerId].push(ballEvent);
-    }
-
-    if (isInvalidBall) {
-      validBallCount++;
-      if (validBallCount === 6) {
-        const currentBowlerId = currentOver[0].bowlerId;
-
-        const currentBatsmanEvents: { id: string; events: Event[] }[] = [];
-        for (const batsmanId in accumulatedBatsmanEvents) {
-          if (
-            accumulatedBatsmanEvents.hasOwnProperty(batsmanId) &&
-            !batsmanOut[batsmanId]
-          ) {
-            currentBatsmanEvents.push({
-              id: batsmanId,
-              events: [...accumulatedBatsmanEvents[batsmanId]],
-            });
-          }
-        }
-
-        const currentBowlerEvents: { id: string; events: Event[] }[] = [];
-        if (accumulatedBowlerEvents[currentBowlerId]) {
-          currentBowlerEvents.push({
-            id: currentBowlerId,
-            events: [...accumulatedBowlerEvents[currentBowlerId]],
-          });
-        }
-
-        overSummaries.push({
-          over: [...currentOver],
-          teamScore: {
-            runs: totalRuns,
-            wickets: totalWickets,
-          },
-          batsmen: currentBatsmanEvents.map((b) => {
-            const score = getScore({
-              balls: b.events.map((e) => e.type),
-              forBatsman: true,
-            });
-
-            return {
-              name: players?.find((p) => p.id === b.id)?.name,
-              runs: score.runs,
-              balls: score.totalBalls,
-              wickets: score.wickets,
-            };
-          }),
-          bowler: currentBowlerEvents.map((b) => {
-            const score = getScore({
-              balls: b.events.map((e) => e.type),
-              forBowler: true,
-            });
-
-            return {
-              name: players?.find((p) => p.id === b.id)?.name,
-              runs: score.runs,
-              balls: score.totalBalls,
-              wickets: score.wickets,
-            };
-          }),
-        });
-
-        currentOver = [];
-        validBallCount = 0;
-        ballLimitInOver = 6;
-      }
-    } else if (ballLimitInOver !== undefined) ballLimitInOver++;
-  }
-
-  if (validBallCount >= 0 && currentOver.length > 0) {
-    const currentBowlerId = currentOver[0].bowlerId;
-
-    const finalBatsmanEvents: { id: string; events: Event[] }[] = [];
-    for (const batsmanId in accumulatedBatsmanEvents) {
-      if (
-        accumulatedBatsmanEvents.hasOwnProperty(batsmanId) &&
-        !batsmanOut[batsmanId]
-      ) {
-        finalBatsmanEvents.push({
-          id: batsmanId,
-          events: [...accumulatedBatsmanEvents[batsmanId]],
-        });
-      }
-    }
-
-    const finalBowlerEvents: { id: string; events: Event[] }[] = [];
-    if (accumulatedBowlerEvents[currentBowlerId]) {
-      finalBowlerEvents.push({
-        id: currentBowlerId,
-        events: [...accumulatedBowlerEvents[currentBowlerId]],
-      });
-    }
-
-    overSummaries.push({
-      over: [...currentOver],
-      teamScore: {
-        runs: totalRuns,
-        wickets: totalWickets,
-      },
-      batsmen: finalBatsmanEvents.map((b) => {
-        const score = getScore({
-          balls: b.events.map((e) => e.type),
-          forBatsman: true,
-        });
-        return {
-          name: players?.find((p) => p.id === b.id)?.name,
-          runs: score.runs,
-          balls: score.totalBalls,
-        };
-      }),
-      bowler: finalBowlerEvents.map((b) => {
-        const score = getScore({
-          balls: b.events.map((e) => e.type),
-          forBowler: true,
-        });
-
-        return {
-          name: players?.find((p) => p.id === b.id)?.name,
-          runs: score.runs,
-          balls: score.totalBalls,
-          wickets: score.wickets,
-        };
-      }),
-    });
-  }
-
-  return { overSummaries, ballLimitInOver };
+export interface OverSummary {
+  /** 1-based over number. */
+  number: number;
+  balls: {
+    ball: Ball;
+    /** e.g. "3.4" — the legal ball count at this delivery. */
+    overStr: string;
+    batsman: string;
+    bowler: string;
+    fielder: string | null;
+  }[];
+  /** Runs / wickets in this over. */
+  overScore: { runs: number; wickets: number };
+  /** Team score at the end of the over. */
+  teamScore: { runs: number; wickets: number; legalBalls: number };
+  /** Batsmen still in at the end of the over, with their score so far. */
+  batsmen: { name: string; runs: number; balls: number }[];
+  /** The over's bowler, with their figures so far. */
+  bowler: { name: string; runs: number; balls: number; wickets: number }[];
 }
 
-function getFullOverSummary(ballEvents: Event[], players?: PlayerSimplified[]) {
-  let ballLimitInOver = 6;
-  const overSummaries: {
-    balls: (BallInfo & { batsmanId?: string; bowlerId?: string })[];
-    batsmen: {
-      name: string | undefined;
-      runs: number;
-      balls: number;
-    }[];
-    bowler: {
-      name: string | undefined;
-      runs: number;
-      balls: number;
-      wickets: number;
-    }[];
-    teamScore: { runs: number; wickets: number };
-  }[] = [];
+/** Over-by-over breakdown of one innings. */
+export function overSummaries(inningsBalls: Ball[], nameOf: (id: string) => string): OverSummary[] {
+  const overs = splitOvers(inningsBalls);
+  const result: OverSummary[] = [];
+  let done = 0;
+  let legal = 0;
+  let runs = 0;
+  let wickets = 0;
 
-  let validBallCount = 0;
-  let currentOver: (BallInfo & { batsmanId?: string; bowlerId?: string })[] =
-    [];
-
-  let accumulatedBatsmanEvents: { [key: string]: Event[] } = {};
-  let accumulatedBowlerEvents: { [key: string]: Event[] } = {};
-  let batsmanOut: { [key: string]: boolean } = {};
-
-  let totalRuns = 0;
-  let totalWickets = 0;
-
-  for (const ballEvent of ballEvents) {
-    const isInvalidBall = getIsvalidBall(ballEvent.type);
-    const batsman = players?.find((p) => p.id === ballEvent.batsmanId);
-    const bowler = players?.find((p) => p.id === ballEvent.bowlerId);
-
-    if (ballEvent.batsmanId && !batsmanOut[ballEvent.batsmanId]) {
-      if (!accumulatedBatsmanEvents[ballEvent.batsmanId]) {
-        accumulatedBatsmanEvents[ballEvent.batsmanId] = [];
-      }
-      accumulatedBatsmanEvents[ballEvent.batsmanId].push(ballEvent);
-    }
-    if (ballEvent.type.includes("-1")) {
-      batsmanOut[ballEvent.batsmanId] = true;
-    }
-
-    if (ballEvent.bowlerId) {
-      if (!accumulatedBowlerEvents[ballEvent.bowlerId]) {
-        accumulatedBowlerEvents[ballEvent.bowlerId] = [];
-      }
-      accumulatedBowlerEvents[ballEvent.bowlerId].push(ballEvent);
-    }
-
-    const wicketsWithFielder = ["_3", "_5", "_6"];
-    const fielder = ballEvent.type.includes("-1")
-      ? ballEvent.type === "-1_4"
-        ? bowler
-        : wicketsWithFielder.some((w) => ballEvent.type.includes(w))
-          ? players?.find((p) => p.id === ballEvent.type.split("_")[2])
-          : undefined
-      : undefined;
-
-    currentOver.push({
-      type: ballEvent.type,
-      batsman: batsman?.name,
-      bowler: bowler?.name,
-      batsmanId: ballEvent.batsmanId,
-      bowlerId: ballEvent.bowlerId,
-      fielder: fielder?.name,
-      overStr: getOverStr(validBallCount + overSummaries.length * 6 + 1, true),
-    });
-
-    totalRuns += calcRuns([ballEvent.type]);
-    if (ballEvent.type.includes("-1")) totalWickets++;
-
-    if (isInvalidBall) {
-      validBallCount++;
-      if (validBallCount === 6) {
-        const batsmenStats = Object.entries(accumulatedBatsmanEvents)
-          .filter(([id]) => !batsmanOut[id])
-          .map(([id, events]) => {
-            const score = getScore({
-              balls: events.map((e) => e.type),
-              forBatsman: true,
-            });
-            return {
-              name: players?.find((p) => p.id === id)?.name,
-              runs: score.runs,
-              balls: score.totalBalls,
-            };
-          });
-
-        const bowlerStats = (() => {
-          const bowlerId = currentOver[0].bowlerId;
-          if (bowlerId && accumulatedBowlerEvents[bowlerId]) {
-            const score = getScore({
-              balls: accumulatedBowlerEvents[bowlerId].map((e) => e.type),
-              forBowler: true,
-            });
-            return [
-              {
-                name: players?.find((p) => p.id === bowlerId)?.name,
-                runs: score.runs,
-                balls: score.totalBalls,
-                wickets: score.wickets,
-              },
-            ];
-          }
-          return [];
-        })();
-
-        overSummaries.push({
-          balls: [...currentOver],
-          batsmen: batsmenStats,
-          bowler: bowlerStats,
-          teamScore: {
-            runs: totalRuns,
-            wickets: totalWickets,
-          },
-        });
-
-        currentOver = [];
-        validBallCount = 0;
-        ballLimitInOver = 6;
-      }
-    } else if (ballLimitInOver !== undefined) ballLimitInOver++;
-  }
-
-  if (validBallCount >= 0 && currentOver.length > 0) {
-    const batsmenStats = Object.entries(accumulatedBatsmanEvents)
-      .filter(([id]) => !batsmanOut[id])
-      .map(([id, events]) => {
-        const score = getScore({
-          balls: events.map((e) => e.type),
-          forBatsman: true,
-        });
-        return {
-          name: players?.find((p) => p.id === id)?.name,
-          runs: score.runs,
-          balls: score.totalBalls,
-        };
+  overs.forEach((over, i) => {
+    const balls: OverSummary["balls"] = [];
+    for (const b of over) {
+      if (isLegal(b)) legal++;
+      runs += teamRuns(b);
+      if (isTeamWicket(b)) wickets++;
+      const fielder = fielderOf(b);
+      balls.push({
+        ball: b,
+        overStr: oversStr(Math.max(legal, 1), true),
+        batsman: nameOf(b.batsmanId),
+        bowler: nameOf(b.bowlerId),
+        fielder: fielder ? nameOf(fielder) : null,
       });
+    }
+    done += over.length;
+    const soFar = inningsBalls.slice(0, done);
 
-    const bowlerStats = (() => {
-      const bowlerId = currentOver[0].bowlerId;
-      if (bowlerId && accumulatedBowlerEvents[bowlerId]) {
-        const score = getScore({
-          balls: accumulatedBowlerEvents[bowlerId].map((e) => e.type),
-          forBowler: true,
-        });
-        return [
-          {
-            name: players?.find((p) => p.id === bowlerId)?.name,
-            runs: score.runs,
-            balls: score.totalBalls,
-            wickets: score.wickets,
-          },
-        ];
-      }
-      return [];
-    })();
+    const atCrease: string[] = [];
+    for (const b of over)
+      for (const id of [b.batsmanId, b.nonStrikerId])
+        if (id && !atCrease.includes(id)) atCrease.push(id);
+    const batsmen = atCrease
+      .map((id) => ({ id, line: battingLine(soFar, id) }))
+      .filter(({ id, line }) => {
+        if (line.isOut) return false;
+        // Left the crease retired during or before the end of this over (and not back yet).
+        const last = [...soFar].reverse().find((b) => b.batsmanId === id || b.nonStrikerId === id || b.wicket?.playerOutId === id);
+        return !(last && isRetirement(last) && last.wicket!.playerOutId === id);
+      })
+      .map(({ id, line }) => ({ name: nameOf(id), runs: line.runs, balls: line.balls }));
 
-    overSummaries.push({
-      balls: [...currentOver],
-      batsmen: batsmenStats,
-      bowler: bowlerStats,
-      teamScore: {
-        runs: totalRuns,
-        wickets: 0,
+    const bowlerId = over.find((b) => !isRetirement(b))?.bowlerId;
+    const bowler = bowlerId
+      ? (() => {
+          const line = bowlingLine(soFar, bowlerId);
+          return [{ name: nameOf(bowlerId), runs: line.runs, balls: line.balls, wickets: line.wickets }];
+        })()
+      : [];
+
+    result.push({
+      number: i + 1,
+      balls,
+      overScore: {
+        runs: over.reduce((a, b) => a + teamRuns(b), 0),
+        wickets: over.filter(isTeamWicket).length,
       },
+      teamScore: { runs, wickets, legalBalls: legal },
+      batsmen,
+      bowler,
     });
-  }
-
-  return overSummaries;
+  });
+  return result;
 }
-
-export { getNormalOverSummary, getFullOverSummary };

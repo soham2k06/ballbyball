@@ -1,48 +1,45 @@
-import { MouseEventHandler, useState } from "react";
+import { useState } from "react";
 
-import { wicketTypes } from "@/lib/constants";
+import { WICKET_META, type WicketKind } from "@/lib/scoring";
 
 import { Button } from "@/components/ui/button";
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 
 function WicketPopover({
-  handleWicket,
+  kinds,
+  disabled,
+  onWicket,
 }: {
-  handleWicket: MouseEventHandler<HTMLButtonElement>;
+  kinds: WicketKind[];
+  disabled?: boolean;
+  // eslint-disable-next-line no-unused-vars
+  onWicket: (kind: WicketKind) => void;
 }) {
-  const [isPopoverOpen, setIsPopoverOpen] = useState(false);
-
+  const [open, setOpen] = useState(false);
   return (
-    <Popover
-      open={isPopoverOpen}
-      modal
-      onOpenChange={() => setIsPopoverOpen((prev) => !prev)}
-    >
+    <Popover open={open} modal onOpenChange={setOpen}>
       <PopoverTrigger asChild>
         <Button
           size="lg"
           variant="destructive"
+          disabled={disabled}
           className="h-20 rounded-none text-lg font-bold"
         >
           OUT
         </Button>
       </PopoverTrigger>
       <PopoverContent align="end" className="grid w-full grid-cols-2 gap-2">
-        {wicketTypes.map((type, i) => (
+        {kinds.map((kind) => (
           <Button
-            key={i}
+            key={kind}
             size="sm"
-            value={JSON.stringify(type)}
-            onClick={(e) => {
-              handleWicket(e);
-              setIsPopoverOpen(false);
+            variant={kind === "RETIRED_HURT" ? "secondary" : "default"}
+            onClick={() => {
+              setOpen(false);
+              onWicket(kind);
             }}
           >
-            {type.type}
+            {WICKET_META[kind].label}
           </Button>
         ))}
       </PopoverContent>

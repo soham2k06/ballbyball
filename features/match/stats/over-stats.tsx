@@ -8,32 +8,29 @@ import {
   YAxis,
 } from "recharts";
 
-import { calcRuns, calcWickets, generateOverSummary } from "@/lib/utils";
-import { EventType } from "@/types";
+import { isTeamWicket, splitOvers, teamRuns } from "@/lib/scoring";
+
+import type { BallView } from "../scorer/ball-summary";
 
 function OverStats({
-  ballEvents,
+  balls,
   totalOvers,
   runRate,
 }: {
-  ballEvents: EventType[];
+  /** Balls of one innings. */
+  balls: BallView[];
   totalOvers?: number;
   runRate: number;
 }) {
-  const { overSummaries } = generateOverSummary(ballEvents);
-
-  const chartSummaryData = [];
-
-  for (let i = 0; i < (totalOvers ?? overSummaries.length); i++) {
-    const summary = overSummaries[i] || ["0"];
-    const overName = overSummaries.length > 9 ? `Over ${i + 1}` : i + 1;
-
-    chartSummaryData.push({
-      name: overName,
-      runs: calcRuns(summary) || null,
-      wickets: calcWickets(summary),
-    });
-  }
+  const overs = splitOvers(balls);
+  const chartSummaryData = Array.from({ length: Math.max(totalOvers ?? 0, overs.length) }, (_, i) => {
+    const over = overs[i] ?? [];
+    return {
+      name: overs.length > 9 ? `Over ${i + 1}` : i + 1,
+      runs: over.reduce((a, b) => a + teamRuns(b), 0) || null,
+      wickets: over.filter(isTeamWicket).length,
+    };
+  });
 
   return (
     <div className="h-96 p-2">
@@ -71,6 +68,7 @@ function OverStats({
                 <LabelList
                   dataKey="wickets"
                   position="top"
+                  // eslint-disable-next-line @typescript-eslint/no-explicit-any
                   content={(props: any) => {
                     const { x, y, width, value } = props;
                     const radius = 10;

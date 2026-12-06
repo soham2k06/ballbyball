@@ -1,8 +1,8 @@
 import { Dispatch, SetStateAction } from "react";
 
-import { BallEvent, Match, Player, Team } from "@prisma/client";
+import { Match, Player, Team } from "@prisma/client";
 
-type EventType = "0" | "1" | "2" | "3" | "4" | "6" | "-1" | "-2" | "-3" | "-5";
+import type { Ball, Lineup, RecordBall, Rivalry } from "@/lib/scoring";
 
 type OverlayStateProps = {
   open: boolean;
@@ -106,22 +106,7 @@ type TopPerformant = PlayerPerformance & {
   name: string;
 };
 
-interface RivalriesResult {
-  batsmanId: string;
-  bowlerId: string;
-  batsman: string;
-  bowler: string;
-  wickets: number;
-  strikeRate: number;
-  runs: number;
-  balls: number;
-  dots: number;
-  boundaries: number;
-  weight: number;
-  matches: number;
-  dominance: [number, number];
-  recentBalls: string[];
-}
+type RivalriesResult = Rivalry;
 
 type BattingRecordsType = {
   player: {
@@ -168,23 +153,18 @@ type BowlingRecordsType = {
   hattricks: number;
 };
 
-type RecordBallEvent = {
-  // batsmanId: string;
-  // bowlerId: string;
-  Match: { createdAt: Date };
-  type: string;
-  matchId: string;
-};
-
 type RecordType = {
   id: string;
   name: string;
   matchesPlayed: number;
   inningsPlayed: number;
   matchesWon: number;
-  playerBatEvents: RecordBallEvent[];
-  playerBallEvents: RecordBallEvent[];
-  playerFieldEvents: RecordBallEvent[];
+  /** Balls the player faced or was dismissed on. */
+  batBalls: RecordBall[];
+  /** Balls the player bowled. */
+  bowlBalls: RecordBall[];
+  /** Dismissals the player took part in as a fielder. */
+  fieldBalls: RecordBall[];
 };
 
 type RecordsProps = {
@@ -198,18 +178,21 @@ type TeamWithPlayers = Team & { players: Player[] };
 
 type PlayerSimplified = Pick<Player, "id" | "name">;
 
-type MatchExtended = Match & {
-  teams: (TeamWithPlayers & { batFirst?: boolean; playerIds: string[] })[];
-  ballEvents: BallEvent[];
+type MatchTeamInfo = {
+  id: string;
+  name: string;
+  batFirst?: boolean;
+  players: PlayerSimplified[];
+  playerIds: string[];
 };
 
-type BallEventSemi = Pick<
-  BallEvent,
-  "batsmanId" | "bowlerId" | "type" | "matchId"
->;
+type MatchExtended = Omit<Match, "lastOpId" | "lineup"> & {
+  lineup: Lineup | null;
+  teams: MatchTeamInfo[];
+  ballEvents: Ball[];
+};
 
 export type {
-  EventType,
   OverlayStateProps,
   PlayerPerformance,
   PlayerStats,
@@ -222,8 +205,7 @@ export type {
   RivalriesResult,
   BattingRecordsType,
   BowlingRecordsType,
-  BallEventSemi,
   RecordType,
-  RecordBallEvent,
+  MatchTeamInfo,
   RecordsProps,
 };

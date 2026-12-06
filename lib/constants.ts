@@ -1,71 +1,3 @@
-import { EventType } from "@/types";
-
-const strikeChangers = ["1", "3", "-4"];
-
-const invalidBalls = ["-4", "-3", "-2"];
-
-export const ballEvents: Record<EventType, string> = {
-  "-5": "B",
-  "-3": "NB",
-  "-2": "WD",
-  "-1": "W",
-  "0": "0",
-  "1": "1",
-  "2": "2",
-  "3": "3",
-  "4": "4",
-  "6": "6",
-};
-
-export const wicketTypes = [
-  {
-    id: 1,
-    type: "Bowled",
-    shortName: "b.",
-  },
-  {
-    id: 2,
-    type: "LBW",
-    shortName: "lbw.",
-  },
-  {
-    id: 3,
-    type: "Caught",
-    shortName: "c.",
-    isOtherPlayerInvolved: true,
-  },
-  {
-    id: 4,
-    type: "Caught & Bowled",
-    shortName: "c & b.",
-  },
-  {
-    id: 5,
-    type: "Run Out",
-    shortName: "run out.",
-    isOtherPlayerInvolved: true,
-    isNotBowlersWicket: true,
-  },
-  {
-    id: 6,
-    type: "Stumped",
-    shortName: "st.",
-    isOtherPlayerInvolved: true,
-  },
-  {
-    id: 7,
-    type: "Hit Wicket",
-    shortName: "hit wkt.",
-    isNotBowlersWicket: true,
-  },
-  {
-    id: 8,
-    type: "Retired Hurt",
-    shortName: "ret. hurt",
-    isNotBowlersWicket: true,
-  },
-];
-
 const navItems = [
   { name: "Matches", href: "/matches" },
   { name: "Teams", href: "/teams" },
@@ -128,4 +60,4 @@ const faqs = [
   },
 ];
 
-export { strikeChangers, invalidBalls, navItems, guideSteps, faqs };
+export { navItems, guideSteps, faqs };

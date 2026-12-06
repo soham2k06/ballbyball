@@ -28,7 +28,7 @@ function MatchLoader({ matchId, userRef }: MatchLoaderProps) {
   }
 
   return match ? (
-    <ScorerLayout matchId={matchId} match={match} userRef={userRef} />
+    <ScorerLayout match={match} userRef={userRef} />
   ) : (
     <NoMatchFound />
   );

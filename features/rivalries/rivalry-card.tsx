@@ -1,5 +1,5 @@
 import { cn, round } from "@/lib/utils";
-import { EventType, RivalriesResult } from "@/types";
+import type { RivalriesResult } from "@/types";
 
 import ProgressSplit from "@/components/progress-split";
 import {
@@ -78,10 +78,10 @@ function RivalryCard({
         </ul>
 
         <ProgressSplit points={rivalry.dominance} title="Dominance" />
-        {rivalry.recentBalls.length && (
+        {!!rivalry.recentBalls.length && (
           <ul className="mt-2 flex gap-2 overflow-auto py-2 sm:mt-4">
-            {rivalry.recentBalls.map((event, i) => (
-              <BallSummary key={i} event={event as EventType} size="xs" />
+            {rivalry.recentBalls.map((ball, i) => (
+              <BallSummary key={i} ball={ball} size="xs" />
             ))}
           </ul>
         )}

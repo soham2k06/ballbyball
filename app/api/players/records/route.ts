@@ -2,71 +2,31 @@ import { NextRequest, NextResponse } from "next/server";
 
 import { endOfDay, startOfDay } from "date-fns";
 
-import prisma from "@/lib/db/prisma";
-import { getPlayersFromMatches, getValidatedUser } from "@/lib/utils";
+import { errorResponse } from "@/lib/server/http";
+import { buildRecords, loadMatchesWithBalls } from "@/lib/server/records";
+import { getValidatedUser } from "@/lib/utils";
 
 export async function GET(req: NextRequest) {
-  const params = req.nextUrl.searchParams;
-  const userRef = params.get("user");
-  const numMatches = params.get("matches");
-  const date = params.get("date");
-
-  const userId = userRef ?? (await getValidatedUser());
-
   try {
-    const matches = await prisma.match.findMany({
-      where: {
+    const params = req.nextUrl.searchParams;
+    const userRef = params.get("user");
+    const numMatches = params.get("matches");
+    const date = params.get("date");
+    const userId = userRef ?? (await getValidatedUser());
+
+    const take = numMatches && numMatches !== "all" ? parseInt(numMatches) : undefined;
+    const matches = await loadMatchesWithBalls(
+      {
         userId,
-        createdAt: {
-          gte: date ? startOfDay(new Date(date ?? Date.now())) : undefined,
-          lte: date ? endOfDay(new Date(date ?? Date.now())) : undefined,
-        },
+        ...(date && {
+          createdAt: { gte: startOfDay(new Date(date)), lte: endOfDay(new Date(date)) },
+        }),
       },
-      orderBy: { createdAt: "desc" },
-      take: numMatches !== "all" ? parseInt(numMatches as string) : undefined,
-      select: {
-        id: true,
-        createdAt: true,
-        allowSinglePlayer: true,
-        hasEnded: true,
-        overs: true,
-        matchTeams: {
-          select: {
-            team: {
-              select: {
-                id: true,
-                name: true,
-                teamPlayers: {
-                  select: {
-                    playerId: true,
-                    player: { select: { name: true } },
-                  },
-                },
-              },
-            },
-          },
-        },
-        ballEvents: {
-          orderBy: { id: "asc" },
-          select: {
-            matchId: true,
-            id: true,
-            batsman: { select: { id: true, name: true } },
-            bowler: { select: { id: true, name: true } },
-            type: true,
-          },
-        },
-      },
-    });
-
-    const players = await getPlayersFromMatches(matches);
-
-    return NextResponse.json(players);
-  } catch (error) {
-    console.error(error);
-    return NextResponse.json(
-      { error: "Internal server error" },
-      { status: 500 },
+      Number.isFinite(take) ? take : undefined,
     );
+
+    return NextResponse.json(buildRecords(matches));
+  } catch (err) {
+    return errorResponse(err);
   }
 }

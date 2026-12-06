@@ -7,6 +7,7 @@ import { SortableContext } from "@dnd-kit/sortable";
 import { Player } from "@prisma/client";
 import { useQueryClient } from "@tanstack/react-query";
 import { useQueryState, parseAsInteger, parseAsString } from "nuqs";
+import axios from "axios";
 import { toast } from "sonner";
 
 import { getPlayersQueryOptions } from "@/api-hooks/use-players";
@@ -278,7 +279,7 @@ function PlayerList({ userRef }: { userRef?: string | null }) {
               setPlayerToDelete(playerToDelete ? undefined : playerToDelete)
             }
             noLoading
-            content="Removing players may lead to bugs if the player is included in any matches. Do you still want to continue?"
+            content="Delete this player? Players who have played in a match can't be deleted."
             onConfirm={() => {
               if (playerToDelete) {
                 setPlayerData((prevData) =>
@@ -286,7 +287,7 @@ function PlayerList({ userRef }: { userRef?: string | null }) {
                 );
 
                 deleteMutate(playerToDelete, {
-                  onError: () => {
+                  onError: (err) => {
                     setPlayerData(
                       (prevData) =>
                         [
@@ -296,7 +297,11 @@ function PlayerList({ userRef }: { userRef?: string | null }) {
                           ),
                         ] as Player[],
                     );
-                    toast.error("Failed to delete player");
+                    toast.error(
+                      axios.isAxiosError(err) && err.response?.data?.error
+                        ? err.response.data.error
+                        : "Failed to delete player",
+                    );
                   },
                 });
               }

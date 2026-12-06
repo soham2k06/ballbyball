@@ -3,9 +3,10 @@ import { useSearchParams } from "next/navigation";
 
 import { Edit, Eye, MoreHorizontal, Play, Trash2 } from "lucide-react";
 
-import { calculateWinner, getOverStr, getScore } from "@/lib/utils";
+import { matchSetup } from "@/lib/hooks/use-scorer";
+import { oversStr, replay, resultOf } from "@/lib/scoring";
 import { UpdateMatchSchema } from "@/lib/validation/match";
-import { EventType, MatchExtended } from "@/types";
+import { MatchExtended } from "@/types";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -42,29 +43,8 @@ function MatchCard({ match, setMatchToDelete, setMatchToUpdate }: MatchProps) {
     teamIds: match.teams.map((team) => team.id),
   };
 
-  const ballEventsbyTeam = (i: number) =>
-    match.ballEvents
-      .filter((event) => match.teams[i].playerIds.includes(event.batsmanId))
-      .map((event) => event.type);
-
-  const { runs: runs1 } = getScore({ balls: ballEventsbyTeam(0) });
-  const {
-    runs: runs2,
-    wickets: wickets2,
-    totalBalls: totalBalls2,
-  } = getScore({ balls: ballEventsbyTeam(1) });
-  const totalWickets = match.teams[1].playerIds.length;
-
-  const { winInfo } = calculateWinner({
-    allowSinglePlayer: match.allowSinglePlayer,
-    matchBalls: match.overs * 6,
-    runs1,
-    runs2,
-    teams: match.teams.map(({ name }) => name),
-    totalBalls: totalBalls2,
-    totalWickets,
-    wickets2,
-  });
+  const state = match.teams.length === 2 ? replay(matchSetup(match), match.ballEvents) : null;
+  const result = state ? resultOf(state, match.hasEnded) : null;
 
   return (
     <Card className="relative flex flex-col justify-between">
@@ -109,33 +89,20 @@ function MatchCard({ match, setMatchToDelete, setMatchToUpdate }: MatchProps) {
         </div>
       </CardHeader>
       <CardContent>
-        {match.teams.map(({ id, name, playerIds }) => {
-          const ballEventsByTeam = match.ballEvents
-            .filter((event) => playerIds.includes(event.batsmanId))
-            .map((event) => event.type as EventType);
-
-          const { runs, totalBalls, wickets } = getScore({
-            balls: ballEventsByTeam,
-          });
-
-          return (
-            <TypographyP
-              key={id}
-              className="leading-5 [&:not(:first-child)]:mt-2"
-            >
-              {name}:{" "}
-              {ballEventsByTeam.length ? (
-                <>
-                  {runs}/{wickets} ({getOverStr(totalBalls)})
-                </>
-              ) : (
-                "Yet to bat"
-              )}
-            </TypographyP>
-          );
-        })}
-        {match.hasEnded && (
-          <CardDescription className="mt-3 pr-16">{winInfo}</CardDescription>
+        {state?.innings.map((inn) => (
+          <TypographyP key={inn.index} className="leading-5 [&:not(:first-child)]:mt-2">
+            {inn.battingTeam.name}:{" "}
+            {inn.balls.length ? (
+              <>
+                {inn.runs}/{inn.wickets} ({oversStr(inn.legalBalls)})
+              </>
+            ) : (
+              "Yet to bat"
+            )}
+          </TypographyP>
+        ))}
+        {match.hasEnded && result && (
+          <CardDescription className="mt-3 pr-16">{result.text}</CardDescription>
         )}
         <CardDescription className="absolute bottom-2 right-2 text-right sm:bottom-3 sm:right-3">
           Started at <br />{" "}

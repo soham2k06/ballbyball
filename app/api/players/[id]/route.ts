@@ -43,11 +43,31 @@ export async function DELETE(
     if (!player)
       return NextResponse.json({ error: "Not found" }, { status: 404 });
 
-    await prisma.teamPlayer.deleteMany({ where: { playerId: id } });
-    await prisma.ballEvent.deleteMany({
-      where: { OR: [{ batsmanId: id }, { bowlerId: id }] },
+    // Deleting someone's balls would rewrite every match they played in, so a
+    // player with match history can't be deleted (remove them from teams instead).
+    const played = await prisma.ballEvent.findFirst({
+      where: {
+        userId,
+        OR: [
+          { batsmanId: id },
+          { bowlerId: id },
+          { nonStrikerId: id },
+          { wicket: { is: { playerOutId: id } } },
+          { wicket: { is: { fielderId: id } } },
+        ],
+      },
+      select: { id: true },
     });
-    await prisma.player.delete({ where: { id } });
+    if (played)
+      return NextResponse.json(
+        { error: "This player has match history and can't be deleted. Remove them from teams instead." },
+        { status: 409 },
+      );
+
+    await prisma.$transaction([
+      prisma.teamPlayer.deleteMany({ where: { playerId: id } }),
+      prisma.player.delete({ where: { id } }),
+    ]);
     return NextResponse.json({ ok: true });
   } catch {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });

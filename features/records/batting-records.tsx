@@ -3,12 +3,8 @@
 import { useState } from "react";
 
 import { useRecords } from "@/api-hooks/use-records";
-import {
-  calcMilestones,
-  getScore,
-  mapGroupedMatches,
-  round,
-} from "@/lib/utils";
+import { careerBatting } from "@/lib/scoring";
+import { round } from "@/lib/utils";
 import { RecordsProps } from "@/types";
 
 import { Button } from "@/components/ui/button";
@@ -34,52 +30,24 @@ function BattingRecords({ date, matches }: RecordsProps) {
 
   const battingRecords = records
     .map((player) => {
-      const groupedInnings = mapGroupedMatches(player.playerBatEvents ?? []);
-      const innings = player.inningsPlayed;
-      const batEvents = player.playerBatEvents.map((event) => event.type);
-
-      const milestones = calcMilestones(groupedInnings);
-
-      const {
-        runs,
-        totalBalls: ballsFaced,
-        wickets,
-      } = getScore({
-        balls: batEvents,
-        forBatsman: true,
-      });
-
-      const average = runs / wickets || 0;
-      const strikeRate = (runs / ballsFaced) * 100 || 0;
-
-      const noWicketEvents = batEvents.filter((event) => !event.includes("-1"));
-      const fours = noWicketEvents.filter((event) =>
-        event.includes("4"),
-      ).length;
-      const sixes = noWicketEvents.filter((event) =>
-        event.includes("6"),
-      ).length;
-
-      const notOuts = Object.values(groupedInnings).reduce((acc, events) => {
-        const isNotOut = !events.some((evt) => evt.type.includes("-1"));
-        return isNotOut ? acc + 1 : acc;
-      }, 0);
-
+      const bat = careerBatting(player.id, player.batBalls);
       return {
-        player: {
-          id: player.id,
-          name: player.name,
-        },
-        runs,
-        ballsFaced,
+        player: { id: player.id, name: player.name },
+        runs: bat.runs,
+        ballsFaced: bat.balls,
         matchesPlayed: player.matchesPlayed,
-        innings,
-        milestones,
-        average,
-        strikeRate,
-        notOuts,
-        fours,
-        sixes,
+        innings: player.inningsPlayed,
+        milestones: {
+          highestScore: bat.highest,
+          thirties: bat.thirties,
+          fifties: bat.fifties,
+          centuries: bat.centuries,
+        },
+        average: bat.outs ? bat.runs / bat.outs : 0,
+        strikeRate: bat.strikeRate,
+        notOuts: bat.notOuts,
+        fours: bat.fours,
+        sixes: bat.sixes,
       };
     })
     .sort(

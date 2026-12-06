@@ -13,6 +13,9 @@ import {
   UpdatePlayerSchema,
 } from "@/lib/validation/player";
 
+// Stable while loading, so effects depending on the list don't re-run every render.
+const NO_ITEMS: never[] = [];
+
 type PlayerSimple = Pick<Player, "id" | "name" | "order">;
 
 export interface PlayersParams {
@@ -50,7 +53,7 @@ export function usePlayers(params: PlayersParams = {}) {
     placeholderData: keepPreviousData,
   });
   return {
-    players: data?.players ?? [],
+    players: data?.players ?? NO_ITEMS,
     playersCount: data?.count ?? 0,
     isLoading: isFetching,
     isFetched,

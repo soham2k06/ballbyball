@@ -3,18 +3,9 @@
 import { useState } from "react";
 
 import { useRecords } from "@/api-hooks/use-records";
-import {
-  calcBestSpells,
-  calculateMaidenOvers,
-  calcWicketHauls,
-  countHatTricks,
-  getBowlerBestSpellStr,
-  getOverStr,
-  getScore,
-  mapGroupedMatches,
-  round,
-} from "@/lib/utils";
-import { EventType, RecordsProps } from "@/types";
+import { careerBowling } from "@/lib/scoring";
+import { getBowlerBestSpellStr, getOverStr, round } from "@/lib/utils";
+import { RecordsProps } from "@/types";
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -36,65 +27,22 @@ function BowlingRecords({ date, matches }: RecordsProps) {
 
   const bowlingRecords = records
     .map((player) => {
-      const groupedMatchesBowl = mapGroupedMatches(player.playerBallEvents);
-
-      const bowlEvents = (player.playerBallEvents ?? []).map(
-        (event) => event.type as EventType,
-      );
-
-      const bowlEventsByMatches =
-        Object.values(groupedMatchesBowl).map((events) =>
-          events.map((event) => event.type as EventType),
-        ) || [];
-
-      const bestSpell = calcBestSpells(bowlEventsByMatches, 1)[0];
-
-      const {
-        threes: threeHauls,
-        fours: fourHauls,
-        fives: fiveHauls,
-      } = calcWicketHauls(groupedMatchesBowl);
-
-      const maidens = bowlEventsByMatches.reduce(
-        (acc, events) => acc + calculateMaidenOvers(events),
-        0,
-      );
-
-      const hattricks = Object.values(groupedMatchesBowl)
-        .map((events) =>
-          countHatTricks(events.map((event) => event.type as string)),
-        )
-        .reduce((acc, curr) => acc + curr, 0);
-
-      const {
-        runs: runsConceded,
-        totalBalls,
-        wickets,
-        runRate,
-      } = getScore({ balls: bowlEvents, forBowler: true });
-
-      const dots = bowlEvents.filter((event) => event === "0").length;
-
-      const strikeRate = wickets ? totalBalls / wickets || 0 : 0;
-
+      const bowl = careerBowling(player.id, player.bowlBalls);
       return {
-        player: {
-          id: player.id,
-          name: player.name,
-        },
+        player: { id: player.id, name: player.name },
         matchesPlayed: player.matchesPlayed,
-        wickets,
-        totalBalls,
-        economy: runRate,
-        strikeRate,
-        maidens,
-        threeHauls,
-        fourHauls,
-        fiveHauls,
-        bestSpell,
-        runsConceded,
-        dots,
-        hattricks,
+        wickets: bowl.wickets,
+        totalBalls: bowl.balls,
+        economy: bowl.economy,
+        strikeRate: bowl.strikeRate,
+        maidens: bowl.maidens,
+        threeHauls: bowl.threeHauls,
+        fourHauls: bowl.fourHauls,
+        fiveHauls: bowl.fiveHauls,
+        bestSpell: bowl.bestSpell ?? { wickets: 0, runs: 0, balls: 0 },
+        runsConceded: bowl.runs,
+        dots: bowl.dots,
+        hattricks: bowl.hatTricks,
       };
     })
     .sort((a, b) => {

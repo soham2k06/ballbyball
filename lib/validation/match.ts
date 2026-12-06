@@ -1,10 +1,5 @@
 import { z } from "zod";
 
-const curPlayer = z.object({
-  id: z.string(),
-  type: z.enum(["batsman", "bowler"]),
-});
-
 export const createMatchSchema = z.object({
   name: z
     .string({ required_error: "Name is required" })
@@ -21,7 +16,6 @@ export const createMatchSchema = z.object({
     .min(1, "Overs must be greater than 0")
     .max(50),
   batFirst: z.string(),
-  curPlayers: z.array(curPlayer).optional(),
   allowSinglePlayer: z.boolean().optional(),
 });
 
@@ -31,12 +25,8 @@ export const updateMatchSchema = z.object({
   id: z.string().min(1),
   name: z.string().min(1, { message: "Name is required" }).optional(),
   overs: z.number().min(1).max(50).optional(),
-  curPlayers: z.array(curPlayer.nullable()).optional(),
-  curTeam: z.number().min(0).max(1).optional(),
   teamIds: z.array(z.string()).optional(),
   batFirst: z.string().optional(),
-  strikeIndex: z.number().optional(),
-  hasEnded: z.boolean().optional(),
   allowSinglePlayer: z.boolean().optional(),
 });
 

@@ -1,14 +1,15 @@
-import { BallEvent, Player, Team } from "@prisma/client";
-
-import { wicketTypes } from "@/lib/constants";
 import {
   abbreviateName,
-  calculateMaidenOvers,
-  getBattingStats,
-  getOverStr,
-  getScore,
-} from "@/lib/utils";
-import { EventType } from "@/types";
+  battingLine,
+  battingOrder,
+  bowlingLine,
+  dismissalText,
+  fallOfWickets,
+  isRetirement,
+  oversStr,
+  type InningsState,
+} from "@/lib/scoring";
+import type { PlayerSimplified } from "@/types";
 
 import {
   Table,
@@ -20,214 +21,149 @@ import {
   TableRow,
 } from "@/components/ui/table";
 
-function Score({
+type NameOf = (id: string) => string;
+
+export function BattingCard({
+  innings,
+  nameOf,
   players,
-  ballEvents,
-  isBowlingScore,
-  fallOfWickets,
-  hasYetToBatTeam,
-  teamIndex,
-  teams,
 }: {
-  players: Player[];
-  ballEvents: BallEvent[];
-  isBowlingScore?: boolean;
-  hasYetToBatTeam: number | null;
-  fallOfWickets: {
-    score: number;
-    ball: number;
-    batsman: string | undefined;
-  }[];
-  teamIndex: number;
-  teams: (Team & { players: Player[] })[];
+  innings: InningsState;
+  nameOf: NameOf;
+  /** Batting side roster (for "yet to bat"). */
+  players: PlayerSimplified[];
 }) {
-  const hasYetToBat = players.filter((player) => {
-    const isBatsman = ballEvents
-      .map((event) => event.batsmanId)
-      .includes(player.id);
-    const isBowler = ballEvents
-      .map((event) => event.bowlerId)
-      .includes(player.id);
-    return !(isBatsman || isBowler);
-  });
-
-  const teamEvents = ballEvents.map((event) => event.type as EventType);
-
-  const {
-    runs: teamRuns,
-    wickets: teamWickets,
-    totalBalls: teamBalls,
-    extras: teamExtras,
-  } = getScore({ balls: teamEvents });
+  const order = battingOrder(innings.balls);
+  const yetToBat = players.filter((p) => !order.includes(p.id));
+  // A retirement counts only if the player didn't come back afterwards.
+  const lastEntry = (id: string) =>
+    [...innings.balls].reverse().find(
+      (b) => b.batsmanId === id || b.nonStrikerId === id || b.wicket?.playerOutId === id,
+    );
 
   return (
     <>
       <Table>
-        {!isBowlingScore && !!hasYetToBat.length && (
-          <TableCaption className="mt-8 border-t py-2 font-bold uppercase">
-            Yet to bat
-          </TableCaption>
+        {!!yetToBat.length && (
+          <TableCaption className="mt-8 border-t py-2 font-bold uppercase">Yet to bat</TableCaption>
         )}
         <TableHeader>
           <TableRow>
-            <TableHead className="text-left">
-              {isBowlingScore ? "Bowling" : "Batting"}
-            </TableHead>
-            <TableHead>{isBowlingScore ? "O" : "R"}</TableHead>
-            <TableHead>{isBowlingScore ? "M" : "B"}</TableHead>
-            <TableHead className="capitalize">
-              {isBowlingScore ? "W" : "4s"}
-            </TableHead>
-            <TableHead className="capitalize">
-              {isBowlingScore ? "R" : "6s"}
-            </TableHead>
-            <TableHead>{isBowlingScore ? "Econ" : "S/R"}</TableHead>
+            <TableHead className="text-left">Batting</TableHead>
+            <TableHead>R</TableHead>
+            <TableHead>B</TableHead>
+            <TableHead>4s</TableHead>
+            <TableHead>6s</TableHead>
+            <TableHead>S/R</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
-          {players.map((player) => {
-            if (
-              isBowlingScore &&
-              !ballEvents.map((event) => event.bowlerId).includes(player.id)
-            )
-              return null;
-
-            const outBy = ballEvents
-              .filter(
-                (event) =>
-                  event.batsmanId === player.id && event.type.includes("-1"),
-              )
-              .map(({ bowlerId, type }) => {
-                const typeId = Number(type.split("_")[1]);
-
-                const wicketType = wicketTypes.find(
-                  (item) => item.id === typeId,
-                );
-
-                const bowler = teams
-                  .flatMap((team) => team.players)
-                  .find((player) => player.id === bowlerId);
-
-                return {
-                  bowlerId,
-                  fielderId: type.split("_")[2],
-                  wicketType: wicketType?.shortName,
-                  isNotBowlersWicket: wicketType?.isNotBowlersWicket,
-                  typeStr:
-                    !wicketType?.isNotBowlersWicket &&
-                    `${[1, 2, 4].includes(Number(wicketType?.id)) ? "" : "b."} ${bowler?.name}`,
-                };
-              })[0];
-
-            const fielder = teams
-              .flatMap((team) => team.players)
-              .find((player) => player.id === outBy?.fielderId);
-
-            const legalEvents = ballEvents.filter(
-              (ball) =>
-                ball.type !== "-2" &&
-                player.id === ball[isBowlingScore ? "bowlerId" : "batsmanId"],
-            );
-
-            const { fours, sixes } = getBattingStats(legalEvents);
-
-            const playerEvents = ballEvents
-              .filter(
-                (ball) =>
-                  player.id === ball[isBowlingScore ? "bowlerId" : "batsmanId"],
-              )
-              .map((ball) => ball.type as EventType);
-
-            const { runs, totalBalls, runRate, wickets } = getScore({
-              balls: playerEvents,
-              forBatsman: !isBowlingScore,
-              forBowler: isBowlingScore,
-            });
-
-            if (!totalBalls) return null;
-
-            if (!totalBalls && hasYetToBatTeam === teamIndex)
-              return (
-                <TableRow key={player.id}>
-                  <TableCell colSpan={6} className="text-left font-semibold">
-                    {player.name}
-                  </TableCell>
-                </TableRow>
-              );
-
-            const maidenOverCount = isBowlingScore
-              ? calculateMaidenOvers(
-                  ballEvents
-                    .filter((ball) => player.id === ball.bowlerId)
-                    .map((ball) => ball.type as EventType),
-                )
-              : 0;
-
+          {order.map((id) => {
+            const line = battingLine(innings.balls, id);
+            const last = lastEntry(id);
+            const retired = !line.isOut && !!last && isRetirement(last) && last.wicket!.playerOutId === id;
+            const d = line.dismissal;
             return (
-              <TableRow key={player.id}>
+              <TableRow key={id}>
                 <TableCell className="text-left font-semibold">
                   <p>
-                    {player.name} {!outBy && !isBowlingScore && "*"}
+                    {nameOf(id)} {!line.isOut && !retired && "*"}
                   </p>
-                  {outBy && (
+                  {(d || retired) && (
                     <span className="mt-0.5 text-[13px] text-muted-foreground">
-                      {outBy.wicketType} {fielder?.name} {outBy.typeStr}
+                      {d
+                        ? dismissalText(d.wicket.kind, nameOf(d.bowlerId), d.wicket.fielderId ? nameOf(d.wicket.fielderId) : null)
+                        : "retired hurt"}
                     </span>
                   )}
                 </TableCell>
-                <TableCell>
-                  {isBowlingScore ? getOverStr(totalBalls) : runs}
-                </TableCell>
-                <TableCell>
-                  {isBowlingScore ? maidenOverCount : totalBalls}
-                </TableCell>
-                <TableCell>{isBowlingScore ? wickets : fours}</TableCell>
-                <TableCell>{isBowlingScore ? runs : sixes}</TableCell>
-                <TableCell>
-                  {Math.round(runRate * (!isBowlingScore ? 100 / 6 : 1) * 10) /
-                    10}
-                </TableCell>
+                <TableCell>{line.runs}</TableCell>
+                <TableCell>{line.balls}</TableCell>
+                <TableCell>{line.fours}</TableCell>
+                <TableCell>{line.sixes}</TableCell>
+                <TableCell>{line.strikeRate}</TableCell>
               </TableRow>
             );
           })}
         </TableBody>
       </Table>
-      {!isBowlingScore ? (
-        <ul className="flex flex-wrap divide-x-2">
-          {hasYetToBat.map((player) => (
-            <li key={player.id} className="my-0.5 px-2 text-sm">
-              {player.name}
-            </li>
-          ))}
-        </ul>
-      ) : fallOfWickets.length ? (
+      <ul className="flex flex-wrap divide-x-2">
+        {yetToBat.map((p) => (
+          <li key={p.id} className="my-0.5 px-2 text-sm">
+            {p.name}
+          </li>
+        ))}
+      </ul>
+      <div className="sticky bottom-0.5 flex justify-between bg-muted p-2">
+        <span>
+          {innings.runs}/{innings.wickets} ({oversStr(innings.legalBalls)})
+        </span>
+        <span>
+          Extras: {innings.extras.total}
+          {!!innings.extras.total && (
+            <span className="text-muted-foreground">
+              {" "}
+              (wd {innings.extras.wides}, nb {innings.extras.noBalls}, b {innings.extras.byes})
+            </span>
+          )}
+        </span>
+      </div>
+    </>
+  );
+}
+
+export function BowlingCard({ innings, nameOf }: { innings: InningsState; nameOf: NameOf }) {
+  const bowlers: string[] = [];
+  for (const b of innings.balls)
+    if (!isRetirement(b) && !bowlers.includes(b.bowlerId)) bowlers.push(b.bowlerId);
+  const fow = fallOfWickets(innings.balls);
+
+  return (
+    <>
+      <Table>
+        <TableHeader>
+          <TableRow>
+            <TableHead className="text-left">Bowling</TableHead>
+            <TableHead>O</TableHead>
+            <TableHead>M</TableHead>
+            <TableHead>W</TableHead>
+            <TableHead>R</TableHead>
+            <TableHead>Econ</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {bowlers.map((id) => {
+            const line = bowlingLine(innings.balls, id);
+            return (
+              <TableRow key={id}>
+                <TableCell className="text-left font-semibold">{nameOf(id)}</TableCell>
+                <TableCell>{oversStr(line.balls)}</TableCell>
+                <TableCell>{line.maidens}</TableCell>
+                <TableCell>{line.wickets}</TableCell>
+                <TableCell>{line.runs}</TableCell>
+                <TableCell>{line.economy}</TableCell>
+              </TableRow>
+            );
+          })}
+        </TableBody>
+      </Table>
+      {!!fow.length && (
         <div>
           <h6 className="mt-8 border-t px-2 py-2 text-center text-sm font-bold uppercase text-muted-foreground">
             Fall of wickets
           </h6>
           <ul className="flex flex-wrap divide-x-2">
-            {fallOfWickets.map(({ score, ball, batsman }, index) => (
-              <li key={index} className="my-1 px-2 text-sm">
-                {score}/{index + 1}{" "}
+            {fow.map((w) => (
+              <li key={w.wicketNo} className="my-1 px-2 text-sm">
+                {w.score}/{w.wicketNo}{" "}
                 <span className="text-muted-foreground">
-                  ({abbreviateName(batsman ?? "")}, {getOverStr(ball, true)} ov)
+                  ({abbreviateName(nameOf(w.playerOutId))}, {oversStr(w.legalBalls, true)} ov)
                 </span>
               </li>
             ))}
           </ul>
         </div>
-      ) : null}
-
-      {!isBowlingScore && (
-        <div className="sticky bottom-0.5 flex justify-between bg-muted p-2">
-          <span>
-            {teamRuns}/{teamWickets} ({getOverStr(teamBalls)})
-          </span>
-          <span>Extras: {teamExtras}</span>
-        </div>
       )}
     </>
   );
 }
-
-export default Score;

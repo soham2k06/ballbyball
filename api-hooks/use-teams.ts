@@ -10,6 +10,9 @@ import { queryKeys } from "@/lib/query-keys";
 import { CreateTeamSchema, UpdateTeamSchema } from "@/lib/validation/team";
 import { TeamWithPlayers } from "@/types";
 
+// Stable while loading, so effects depending on the list don't re-run every render.
+const NO_ITEMS: never[] = [];
+
 export interface TeamsParams {
   page?: string | null;
   pageSize?: string | null;
@@ -51,7 +54,7 @@ export function useTeams(params: TeamsParams = {}) {
     placeholderData: keepPreviousData,
   });
   return {
-    teams: data?.teams ?? [],
+    teams: data?.teams ?? NO_ITEMS,
     teamsCount: data?.count ?? 0,
     isLoading: isFetching,
     isFetching,

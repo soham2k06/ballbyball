@@ -1,0 +1,200 @@
+"use client";
+
+import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
+
+import { useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
+
+import { queryKeys } from "@/lib/query-keys";
+import {
+  addBall,
+  currentInnings,
+  EMPTY_LINEUP,
+  pending,
+  replay,
+  retire,
+  ScoringError,
+  selectBatsmen,
+  selectBowler,
+  setBatsmen,
+  swapStrike,
+  undo,
+  type BallInput,
+  type MatchSetup,
+  type ScorerData,
+} from "@/lib/scoring";
+import { httpTransport } from "@/lib/sync/http-transport";
+import { MatchSync, type KeyValueStorage, type SyncState } from "@/lib/sync/match-sync";
+import type { MatchExtended } from "@/types";
+
+const memoryStorage = (): KeyValueStorage => {
+  const map = new Map<string, string>();
+  return {
+    getItem: (k) => map.get(k) ?? null,
+    setItem: (k, v) => void map.set(k, v),
+    removeItem: (k) => void map.delete(k),
+  };
+};
+
+function browserStorage(): KeyValueStorage {
+  try {
+    const s = window.localStorage;
+    const probe = "bbb:probe";
+    s.setItem(probe, "1");
+    s.removeItem(probe);
+    return s;
+  } catch {
+    return memoryStorage();
+  }
+}
+
+export function matchSetup(match: Pick<MatchExtended, "overs" | "allowSinglePlayer" | "teams">): MatchSetup {
+  const t = match.teams;
+  return {
+    overs: match.overs,
+    allowSinglePlayer: match.allowSinglePlayer,
+    teams: [
+      { id: t[0]?.id ?? "t0", name: t[0]?.name ?? "", playerIds: t[0]?.playerIds ?? [] },
+      { id: t[1]?.id ?? "t1", name: t[1]?.name ?? "", playerIds: t[1]?.playerIds ?? [] },
+    ],
+  };
+}
+
+const noopSubscribe = () => () => {};
+
+/**
+ * Scoring state for one match. Every action is applied locally first (instant,
+ * survives reloads and going offline) and synced to the server in the background.
+ * With `readOnly` (shared view), the server data is shown as is.
+ */
+export function useScorer(match: MatchExtended, readOnly = false) {
+  const qc = useQueryClient();
+  const [sync, setSync] = useState<MatchSync | null>(null);
+
+  // Created in an effect (not during render) so that React strict mode's
+  // mount/unmount/mount cycle never leaves us holding a destroyed instance.
+  useEffect(() => {
+    if (readOnly) return;
+    const s = new MatchSync(
+      match.id,
+      { balls: match.ballEvents, lineup: match.lineup ?? EMPTY_LINEUP, revision: match.revision },
+      httpTransport(match.id),
+      browserStorage(),
+    );
+    setSync(s);
+    return () => {
+      s.destroy();
+      void qc.invalidateQueries({ queryKey: queryKeys.matches.all() });
+      void qc.invalidateQueries({ queryKey: queryKeys.matches.detail(match.id) });
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [match.id, readOnly]);
+
+  const initial = useMemo<SyncState>(
+    () => ({
+      data: { balls: match.ballEvents, lineup: match.lineup ?? EMPTY_LINEUP },
+      status: "saved",
+      pendingBalls: 0,
+      hasPending: false,
+      error: null,
+      conflictRevision: null,
+    }),
+    [match.ballEvents, match.lineup],
+  );
+  const getInitial = useCallback(() => initial, [initial]);
+  const syncState = useSyncExternalStore(
+    sync?.subscribe ?? noopSubscribe,
+    sync?.getState ?? getInitial,
+    getInitial,
+  );
+
+  const setup = useMemo(
+    () => matchSetup(match),
+    [match.overs, match.allowSinglePlayer, match.teams], // eslint-disable-line react-hooks/exhaustive-deps
+  );
+  const data = syncState.data;
+  const state = useMemo(() => replay(setup, data.balls), [setup, data.balls]);
+  const status = useMemo(() => pending(state, data.lineup), [state, data.lineup]);
+
+  // Retry right away when the connection or the tab comes back.
+  useEffect(() => {
+    if (!sync) return;
+    const retry = () => sync.retryNow();
+    const onVisible = () => document.visibilityState === "visible" && retry();
+    window.addEventListener("online", retry);
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      window.removeEventListener("online", retry);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
+  }, [sync]);
+
+  // Warn before leaving with unsynced changes (they'd still be kept locally).
+  useEffect(() => {
+    if (!syncState.hasPending) return;
+    const onBeforeUnload = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = "";
+    };
+    window.addEventListener("beforeunload", onBeforeUnload);
+    return () => window.removeEventListener("beforeunload", onBeforeUnload);
+  }, [syncState.hasPending]);
+
+  const apply = useCallback(
+    (fn: (current: ScorerData) => ScorerData) => {
+      if (!sync) return false;
+      try {
+        sync.commit(fn(sync.data));
+        return true;
+      } catch (err) {
+        if (err instanceof ScoringError) toast.error(err.message);
+        else throw err;
+        return false;
+      }
+    },
+    [sync],
+  );
+
+  const actions = useMemo(
+    () => ({
+      score: (input: BallInput) => apply((d) => addBall(setup, d, input)),
+      retire: (playerId: string) => apply((d) => retire(setup, d, playerId)),
+      undo: () => apply((d) => undo(setup, d)),
+      selectBatsmen: (ids: string[]) => apply((d) => selectBatsmen(setup, d, ids)),
+      selectBowler: (id: string) => apply((d) => selectBowler(setup, d, id)),
+      setBatsmen: (strikerId: string | null, nonStrikerId: string | null) =>
+        apply((d) => setBatsmen(setup, d, strikerId, nonStrikerId)),
+      swapStrike: () => apply((d) => swapStrike(d)),
+      restart: () => apply(() => ({ balls: [], lineup: EMPTY_LINEUP })),
+      retrySync: () => sync?.retryNow(),
+      keepLocal: async () => {
+        try {
+          await sync?.keepLocal();
+        } catch {
+          toast.error("Couldn't reach the server. Try again when online.");
+        }
+      },
+      useServer: async () => {
+        try {
+          await sync?.useServer();
+        } catch {
+          toast.error("Couldn't reach the server. Try again when online.");
+        }
+      },
+    }),
+    [apply, setup, sync],
+  );
+
+  return {
+    ready: readOnly || !!sync,
+    setup,
+    data,
+    state,
+    innings: currentInnings(state),
+    pending: status,
+    sync: syncState,
+    actions,
+  };
+}
+
+export type Scorer = ReturnType<typeof useScorer>;

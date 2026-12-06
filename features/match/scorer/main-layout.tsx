@@ -1,33 +1,25 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
-import { BallEvent, CurPlayer, Player } from "@prisma/client";
 import { toast } from "sonner";
 
 import { StatsOpenProvider } from "@/contexts/stats-open-context";
-import { strikeChangers } from "@/lib/constants";
+import { useScorer } from "@/lib/hooks/use-scorer";
 import {
-  useDeleteAllBallEvents,
-  useSaveBallEvents,
-  useUpdateMatch,
-} from "@/lib/hooks";
-import {
-  calcRuns,
-  generateOverSummary,
-  getIsvalidBall,
-  getScore,
-} from "@/lib/utils";
-import { CreateBallEventSchema } from "@/lib/validation/ball-event";
-import { EventType, MatchExtended } from "@/types";
+  currentOver,
+  isLegal,
+  isRetirement,
+  lastOverBowler,
+  WICKET_KINDS,
+  WICKET_META,
+  type WicketKind,
+} from "@/lib/scoring";
+import type { MatchExtended, PlayerSimplified } from "@/types";
 
-import {
-  SelectBatsman,
-  SelectBowler,
-} from "@/features/match/players-selection";
+import { SelectBatsman, SelectBowler, type PlayerOption } from "@/features/match/players-selection";
 
 import { Card, CardContent } from "@/components/ui/card";
-import LoadingButton from "@/components/ui/loading-button";
 import { Separator } from "@/components/ui/separator";
 
 import BatsmanScores from "../player-scores/batsman";
@@ -37,494 +29,204 @@ import Tools from "../stats/tools";
 
 import BallSummary from "./ball-summary";
 import DangerActions from "./danger-actions";
-import FieldersDialog from "./fielders-dialog";
 import MatchSummary from "./match-summary";
 import ScoreDisplay from "./score-display";
+import { SyncConflictDialog, SyncStatus } from "./sync-status";
 import TargetInfo from "./target-info";
+import WicketDialog from "./wicket-dialog";
 
-function ScorerLayout({
-  matchId,
-  match,
-  userRef,
-}: {
-  matchId: string;
-  match: MatchExtended;
-  userRef: string | null;
-}) {
-  // ** Action hooks
-  const { mutate: createBallEvent, isPending } = useSaveBallEvents();
-  const { mutate: updateMutate } = useUpdateMatch();
-  const { mutate: deleteAllBallEventsMutate } = useDeleteAllBallEvents();
+function ScorerLayout({ match, userRef }: { match: MatchExtended; userRef: string | null }) {
+  const readOnly = !!userRef;
+  const scorer = useScorer(match, readOnly);
+  const { state, innings: inn, data, pending: pend, actions, sync } = scorer;
+  const { balls, lineup } = data;
 
-  // ** States
-  const [hasEnded, setHasEnded] = useState(match.hasEnded);
-  const [showMatchSummary, setShowMatchSummary] = useState(false);
-  const [curTeam, setCurTeam] = useState(match?.curTeam ?? 0);
-  const [curPlayers, setCurPlayers] = useState<CurPlayer[]>(
-    match?.curPlayers ?? [],
+  // Matches marked finished by the old app before reaching a natural result
+  // stay finished until the scorer explicitly resumes them.
+  const [legacyEnded, setLegacyEnded] = useState(() => match.hasEnded && !state.isOver);
+  const ended = state.isOver || legacyEnded;
+  const [wicketKind, setWicketKind] = useState<WicketKind | null>(null);
+
+  const players = useMemo(
+    () => new Map<string, PlayerSimplified>(match.teams.flatMap((t) => t.players).map((p) => [p.id, p])),
+    [match.teams],
   );
-  const [events, setEvents] = useState<CreateBallEventSchema[] | BallEvent[]>(
-    match.ballEvents ?? [],
+  const named = (id: string): PlayerSimplified => players.get(id) ?? { id, name: "Unknown" };
+
+  // Announce innings / match completion when it happens (not on load).
+  const prev = useRef({ current: state.current, isOver: state.isOver, ready: scorer.ready });
+  useEffect(() => {
+    const p = prev.current;
+    if (p.ready && scorer.ready && !readOnly) {
+      if (state.isOver && !p.isOver) toast.info("Match finished!");
+      else if (state.current === 1 && p.current === 0) toast.info(`Innings break · Target ${state.target}`);
+    }
+    prev.current = { current: state.current, isOver: state.isOver, ready: scorer.ready };
+  }, [state.current, state.isOver, state.target, scorer.ready, readOnly]);
+
+  const canAct = scorer.ready && !readOnly && !ended && sync.status !== "conflict";
+  const overBalls = currentOver(inn.balls);
+  const slots = overBalls.length + (6 - overBalls.filter(isLegal).length);
+
+  // ---------------------------------------------------------------- dialogs
+
+  const retiredIds = new Set(
+    inn.balls.filter(isRetirement).map((b) => b.wicket!.playerOutId),
   );
-  const [isModified, setIsModified] = useState(false);
-
-  // TODO: Mantain strike with sync of events if possible
-  const [onStrikeBatsman, setOnStrikeBatsman] = useState(
-    match.strikeIndex ?? 0,
-  );
-
-  const team = match?.teams[curTeam];
-  const opposingTeam = match?.teams[curTeam === 0 ? 1 : 0];
-  const playerIds = team?.players.map((player) => player.id) || [];
-
-  const isInSecondInning = curTeam === 1;
-
-  const curBowlerId = curPlayers.find((player) => player.type === "bowler")?.id;
-  // filter if out
-  const curBatsmenIds = curPlayers
-    .filter((player) => player.type === "batsman")
-    .map((player) => player.id);
-
-  const curBatsmen = curBatsmenIds
-    .map((id) => team.players.find((player) => player.id === id))
-    .filter((player) => player !== undefined);
-
-  const balls =
-    events
-      ?.filter((event) => playerIds.includes(event.batsmanId))
-      .map((event) => event.type as EventType) || [];
-
-  const [showSelectBatsman, setShowSelectBatsman] = useState(false);
-  const [showSelectBowler, setShowSelectBowler] = useState(false);
-
-  const changeStrike = () => setOnStrikeBatsman((prev) => (prev === 0 ? 1 : 0));
-
-  const [wicketTypeId, setWicketTypeId] = useState<string | null>(null);
-
-  const { runs, totalBalls, wickets, runRate } = getScore({
-    balls,
+  const batsmanOptions: PlayerOption[] = inn.battingTeam.playerIds.map((id) => {
+    const out = inn.outIds.includes(id);
+    const batting = id === lineup.strikerId || id === lineup.nonStrikerId;
+    return {
+      ...named(id),
+      disabled: out || batting,
+      note: out ? "Out" : batting ? "Batting" : retiredIds.has(id) ? "Retired" : undefined,
+    };
   });
+  const lastBowler = lastOverBowler(state);
+  const bowlerOptions: PlayerOption[] = inn.bowlingTeam.playerIds.map((id) => ({
+    ...named(id),
+    note: id === lastBowler ? "Bowled last over" : undefined,
+  }));
 
-  const isSLastPlayer = wickets === team?.players.length - 2;
+  const needBatsmen = canAct && !wicketKind && pend.batsmenNeeded > 0;
+  const needBowler = canAct && !wicketKind && !needBatsmen && pend.bowlerNeeded;
+  const positions =
+    !lineup.strikerId && !lineup.nonStrikerId
+      ? ["Striker", "Non-striker"]
+      : !lineup.strikerId
+        ? ["Striker"]
+        : ["Non-striker"];
+  const undoFromDialog = balls.length ? () => actions.undo() : undefined;
 
-  const opponentEvents = events?.filter((event) =>
-    playerIds.includes(event.bowlerId),
-  );
-  const opponentRuns = calcRuns(
-    events
-      ?.filter((event) => playerIds.includes(event.bowlerId))
-      .map((event) => event.type as EventType),
-  );
+  // ---------------------------------------------------------------- handlers
 
-  // ** Effects
-
-  // Handling initial player selection
-  useEffect(() => {
-    if (userRef) return;
-    if (hasEnded) return;
-    const getHasPlayer = (type: "batsman" | "bowler") =>
-      curPlayers?.some((player) => player.type === type);
-
-    const hasBatsman = getHasPlayer("batsman");
-    if (!hasBatsman) setShowSelectBatsman((prev) => prev || true);
-
-    const hasBowler = getHasPlayer("bowler");
-    if (!hasBowler) setShowSelectBowler(!hasBowler && !showSelectBatsman);
-  }, [showSelectBatsman, hasEnded]);
-
-  // Handling strike change on last ball of over
-  useEffect(() => {
-    if (userRef) return;
-    const isLastBallOfOver = totalBalls % 6 === 0 && totalBalls > 0;
-    if (isLastBallOfOver && curBatsmenIds.length === 2) changeStrike();
-  }, [totalBalls]);
-
-  // Handling Succesfull Chase
-  useEffect(() => {
-    if (userRef) return;
-    const remainingRuns = opponentRuns - runs + 1;
-    if (!opponentEvents.length) return;
-    if (remainingRuns <= 0) handleFinish();
-  }, [runs, opponentRuns]);
-
-  // Handling All out win
-  useEffect(() => {
-    if (userRef) return;
-    const isAllOut =
-      wickets ===
-      (team?.players.length || 0) - (match?.allowSinglePlayer ? 0 : 1);
-
-    if (isAllOut) {
-      if (isInSecondInning || match.hasEnded) handleFinish();
-      else {
-        toast.info("All out!");
-        handleInningChange();
-      }
+  function handleWicket(kind: WicketKind) {
+    if (!lineup.strikerId) return;
+    if (kind === "RETIRED_HURT") {
+      if (lineup.nonStrikerId) setWicketKind(kind);
+      else actions.retire(lineup.strikerId);
+      return;
     }
-  }, [wickets, hasEnded]);
-
-  // Handle last ball of over & inning change
-  useEffect(() => {
-    if (userRef) return;
-    const matchBalls = (match?.overs || 0) * 6;
-    const isLastBallOfOver = totalBalls % 6 === 0 && totalBalls > 0;
-
-    if (isLastBallOfOver) {
-      if (matchBalls !== totalBalls) setShowSelectBowler(true);
-
-      // Check if inning is finished
-      if (totalBalls === matchBalls) {
-        if (isInSecondInning || hasEnded) handleFinish();
-        else handleInningChange();
-      }
-    }
-  }, [totalBalls]);
-
-  useEffect(() => {
-    if (userRef) setShowMatchSummary(true);
-  }, [userRef]);
-
-  // ** Over Summary
-  const { overSummaries, ballLimitInOver } = !userRef
-    ? generateOverSummary(balls)
-    : { overSummaries: [], ballLimitInOver: 6 };
-
-  const curOverIndex = Math.floor(totalBalls / 6);
-
-  // ** Handlers
-  function handleStrikeChange(ballEventType: EventType) {
-    if (strikeChangers.includes(ballEventType)) changeStrike();
-  }
-
-  function handleSelectPlayer(payload: CurPlayer[], onSuccess?: () => void) {
-    setCurPlayers(payload);
-    updateMutate(
-      { id: matchId, curPlayers: payload },
-      {
-        onSuccess: () => {
-          onSuccess?.();
-          if (balls.length)
-            createBallEvent(events.map((event) => ({ ...event, matchId })));
-        },
-      },
-    );
-  }
-
-  function handleScore(
-    e: React.MouseEvent<HTMLButtonElement>,
-    customBatsman?: string,
-  ) {
-    setIsModified(true);
-
-    const event = e.currentTarget.value;
-
-    const batsman = customBatsman ?? curPlayers[onStrikeBatsman].id;
-
-    if (event !== "-4")
-      setEvents([
-        ...events,
-        {
-          type: event,
-          batsmanId: batsman,
-          bowlerId: curBowlerId,
-          matchId,
-        },
-      ] as CreateBallEventSchema[]);
-
-    if (event.includes("-1")) {
-      const updatedPlayers = curPlayers.filter(
-        (player) => player.id !== batsman,
-      );
-      setCurPlayers(updatedPlayers as CurPlayer[]);
-    }
-
-    const strikeEvent = !event.includes("-1") ? event : event.slice(0, -2);
-    if (curBatsmen.length === 2) {
-      // Tackle extras
-      if (strikeEvent.includes("-2") || strikeEvent.includes("-3")) {
-        const runsAlongWithExtras = strikeEvent.slice(-1);
-        handleStrikeChange(runsAlongWithExtras as EventType);
-      }
-      handleStrikeChange((event === "-4" ? "-4" : strikeEvent) as EventType);
-    } else handleStrikeChange((event === "-4" ? "-4" : "0") as EventType);
-  }
-
-  function handleLastBallInWicket(event: string) {
-    const isLastBallOfOver =
-      totalBalls % 6 === 5 && totalBalls > 0 && getIsvalidBall(event);
-    if (isLastBallOfOver) {
-      if (isSLastPlayer) {
-        setOnStrikeBatsman(0);
-      } else setOnStrikeBatsman(1);
-    } else setOnStrikeBatsman(0);
-  }
-
-  function handleWicket(e: React.MouseEvent<HTMLButtonElement>) {
-    const event = e.currentTarget.value;
-
-    const wicketType = JSON.parse(event);
-    let eventToAdd;
-
-    if (!wicketType.isOtherPlayerInvolved) {
-      handleLastBallInWicket(event);
-      // If second last player is out, don't show select batsman dialog
-      if (!isSLastPlayer) setShowSelectBatsman(true);
-      if (wicketType.id === 1) eventToAdd = `-1`;
-      eventToAdd = `-1_${wicketType.id}`;
-
-      handleScore({
-        currentTarget: { value: eventToAdd },
-      } as React.MouseEvent<HTMLButtonElement>);
-    } else setWicketTypeId(wicketType.id);
-  }
-
-  function handleWicketWithFielder({
-    fielderId,
-    wicketTypeId,
-    customBatsman,
-    runsAlongWithRunOut,
-  }: {
-    wicketTypeId: number;
-    fielderId: string;
-    runsAlongWithRunOut?: number;
-    customBatsman?: string;
-  }) {
-    if (!isSLastPlayer) setShowSelectBatsman(true);
-    handleLastBallInWicket("-1");
-    handleScore(
-      {
-        currentTarget: {
-          value: `-1_${wicketTypeId}_${fielderId}_${runsAlongWithRunOut}`,
-        },
-      } as React.MouseEvent<HTMLButtonElement>,
-      customBatsman,
-    );
-  }
-
-  function handleSave() {
-    if (events.length && !match.hasEnded)
-      createBallEvent(
-        events.map((event) => ({ ...event, matchId })),
-        {
-          onSuccess: () => {
-            setIsModified(false);
-          },
-        },
-      );
-
-    updateMutate({
-      id: matchId,
-      strikeIndex: onStrikeBatsman,
-    });
-  }
-
-  function handleInningChange() {
-    setCurPlayers([]);
-    setShowSelectBatsman(true);
-    setOnStrikeBatsman(0);
-    setCurTeam(Number(!Boolean(curTeam)));
-    updateMutate({
-      id: matchId,
-      curPlayers: [],
-      curTeam: Number(!Boolean(match?.curTeam)),
-    });
-    handleSave();
-  }
-
-  function handleFinish() {
-    setShowMatchSummary(true);
-    setHasEnded(true);
-    if (!match?.hasEnded) {
-      setShowSelectBatsman(false);
-      updateMutate({
-        id: matchId,
-        hasEnded: true,
-      });
-      toast.info("Match finished!");
-    }
-    handleSave();
-  }
-
-  function handleUndo() {
-    const isFirstBallOfOver = totalBalls % 6 === 1 && totalBalls > 0;
-    const isLastBallOfOver = totalBalls % 6 === 0 && totalBalls > 0;
-    setIsModified(true);
-    // TODO: Improve this logic
-    // Explanation: Changing strike twice to tackle strike change on first ball of over
-    if (isLastBallOfOver) changeStrike();
-    if (strikeChangers.includes(events[events.length - 1]?.type)) {
-      if (isFirstBallOfOver) changeStrike();
-      changeStrike();
-    }
-
-    setEvents(events.slice(0, -1));
+    if (WICKET_META[kind].needsFielder) setWicketKind(kind);
+    else actions.score({ runs: 0, wicket: { kind } });
   }
 
   function handleRestart() {
-    deleteAllBallEventsMutate(matchId);
-    setEvents([]);
-    setCurTeam(0);
-    updateMutate({
-      id: matchId,
-      curPlayers: [],
-      curTeam: 0,
-      strikeIndex: 0,
-      ...(match?.hasEnded && { hasEnded: false }),
-    });
-    setOnStrikeBatsman(0);
+    setLegacyEnded(false);
+    actions.restart();
+  }
 
-    setShowSelectBatsman(true);
-    setCurPlayers([]);
+  function handleSummaryUndo() {
+    if (legacyEnded) setLegacyEnded(false);
+    else actions.undo();
   }
 
   return (
     <StatsOpenProvider>
-      {!userRef ? (
+      {!readOnly ? (
         <Card className="relative max-sm:w-full max-sm:border-0 max-sm:shadow-none sm:w-96 sm:p-2">
           <div className="absolute left-0 top-0 flex w-full items-center justify-between sm:p-2">
-            <div>
-              <LoadingButton
-                loading={isPending}
-                disabled={isPending || !isModified}
-                onClick={handleSave}
-              >
-                {isPending ? "Saving..." : "Save"}
-              </LoadingButton>
-            </div>
-            <DangerActions
-              backLink="/matches"
-              handleRestart={handleRestart}
-              handleUndo={handleUndo}
-            />
+            <SyncStatus sync={sync} onRetry={actions.retrySync} />
+            <DangerActions backLink="/matches" handleRestart={handleRestart} handleUndo={actions.undo} />
           </div>
           <CardContent className="max-sm:p-0">
             <ScoreDisplay
-              curTeam={team?.name}
-              runs={runs}
-              wickets={wickets}
-              totalBalls={totalBalls}
-              runRate={runRate}
+              curTeam={inn.battingTeam.name}
+              runs={inn.runs}
+              wickets={inn.wickets}
+              totalBalls={inn.legalBalls}
+              runRate={inn.runRate}
             />
-            {!!opponentEvents.length && (
+            {state.current === 1 && state.target !== null && !state.isOver && (
               <TargetInfo
-                runs={runs}
-                target={opponentRuns + 1}
-                ballsRemaining={(match?.overs ?? 0) * 6 - totalBalls || 0}
-                curTeam={team?.name}
+                runs={inn.runs}
+                target={state.target}
+                ballsRemaining={inn.maxBalls - inn.legalBalls}
+                curTeam={inn.battingTeam.name}
               />
             )}
 
             <ul className="mt-6 flex justify-start gap-2 overflow-x-auto">
-              {Array.from({ length: ballLimitInOver }, (_, i) => (
-                <BallSummary key={i} event={overSummaries[curOverIndex]?.[i]} />
+              {Array.from({ length: slots }, (_, i) => (
+                <BallSummary key={i} ball={overBalls[i]} />
               ))}
             </ul>
           </CardContent>
           <div className="my-4" />
 
           <BatsmanScores
-            players={team.players}
-            onStrikeBatsman={onStrikeBatsman}
-            playerIds={curBatsmenIds}
-            events={events as BallEvent[]}
+            players={inn.battingTeam.playerIds.map(named)}
+            lineup={lineup}
+            balls={inn.balls}
           />
           <div className="my-2 md:my-4" />
-          <BowlerScores
-            player={opposingTeam.players.find(
-              (player) => curBowlerId === player.id,
-            )}
-            events={events as BallEvent[]}
-          />
+          <BowlerScores player={lineup.bowlerId ? named(lineup.bowlerId) : undefined} balls={inn.balls} />
           <Separator className="my-3" />
           <ScoreButtons
-            handleScore={handleScore}
-            handleWicket={handleWicket}
-            mode="players"
+            onScore={(input) => actions.score(input)}
+            onWicket={handleWicket}
+            wicketKinds={WICKET_KINDS}
+            onSwapStrike={actions.swapStrike}
+            disabled={!canAct || !pend.canScore}
           />
 
           <div className="mt-4 md:mt-6" />
-          <Tools
-            curPlayers={curPlayers}
-            setCurPlayers={setCurPlayers}
-            events={events}
-            match={match}
-          />
+          <Tools match={match} scorer={scorer} />
 
-          {/* DIALOGS */}
-          {!hasEnded && (
+          {/* DIALOGS — each is mounted fresh so no selection leaks between uses */}
+          {needBatsmen && (
             <SelectBatsman
-              open={showSelectBatsman}
-              setOpen={setShowSelectBatsman}
-              curPlayers={curPlayers}
-              events={events}
-              team={{ name: team?.name, players: team?.players }}
-              handleUndo={() => {
-                handleUndo();
-                setCurPlayers(match?.curPlayers || []);
-                setShowSelectBatsman(false);
-              }}
-              handleSelectPlayer={handleSelectPlayer}
-              allowSinglePlayer={match?.allowSinglePlayer}
+              key={`bat-${balls.length}-${pend.batsmenNeeded}`}
+              open
+              teamName={inn.battingTeam.name}
+              players={batsmanOptions}
+              count={pend.batsmenNeeded}
+              positions={positions}
+              onSubmit={(ids) => actions.selectBatsmen(ids)}
+              onUndo={undoFromDialog}
             />
           )}
-          {!hasEnded && (
+          {needBowler && (
             <SelectBowler
-              open={showSelectBowler}
-              setOpen={setShowSelectBowler}
-              curPlayers={curPlayers}
-              handleSelectPlayer={handleSelectPlayer}
-              team={{
-                name: opposingTeam?.name,
-                players: opposingTeam?.players,
-              }}
-              handleUndo={() => {
-                handleUndo();
-                setShowSelectBowler(false);
-              }}
+              key={`bowl-${balls.length}`}
+              open
+              teamName={inn.bowlingTeam.name}
+              players={bowlerOptions}
+              onSubmit={(id) => actions.selectBowler(id)}
+              onUndo={undoFromDialog}
             />
           )}
-
-          <FieldersDialog
-            curBatsmen={curBatsmen as Player[]}
-            wicketTypeId={wicketTypeId}
-            setWicketTypeId={setWicketTypeId}
-            fielders={opposingTeam?.players}
-            handleScore={handleWicketWithFielder}
+          {wicketKind && lineup.strikerId && (
+            <WicketDialog
+              key={`wkt-${balls.length}-${wicketKind}`}
+              kind={wicketKind}
+              striker={named(lineup.strikerId)}
+              nonStriker={lineup.nonStrikerId ? named(lineup.nonStrikerId) : null}
+              fielders={inn.bowlingTeam.playerIds.map(named)}
+              onScore={(input) => actions.score(input) && setWicketKind(null)}
+              onRetire={(id) => actions.retire(id) && setWicketKind(null)}
+              onClose={() => setWicketKind(null)}
+            />
+          )}
+          <SyncConflictDialog
+            open={sync.status === "conflict"}
+            onKeepLocal={actions.keepLocal}
+            onUseServer={actions.useServer}
           />
           <MatchSummary
-            ballEvents={events}
-            open={showMatchSummary}
+            open={ended && scorer.ready}
             match={match}
-            playerIds={playerIds}
-            hasEnded={hasEnded}
-            handleUndo={() => {
-              setShowMatchSummary(false);
-              setHasEnded(false);
-              handleUndo();
-              updateMutate({
-                id: matchId,
-                hasEnded: false,
-              });
-            }}
+            state={state}
+            hasEnded={ended}
+            onUndo={handleSummaryUndo}
+            undoLabel={legacyEnded ? "Resume" : "Undo"}
           />
         </Card>
       ) : (
         <>
-          <MatchSummary
-            ballEvents={events}
-            open={showMatchSummary}
-            match={match}
-            playerIds={playerIds}
-            handleUndo={() => {}}
-            hasEnded={hasEnded}
-          />
+          <MatchSummary open match={match} state={state} hasEnded={ended} />
           <div className="hidden">
-            <Tools
-              curPlayers={curPlayers}
-              setCurPlayers={setCurPlayers}
-              events={events}
-              match={match}
-            />
+            <Tools match={match} scorer={scorer} readOnly />
           </div>
         </>
       )}

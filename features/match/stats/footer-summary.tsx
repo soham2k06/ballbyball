@@ -1,7 +1,6 @@
 import { BarChart3, ListOrdered } from "lucide-react";
 
-import { calcRuns, generateOverSummary } from "@/lib/utils";
-import { EventType } from "@/types";
+import { isTeamWicket, splitOvers, teamRuns } from "@/lib/scoring";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -13,7 +12,7 @@ import {
 } from "@/components/ui/drawer";
 import { Separator } from "@/components/ui/separator";
 
-import BallSummary from "../scorer/ball-summary";
+import BallSummary, { type BallView } from "../scorer/ball-summary";
 
 import OverStats from "./over-stats";
 
@@ -22,15 +21,15 @@ function FooterSummary({
   curOverWickets,
   extras,
   runRate,
-  ballEvents,
+  balls,
 }: {
   curOverRuns: number;
   curOverWickets: number;
   extras: number;
   runRate: number;
-  ballEvents: EventType[];
+  balls: BallView[];
 }) {
-  const { overSummaries } = generateOverSummary(ballEvents);
+  const overSummaries = splitOvers(balls);
 
   return (
     <div className="flex w-full items-center justify-between rounded-md bg-muted p-2 text-lg text-muted-foreground">
@@ -58,7 +57,7 @@ function FooterSummary({
                 CRR: {runRate}
               </DrawerTitle>
             </DrawerHeader>
-            <OverStats ballEvents={ballEvents} runRate={runRate} />
+            <OverStats balls={balls} runRate={runRate} />
           </DrawerContent>
         </Drawer>
         <Drawer>
@@ -76,10 +75,8 @@ function FooterSummary({
             {overSummaries.length > 0 ? (
               <ul className="mx-auto h-[calc(100dvh-160px)] w-full max-w-7xl divide-y overflow-y-auto p-2">
                 {overSummaries.map((over, overI) => {
-                  const runs = calcRuns(over);
-                  const wickets = over.filter((ball) =>
-                    ball.includes("-1"),
-                  ).length;
+                  const runs = over.reduce((a, b) => a + teamRuns(b), 0);
+                  const wickets = over.filter(isTeamWicket).length;
                   return (
                     <div
                       key={overI}
@@ -93,7 +90,7 @@ function FooterSummary({
                       </div>
                       <ul className="flex h-12 items-center gap-2 overflow-x-auto">
                         {over.map((ball, ballI) => (
-                          <BallSummary key={ballI} event={ball} size="sm" />
+                          <BallSummary key={ballI} ball={ball} size="sm" />
                         ))}
                       </ul>
                     </div>

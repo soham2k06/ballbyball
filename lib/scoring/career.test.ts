@@ -1,0 +1,158 @@
+import { describe, expect, it } from "vitest";
+
+import { careerBatting, careerBowling, careerFielding, hasBatted, type RecordBall } from "./career";
+import { dismissalText, battingOrder } from "./format";
+import { buildRivalries, dominance } from "./rivalry";
+
+let seq = 0;
+const ball = (b: Partial<RecordBall> & { matchId: string }): RecordBall => ({
+  seq: seq++,
+  innings: 0,
+  batsmanId: "x",
+  bowlerId: "y",
+  runs: 0,
+  extra: null,
+  wicket: null,
+  ...b,
+});
+const out = (matchId: string, playerOutId: string, kind: NonNullable<RecordBall["wicket"]>["kind"] = "BOWLED", extra: Partial<RecordBall> = {}) =>
+  ball({ matchId, batsmanId: playerOutId, wicket: { kind, playerOutId, fielderId: null }, ...extra });
+
+describe("careerBatting", () => {
+  it("aggregates innings, outs, milestones and highest score", () => {
+    const balls: RecordBall[] = [
+      // m1: 32 off 6, out
+      ...[6, 6, 6, 6, 4, 4].map((r) => ball({ matchId: "m1", runs: r })),
+      out("m1", "x"),
+      // m2: 0 off 1, out (duck)
+      out("m2", "x"),
+      // m3: 55* off 10
+      ...[6, 6, 6, 6, 6, 6, 6, 6, 6, 1].map((r) => ball({ matchId: "m3", runs: r })),
+      // m4: wide faced doesn't count as a ball; batsman gets none of the wide runs
+      ball({ matchId: "m4", runs: 2, extra: "WIDE" }),
+      ball({ matchId: "m4", runs: 1 }),
+    ];
+    const c = careerBatting("x", balls);
+    expect(c.runs).toBe(32 + 0 + 55 + 1);
+    expect(c.balls).toBe(7 + 1 + 10 + 1);
+    expect(c.innings).toBe(4);
+    expect(c.outs).toBe(2);
+    expect(c.notOuts).toBe(2);
+    expect(c.ducks).toBe(1);
+    expect(c.thirties).toBe(1);
+    expect(c.fifties).toBe(1);
+    expect(c.highest).toEqual({ runs: 55, balls: 10, isNotout: true });
+    expect(c.average).toBe(88 / 2);
+    expect(c.fours).toBe(2);
+    expect(c.sixes).toBe(4 + 9);
+  });
+
+  it("counts the non-striker being run out as their dismissal", () => {
+    const balls = [
+      ball({ matchId: "m1", batsmanId: "x", runs: 4 }),
+      ball({ matchId: "m1", batsmanId: "z", runs: 1, wicket: { kind: "RUN_OUT", playerOutId: "x", fielderId: "f" } }),
+    ];
+    const c = careerBatting("x", balls);
+    expect(c.outs).toBe(1);
+    expect(c.runs).toBe(4);
+    expect(c.balls).toBe(1);
+  });
+
+  it("retired hurt is not an out", () => {
+    const balls = [
+      ball({ matchId: "m1", batsmanId: "x", runs: 4 }),
+      ball({ matchId: "m1", batsmanId: "x", wicket: { kind: "RETIRED_HURT", playerOutId: "x" } }),
+    ];
+    const c = careerBatting("x", balls);
+    expect(c.outs).toBe(0);
+    expect(c.balls).toBe(1);
+    expect(c.notOuts).toBe(1);
+  });
+});
+
+describe("careerBowling", () => {
+  it("figures, hauls, best spell and hat-tricks", () => {
+    const m1 = [
+      out("m1", "a", "BOWLED", { bowlerId: "y" }),
+      out("m1", "b", "CAUGHT", { bowlerId: "y", wicket: { kind: "CAUGHT", playerOutId: "b", fielderId: "f" } }),
+      out("m1", "c", "LBW", { bowlerId: "y" }),
+      ball({ matchId: "m1", bowlerId: "y", runs: 4 }),
+      ball({ matchId: "m1", bowlerId: "y", runs: 1, extra: "WIDE" }),
+      ball({ matchId: "m1", bowlerId: "y", runs: 2, extra: "BYE" }),
+    ];
+    const m2 = [
+      ball({ matchId: "m2", bowlerId: "y", runs: 6 }),
+      out("m2", "d", "RUN_OUT", { bowlerId: "y", wicket: { kind: "RUN_OUT", playerOutId: "d", fielderId: "f" } }),
+    ];
+    const c = careerBowling("y", [...m1, ...m2]);
+    expect(c.wickets).toBe(3); // run out not credited
+    expect(c.balls).toBe(5 + 2);
+    expect(c.runs).toBe(4 + 2 + 6); // wide (1 + 1 run) charged, byes not
+    expect(c.threeHauls).toBe(1);
+    expect(c.hatTricks).toBe(1);
+    expect(c.bestSpell).toEqual({ wickets: 3, runs: 6, balls: 5 });
+    expect(c.dots).toBe(3 + 1 + 1); // 3 wickets + bye ball (nothing to bowler) + run-out ball
+  });
+});
+
+describe("careerFielding", () => {
+  it("credits catches (incl. caught & bowled), run outs and stumpings", () => {
+    const balls = [
+      ball({ matchId: "m", wicket: { kind: "CAUGHT", playerOutId: "a", fielderId: "f" } }),
+      ball({ matchId: "m", bowlerId: "f", wicket: { kind: "CAUGHT_AND_BOWLED", playerOutId: "b" } }),
+      ball({ matchId: "m", wicket: { kind: "RUN_OUT", playerOutId: "c", fielderId: "f" } }),
+      ball({ matchId: "m", wicket: { kind: "STUMPED", playerOutId: "d", fielderId: "f" } }),
+      ball({ matchId: "m", wicket: { kind: "BOWLED", playerOutId: "e", fielderId: "f" } }), // stray fielder ignored
+    ];
+    expect(careerFielding("f", balls)).toEqual({ catches: 2, runOuts: 1, stumpings: 1 });
+  });
+});
+
+describe("hasBatted", () => {
+  it("is true for strikers and dismissed non-strikers, false for retired-only", () => {
+    expect(hasBatted("x", [{ batsmanId: "x", wicket: null }])).toBe(true);
+    expect(hasBatted("x", [{ batsmanId: "z", wicket: { kind: "RUN_OUT", playerOutId: "x" } }])).toBe(true);
+    expect(hasBatted("x", [{ batsmanId: "x", wicket: { kind: "RETIRED_HURT", playerOutId: "x" } }])).toBe(false);
+  });
+});
+
+describe("format", () => {
+  it("dismissal text", () => {
+    expect(dismissalText("CAUGHT", "Amit", "Rahul")).toBe("c Rahul b Amit");
+    expect(dismissalText("CAUGHT_AND_BOWLED", "Amit")).toBe("c & b Amit");
+    expect(dismissalText("RUN_OUT", "Amit", "Rahul")).toBe("run out (Rahul)");
+    expect(dismissalText("STUMPED", "Amit", "Keeper")).toBe("st Keeper b Amit");
+    expect(dismissalText("LBW", "Amit")).toBe("lbw b Amit");
+  });
+
+  it("batting order follows first appearance", () => {
+    expect(
+      battingOrder([
+        { batsmanId: "a", nonStrikerId: "b" },
+        { batsmanId: "b", nonStrikerId: "a", wicket: { playerOutId: "a" } },
+        { batsmanId: "c", nonStrikerId: "b" },
+      ]),
+    ).toEqual(["a", "b", "c"]);
+  });
+});
+
+describe("rivalries", () => {
+  it("groups by pair, skips retirements and sorts by weight", () => {
+    const r = buildRivalries(
+      [
+        { matchId: "m1", batsmanId: "a", bowlerId: "b", runs: 4, extra: null, wicket: null },
+        { matchId: "m2", batsmanId: "a", bowlerId: "b", runs: 0, extra: null, wicket: { kind: "BOWLED", playerOutId: "a" } },
+        { matchId: "m2", batsmanId: "c", bowlerId: "b", runs: 1, extra: null, wicket: null },
+        { matchId: "m2", batsmanId: "c", bowlerId: "b", runs: 0, extra: null, wicket: { kind: "RETIRED_HURT", playerOutId: "c" } },
+      ],
+      (id) => id.toUpperCase(),
+    );
+    expect(r.map((x) => `${x.batsman}-${x.bowler}`)).toEqual(["A-B", "C-B"]);
+    expect(r[0]).toMatchObject({ runs: 4, balls: 2, wickets: 1, boundaries: 1, matches: 2 });
+    expect(r[1].balls).toBe(1);
+  });
+
+  it("dominance never divides by zero", () => {
+    expect(dominance({ runs: 0, balls: 1, wickets: 0, dots: 0, boundaries: 0, strikeRate: 0 })).toEqual([50, 50]);
+  });
+});

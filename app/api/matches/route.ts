@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 
 import prisma from "@/lib/db/prisma";
+import { errorResponse } from "@/lib/server/http";
+import { ballSelect, matchTeamsInclude } from "@/lib/server/match";
 import { createOrUpdateWithUniqueName, getValidatedUser } from "@/lib/utils";
 import { createMatchSchema } from "@/lib/validation/match";
 import { MatchExtended } from "@/types";
@@ -33,44 +35,33 @@ export async function GET(req: NextRequest) {
           createdAt: true,
           curTeam: true,
           allowSinglePlayer: true,
-          ballEvents: {
-            select: { batsmanId: true, type: true },
-            orderBy: { id: "asc" },
-          },
-          matchTeams: {
-            orderBy: { batFirst: "desc" },
-            include: {
-              team: {
-                select: {
-                  id: true,
-                  name: true,
-                  teamPlayers: { select: { playerId: true } },
-                },
-              },
-            },
-          },
+          userId: true,
+          updatedAt: true,
+          revision: true,
+          lineup: true,
+          ballEvents: { select: ballSelect, orderBy: { seq: "asc" } },
+          matchTeams: matchTeamsInclude,
         },
       }),
       prisma.match.count({ where }),
     ]);
 
-    const simplified = matches.map((match) => {
-      const teams = match.matchTeams.map((mt) => {
-        const { teamPlayers, ...rest } = mt.team;
-        return {
-          playerIds: teamPlayers.map(({ playerId }) => playerId),
-          batFirst: mt.batFirst,
-          ...rest,
-        };
-      });
-      // eslint-disable-next-line no-unused-vars
-      const { matchTeams, ...rest } = match;
-      return { ...rest, teams };
-    });
+    // Same team shape as GET /api/matches/[id] (teams[0] bats first).
+    const result: MatchExtended[] = matches.map(({ matchTeams, ...rest }) => ({
+      ...rest,
+      teams: matchTeams.map(({ team, batFirst }) => ({
+        id: team.id,
+        name: team.name,
+        batFirst: !!batFirst,
+        players: team.teamPlayers.map((tp) => tp.player),
+        playerIds: team.teamPlayers.map((tp) => tp.player.id),
+      })),
+      ballEvents: rest.ballEvents as MatchExtended["ballEvents"],
+    }));
 
-    return NextResponse.json({ matches: simplified as MatchExtended[], count });
-  } catch {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    return NextResponse.json({ matches: result, count });
+  } catch (err) {
+    return errorResponse(err);
   }
 }
 
@@ -82,14 +73,12 @@ export async function POST(req: NextRequest) {
     if (!parsed.success)
       return NextResponse.json({ error: "Invalid input" }, { status: 400 });
 
-    const { name, teamIds, batFirst, overs, curPlayers, allowSinglePlayer } =
-      parsed.data;
+    const { name, teamIds, batFirst, overs, allowSinglePlayer } = parsed.data;
     const newName = await createOrUpdateWithUniqueName(name, prisma.match);
     const match = await prisma.match.create({
       data: {
         userId,
         name: newName,
-        curPlayers,
         curTeam: 0,
         matchTeams: {
           createMany: {
@@ -108,7 +97,7 @@ export async function POST(req: NextRequest) {
       data: { matchId: match.id },
     });
     return NextResponse.json({ id: match.id }, { status: 201 });
-  } catch {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  } catch (err) {
+    return errorResponse(err);
   }
 }

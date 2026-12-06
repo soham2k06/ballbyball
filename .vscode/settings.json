@@ -1,3 +1,4 @@
 {
-  "typescript.treatWarningsAsErrors": true
+  "typescript.treatWarningsAsErrors": true,
+  "prisma.pinToPrisma6": true
 }

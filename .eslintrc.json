@@ -58,6 +58,21 @@
       }
     ]
   },
+  "overrides": [
+    {
+      // The base rule doesn't understand TypeScript (it flags parameter names in
+      // type signatures); use the TypeScript-aware version for .ts/.tsx files.
+      "files": ["*.ts", "*.tsx"],
+      "plugins": ["@typescript-eslint"],
+      "rules": {
+        "no-unused-vars": "off",
+        "@typescript-eslint/no-unused-vars": [
+          "error",
+          { "argsIgnorePattern": "^_", "varsIgnorePattern": "^_", "ignoreRestSiblings": true }
+        ]
+      }
+    }
+  ],
   "settings": {
     "react": {
       "version": "detect"

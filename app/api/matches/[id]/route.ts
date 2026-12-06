@@ -1,147 +1,77 @@
 import { NextRequest, NextResponse } from "next/server";
 
-import { CurPlayer } from "@prisma/client";
-
 import prisma from "@/lib/db/prisma";
+import { errorResponse, HttpError } from "@/lib/server/http";
+import { findMatch } from "@/lib/server/match";
 import { createOrUpdateWithUniqueName, getValidatedUser } from "@/lib/utils";
 import { updateMatchSchema } from "@/lib/validation/match";
-import { MatchExtended } from "@/types";
 
-export async function GET(
-  req: NextRequest,
-  { params }: { params: Promise<{ id: string }> },
-) {
+type Params = { params: Promise<{ id: string }> };
+
+export async function GET(req: NextRequest, { params }: Params) {
   try {
     const userRef = req.nextUrl.searchParams.get("user");
     const userId = userRef ?? (await getValidatedUser());
     const { id } = await params;
-    const raw = await prisma.match.findFirst({
-      where: { userId, id },
-      include: {
-        ballEvents: {
-          select: { batsmanId: true, bowlerId: true, type: true },
-          orderBy: { id: "asc" },
-        },
-        matchTeams: {
-          orderBy: { batFirst: "desc" },
-          select: {
-            team: {
-              select: {
-                id: true,
-                name: true,
-                teamPlayers: {
-                  select: { player: { select: { id: true, name: true } } },
-                },
-              },
-            },
-          },
-        },
-      },
-    });
-
-    if (!raw)
-      return NextResponse.json({ error: "Not found" }, { status: 404 });
-
-    const { matchTeams, ...rest } = raw;
-    const match = {
-      ...rest,
-      teams: matchTeams.map(({ team }) => {
-        const { teamPlayers, ...teamRest } = team;
-        return {
-          ...teamRest,
-          players: teamPlayers.map((tp) => tp.player),
-        };
-      }),
-    };
-    return NextResponse.json(match as unknown as MatchExtended);
-  } catch {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    const match = await findMatch(id, userId);
+    if (!match) throw new HttpError(404, "Not found");
+    // lastOpId is internal to the sync protocol.
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    const { lastOpId, ...rest } = match;
+    return NextResponse.json(rest);
+  } catch (err) {
+    return errorResponse(err);
   }
 }
 
-export async function PATCH(
-  req: NextRequest,
-  { params }: { params: Promise<{ id: string }> },
-) {
+/** Updates match settings. Scoring state is only changed through /sync. */
+export async function PATCH(req: NextRequest, { params }: Params) {
   try {
-    await getValidatedUser();
-    const { id: matchId } = await params;
-    const body = await req.json();
+    const userId = await getValidatedUser();
+    const { id } = await params;
+    const parsed = updateMatchSchema.safeParse({ ...(await req.json()), id });
+    if (!parsed.success) throw new HttpError(400, "Invalid input");
 
-    const dataWithSortedCurPlayers = {
-      ...body,
-      id: matchId,
-      curPlayers: body.curPlayers?.sort((a: CurPlayer, b: CurPlayer) =>
-        (a?.type || "batsman").localeCompare(b?.type || "batsman"),
-      ),
-    };
+    const match = await prisma.match.findFirst({ where: { id, userId } });
+    if (!match) throw new HttpError(404, "Not found");
 
-    const parsed = updateMatchSchema.safeParse(dataWithSortedCurPlayers);
-    if (!parsed.success)
-      return NextResponse.json({ error: "Invalid input" }, { status: 400 });
-
-    const {
-      curPlayers,
-      name,
-      overs,
-      batFirst,
-      strikeIndex,
-      hasEnded,
-      allowSinglePlayer,
-      curTeam,
-    } = parsed.data;
-
-    const newName = await createOrUpdateWithUniqueName(
-      name ?? "",
-      prisma.match,
-      matchId,
-    );
+    const { name, overs, batFirst, allowSinglePlayer } = parsed.data;
 
     if (batFirst) {
-      await prisma.matchTeam.updateMany({
-        where: { matchId, batFirst: true },
-        data: { batFirst: false },
-      });
-      await prisma.matchTeam.updateMany({
-        where: { matchId, teamId: batFirst },
-        data: { batFirst: true },
-      });
+      await prisma.$transaction([
+        prisma.matchTeam.updateMany({ where: { matchId: id }, data: { batFirst: false } }),
+        prisma.matchTeam.updateMany({ where: { matchId: id, teamId: batFirst }, data: { batFirst: true } }),
+      ]);
     }
 
     await prisma.match.update({
-      where: { id: matchId },
+      where: { id },
       data: {
-        name: newName || name,
+        ...(name !== undefined && { name: await createOrUpdateWithUniqueName(name, prisma.match, id) }),
         overs,
-        curPlayers: curPlayers as CurPlayer[],
-        strikeIndex,
-        hasEnded,
         allowSinglePlayer,
-        curTeam,
       },
     });
     return NextResponse.json({ ok: true });
-  } catch {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  } catch (err) {
+    return errorResponse(err);
   }
 }
 
-export async function DELETE(
-  _req: NextRequest,
-  { params }: { params: Promise<{ id: string }> },
-) {
+export async function DELETE(_req: NextRequest, { params }: Params) {
   try {
     const userId = await getValidatedUser();
     const { id } = await params;
     const match = await prisma.match.findFirst({ where: { userId, id } });
-    if (!match)
-      return NextResponse.json({ error: "Not found" }, { status: 404 });
+    if (!match) throw new HttpError(404, "Not found");
 
-    await prisma.matchTeam.deleteMany({ where: { matchId: id } });
-    await prisma.ballEvent.deleteMany({ where: { matchId: id } });
-    await prisma.match.delete({ where: { userId, id } });
+    await prisma.$transaction([
+      prisma.matchTeam.deleteMany({ where: { matchId: id } }),
+      prisma.ballEvent.deleteMany({ where: { matchId: id } }),
+      prisma.match.delete({ where: { id } }),
+    ]);
     return NextResponse.json({ ok: true });
-  } catch {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  } catch (err) {
+    return errorResponse(err);
   }
 }

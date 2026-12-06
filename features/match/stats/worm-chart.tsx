@@ -1,4 +1,3 @@
-import { Team } from "@prisma/client";
 import {
   Legend,
   Line,
@@ -9,106 +8,57 @@ import {
   YAxis,
 } from "recharts";
 
-import { calcRuns, getIsvalidBall, getOverStr, getScore } from "@/lib/utils";
-import { EventType } from "@/types";
+import { isLegal, isTeamWicket, oversStr, teamRuns, type Ball } from "@/lib/scoring";
 
 import { Card, CardContent, CardTitle } from "@/components/ui/card";
 
+/** Cumulative score after each legal ball. Extras are folded into the next legal ball (or the last one). */
+function wormPoints(balls: Pick<Ball, "runs" | "extra" | "wicket">[]) {
+  const points: { runs: number; wickets: number }[] = [];
+  let runs = 0;
+  let wickets = 0;
+  let pending = false;
+  for (const b of balls) {
+    runs += teamRuns(b);
+    if (isTeamWicket(b)) wickets++;
+    if (isLegal(b)) {
+      points.push({ runs, wickets });
+      pending = false;
+    } else pending = true;
+  }
+  if (pending) {
+    if (points.length) points[points.length - 1] = { runs, wickets };
+    else points.push({ runs, wickets });
+  }
+  return points;
+}
+
 function WormChart({
-  ballEvents,
+  innings,
   teams,
   totalOvers,
 }: {
-  ballEvents: EventType[][];
-  teams: Team[];
+  /** Balls of the first and second innings. */
+  innings: [Ball[], Ball[]];
+  /** Names of the teams batting first and second. */
+  teams: { name: string }[];
   totalOvers: number;
 }) {
-  const adjustExtras = (events: string[]): string[] => {
-    const adjustedEvents: string[] = [];
-
-    let consicutiveExtras = 0;
-
-    events.forEach((event) => {
-      let curBallRun = 0;
-
-      const isExtra = !getIsvalidBall(event);
-
-      if (isExtra) {
-        const extraRuns = calcRuns([event]);
-        consicutiveExtras += extraRuns;
-        return;
-      }
-
-      const isWicket = event.includes("-1");
-      const run = calcRuns([event]);
-
-      curBallRun += run + consicutiveExtras;
-
-      adjustedEvents.push(
-        isWicket ? "-1_x_x_" + consicutiveExtras : curBallRun.toString(),
-      );
-      consicutiveExtras = 0;
-    });
-
-    return adjustedEvents;
-  };
-
-  const adjustBallEvents1 = adjustExtras(ballEvents[0]);
-  const adjustBallEvents2 = adjustExtras(ballEvents[1]);
+  const worm1 = wormPoints(innings[0]);
+  const worm2 = wormPoints(innings[1]);
 
   const combineData = () => {
-    const data = [];
-
-    let team1TotalRuns = 0;
-    let team2TotalRuns = 0;
-
-    let team1TotalWickets = 0;
-    let team2TotalWickets = 0;
-
-    const maxBalls = Math.max(
-      adjustBallEvents1.length,
-      adjustBallEvents2.length,
-      totalOvers * 6,
-    );
-
-    for (let i = 0; i < maxBalls; i++) {
-      const curEvent1 = adjustBallEvents1?.[i];
-      const curEvent2 = adjustBallEvents2?.[i];
-
-      const score1 = curEvent1
-        ? parseInt(curEvent1) >= 10
-          ? { ...getScore({ balls: [curEvent1] }), runs: parseInt(curEvent1) }
-          : getScore({ balls: [curEvent1] })
-        : null;
-      const score2 = curEvent2
-        ? parseInt(curEvent2) >= 10
-          ? { ...getScore({ balls: [curEvent2] }), runs: parseInt(curEvent2) }
-          : getScore({ balls: [curEvent2] })
-        : null;
-
-      if (score1 !== null) {
-        team1TotalRuns += score1.runs;
-        team1TotalWickets += score1.wickets;
-      }
-
-      if (score2 !== null) {
-        team2TotalRuns += score2.runs;
-        team2TotalWickets += score2.wickets;
-      }
-
-      data.push({
-        over: (i + 1) % 6 === 0 ? (i + 1) / 6 : "",
-        overStr: getOverStr(i + 1, true),
-        [teams[0].name]: score1 !== null ? team1TotalRuns : null,
-        [teams[1].name]: score2 !== null ? team2TotalRuns : null,
-        wickets: {
-          [teams[0].name]: team1TotalWickets,
-          [teams[1].name]: team2TotalWickets,
-        },
-      });
-    }
-
-    return data;
+    const maxBalls = Math.max(worm1.length, worm2.length, totalOvers * 6);
+    return Array.from({ length: maxBalls }, (_, i) => ({
+      over: (i + 1) % 6 === 0 ? (i + 1) / 6 : "",
+      overStr: oversStr(i + 1, true),
+      [teams[0].name]: worm1[i]?.runs ?? null,
+      [teams[1].name]: worm2[i]?.runs ?? null,
+      wickets: {
+        [teams[0].name]: worm1[i]?.wickets ?? worm1[worm1.length - 1]?.wickets ?? 0,
+        [teams[1].name]: worm2[i]?.wickets ?? worm2[worm2.length - 1]?.wickets ?? 0,
+      },
+    }));
   };
 
   const chartData = [
