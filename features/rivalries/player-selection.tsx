@@ -29,7 +29,7 @@ interface PlayerSelectionProps {
 
 const MODES: { value: Mode; label: string }[] = [
   { value: "player", label: "One player" },
-  { value: "h2h", label: "Head to head" },
+  { value: "h2h", label: "H2H" },
   { value: "all", label: "All" },
 ];
 
