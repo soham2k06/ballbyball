@@ -179,14 +179,14 @@ export function StatGrid({
             {isLoading ? (
               <Skeleton className="mt-1.5 h-6 w-16" />
             ) : (
-              <p className="mt-0.5 flex min-w-0 items-baseline gap-1.5">
-                <span className="shrink-0 text-xl font-bold tabular-nums">{item.value}</span>
+              <div className="mt-0.5 flex flex-wrap min-w-0 items-baseline gap-1.5">
+                <p className="shrink-0 text-xl font-bold tabular-nums">{item.value}</p>
                 {item.by && (
-                  <span className="truncate text-xs text-muted-foreground" title={item.by}>
+                  <p className="text-xs text-muted-foreground" title={item.by}>
                     {item.by}
-                  </span>
+                  </p>
                 )}
-              </p>
+              </div>
             )}
           </div>
         ))}
