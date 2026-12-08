@@ -220,7 +220,7 @@ function MatchSummary({ open, match, state, hasEnded, onUndo, undoLabel = "Undo"
                 variant={i === 0 ? "default" : "outline"}
                 size="sm"
                 onClick={onClick}
-                className={cn("justify-start", i === 0 && "col-span-2 justify-center sm:col-span-1")}
+                className={cn("justify-start", i === 0 && "col-span-2 justify-center sm:col-span-1 sm:justify-start")}
               >
                 <Icon className="mr-2 size-4" />
                 {label}
