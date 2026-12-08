@@ -1,9 +1,35 @@
 import { NextRequest, NextResponse } from "next/server";
 
 import prisma from "@/lib/db/prisma";
+import { loadMatchesWithBalls } from "@/lib/server/records";
 import { createOrUpdateWithUniqueName, getValidatedUser } from "@/lib/utils";
 import { createTeamSchema } from "@/lib/validation/team";
-import { TeamWithPlayers } from "@/types";
+import type { TeamRecord, TeamWithPlayers } from "@/types";
+
+/** Win/loss record per team, from finished matches (replayed, so results match the scorer). */
+async function teamRecords(userId: string, teamIds: string[]) {
+  const records = new Map<string, TeamRecord>(
+    teamIds.map((id) => [id, { played: 0, won: 0, lost: 0, tied: 0 }]),
+  );
+  if (!teamIds.length) return records;
+  const matches = await loadMatchesWithBalls({
+    userId,
+    hasEnded: true,
+    matchTeams: { some: { teamId: { in: teamIds } } },
+  });
+  for (const m of matches) {
+    if (!m.result || !m.balls.length) continue;
+    m.setup.teams.forEach((t, i) => {
+      const r = records.get(t.id);
+      if (!r) return;
+      r.played++;
+      if (m.result!.winner === -1) r.tied++;
+      else if (m.result!.winner === i) r.won++;
+      else r.lost++;
+    });
+  }
+  return records;
+}
 
 export async function GET(req: NextRequest) {
   try {
@@ -16,7 +42,9 @@ export async function GET(req: NextRequest) {
 
     const where = {
       userId,
-      ...(search ? { name: { contains: search, mode: "insensitive" as const } } : {}),
+      ...(search
+        ? { name: { contains: search, mode: "insensitive" as const } }
+        : {}),
     };
 
     const paginated = !!pageSizeParam;
@@ -40,9 +68,18 @@ export async function GET(req: NextRequest) {
       prisma.team.count({ where }),
     ]);
 
+    // Only the teams page (paginated) shows records; the match-start picker skips the cost.
+    const records = paginated
+      ? await teamRecords(
+          userId,
+          rawTeams.map((t) => t.id),
+        )
+      : null;
+
     const teams = rawTeams.map(({ teamPlayers, ...rest }) => ({
       ...rest,
       players: teamPlayers.map((tp) => tp.player),
+      ...(records && { record: records.get(rest.id) }),
     }));
 
     return NextResponse.json({ teams: teams as TeamWithPlayers[], count });

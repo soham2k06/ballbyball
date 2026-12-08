@@ -42,6 +42,7 @@ function SelectBowler({ open, teamName, players, initial, subtitle, onSubmit, on
           <PlayerRow
             name={p.name}
             detail={p.detail}
+            insight={p.insight}
             selected={selected === p.id}
             disabled={p.disabled}
             tag={p.note}

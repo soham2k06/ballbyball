@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 
 import prisma from "@/lib/db/prisma";
-import { careerBatting, careerBowling, careerFielding, type RecordBall } from "@/lib/scoring";
+import { careerBatting, careerBowling, careerFielding, playerRivals, type RecordBall } from "@/lib/scoring";
 import { errorResponse, HttpError } from "@/lib/server/http";
 import { ballSelect } from "@/lib/server/match";
 import { getValidatedUser } from "@/lib/utils";
@@ -45,6 +45,17 @@ export async function GET(
     const bowl = careerBowling(id, bowlBalls as RecordBall[]);
     const field = careerFielding(id, fieldBalls as RecordBall[]);
 
+    const rivals = playerRivals(id, batBalls, bowlBalls);
+    const rivalIds = [rivals.nemesis, rivals.favouriteBowler, rivals.bunny, rivals.toughestBatter]
+      .filter((r) => !!r)
+      .map((r) => r!.id);
+    const names = new Map(
+      (
+        await prisma.player.findMany({ where: { id: { in: rivalIds }, userId }, select: { id: true, name: true } })
+      ).map((p) => [p.id, p.name]),
+    );
+    const named = <T extends { id: string }>(r: T | null) => r && { ...r, name: names.get(r.id) ?? "Unknown" };
+
     const stats: PlayerStats = {
       matchesPlayed,
       batting: {
@@ -77,6 +88,12 @@ export async function GET(
         hattricks: bowl.hatTricks,
       },
       fielding: field,
+      rivals: {
+        nemesis: named(rivals.nemesis),
+        favouriteBowler: named(rivals.favouriteBowler),
+        bunny: named(rivals.bunny),
+        toughestBatter: named(rivals.toughestBatter),
+      },
     };
     return NextResponse.json(stats);
   } catch (err) {

@@ -1,6 +1,6 @@
 import { useState } from "react";
 
-import { ChevronDown, CircleDot, Hand, Swords, type LucideIcon } from "lucide-react";
+import { ChevronDown, CircleDot, Hand, HeartHandshake, Swords, type LucideIcon } from "lucide-react";
 
 import { usePlayerStats } from "@/api-hooks/use-player-stats";
 import { useMediaQuery } from "@/lib/hooks/use-media-query";
@@ -23,6 +23,7 @@ import {
 } from "@/components/ui/drawer";
 import { Skeleton } from "@/components/ui/skeleton";
 
+import { FormGuide } from "./form-guide";
 import { Stat } from "./stat";
 
 function Section({
@@ -63,12 +64,104 @@ function Section({
   );
 }
 
+type Rival = NonNullable<NonNullable<PlayerStats["rivals"]>["nemesis"]>;
+
+function RivalCard({
+  label,
+  hint,
+  rival,
+  tone,
+  line,
+}: {
+  label: string;
+  hint: string;
+  rival: Rival;
+  tone: "good" | "bad";
+  line: string;
+}) {
+  return (
+    <div className="min-w-0 rounded-lg bg-muted/60 px-3 py-2.5">
+      <p
+        className={cn(
+          "text-[11px] font-semibold uppercase tracking-wide",
+          tone === "good" ? "text-emerald-700 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400",
+        )}
+      >
+        {label}
+      </p>
+      <p className="mt-1 truncate font-bold">{rival.name}</p>
+      <p className="mt-0.5 text-xs tabular-nums text-muted-foreground">{line}</p>
+      <p className="mt-1.5 text-[11px] text-muted-foreground/80">{hint}</p>
+    </div>
+  );
+}
+
+function Rivals({ rivals }: { rivals: NonNullable<PlayerStats["rivals"]> }) {
+  const { nemesis, favouriteBowler, bunny, toughestBatter } = rivals;
+  const runsOff = (r: Rival) => `${r.runs} off ${r.balls} balls`;
+  const cards = [
+    nemesis && (
+      <RivalCard
+        key="nemesis"
+        label="Nemesis"
+        hint="Bowler who's got them out most"
+        rival={nemesis}
+        tone="bad"
+        line={`Out ${nemesis.wickets}× · ${runsOff(nemesis)}`}
+      />
+    ),
+    favouriteBowler && (
+      <RivalCard
+        key="fav"
+        label="Favourite bowler"
+        hint="Most runs scored off"
+        rival={favouriteBowler}
+        tone="good"
+        line={runsOff(favouriteBowler)}
+      />
+    ),
+    bunny && (
+      <RivalCard
+        key="bunny"
+        label="Bunny"
+        hint="Batter they've dismissed most"
+        rival={bunny}
+        tone="good"
+        line={`Dismissed ${bunny.wickets}× · ${runsOff(bunny)}`}
+      />
+    ),
+    toughestBatter && (
+      <RivalCard
+        key="tough"
+        label="Toughest batter"
+        hint="Most runs conceded to"
+        rival={toughestBatter}
+        tone="bad"
+        line={runsOff(toughestBatter)}
+      />
+    ),
+  ].filter(Boolean);
+  if (!cards.length) return null;
+  return (
+    <section>
+      <h4 className="mb-1.5 flex items-center gap-1.5 text-sm font-semibold">
+        <HeartHandshake className="size-4 text-primary" /> Rivalries
+      </h4>
+      <div className="grid grid-cols-2 gap-1.5">{cards}</div>
+    </section>
+  );
+}
+
 function Content({
+  playerId,
   data,
   isLoading,
+  onShowMatches,
 }: {
+  playerId: string | undefined;
   data: PlayerStats | undefined;
   isLoading: boolean;
+  onShowMatches?: () => void;
 }) {
   const matchesPlayed = data?.matchesPlayed;
   const batStrikeRate =
@@ -85,6 +178,7 @@ function Content({
 
   return (
     <div className="space-y-4">
+      {playerId && <FormGuide playerId={playerId} onShowAll={onShowMatches} />}
       <Section
         title="Batting"
         icon={Swords}
@@ -145,6 +239,7 @@ function Content({
           s("Stumpings", data?.fielding.stumpings ?? 0),
         ]}
       />
+      {data?.rivals && <Rivals rivals={data.rivals} />}
     </div>
   );
 }
@@ -152,7 +247,11 @@ function Content({
 function PlayerStats({
   openedPlayer,
   setOpenedPlayer,
+  onShowMatches,
 }: {
+  /** Opens the player's full match list (the stats view closes first). */
+  // eslint-disable-next-line no-unused-vars
+  onShowMatches?: (playerId: string) => void;
   openedPlayer:
     | {
         id: string | undefined;
@@ -168,6 +267,13 @@ function PlayerStats({
   const playerName = openedPlayer?.name;
   const { data, isLoading } = usePlayerStats(playerId);
   const matchesPlayed = data?.matchesPlayed;
+  const showMatches =
+    onShowMatches && playerId
+      ? () => {
+          setOpenedPlayer(undefined);
+          onShowMatches(playerId);
+        }
+      : undefined;
 
   if (isMobile)
     return (
@@ -188,7 +294,7 @@ function PlayerStats({
             )}
           </DrawerHeader>
           <div className="overflow-y-auto overscroll-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-            <Content data={data} isLoading={isLoading} />
+            <Content playerId={playerId} data={data} isLoading={isLoading} onShowMatches={showMatches} />
           </div>
         </DrawerContent>
       </Drawer>
@@ -211,7 +317,7 @@ function PlayerStats({
             <DialogDescription>{matchesPlayed} match{matchesPlayed === 1 ? "" : "es"} played</DialogDescription>
           )}
         </DialogHeader>
-        <Content data={data} isLoading={isLoading} />
+        <Content playerId={playerId} data={data} isLoading={isLoading} onShowMatches={showMatches} />
       </DialogContent>
     </Dialog>
   );

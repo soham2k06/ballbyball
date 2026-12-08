@@ -149,7 +149,6 @@ export interface StatItem {
   value: React.ReactNode;
   /** Who holds it, for "best" style stats. */
   by?: string;
-  wide?: boolean;
 }
 
 export function StatGrid({
@@ -163,34 +162,29 @@ export function StatGrid({
 }) {
   return (
     <section className="mt-4">
-      <h2 className="mb-2 px-1 text-sm font-semibold text-muted-foreground">{title}</h2>
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
+      <h2 className="mb-1.5 px-1 text-sm font-semibold text-muted-foreground">{title}</h2>
+      {/* One card, dense grid: label over value, the holder's name under it when there is one. */}
+      <dl className="grid grid-cols-3 gap-x-3 gap-y-3 rounded-xl border bg-card px-3 py-2.5 sm:grid-cols-5 lg:grid-cols-9">
         {items.map((item) => (
-          <div
-            key={item.label}
-            className={cn(
-              "min-w-0 rounded-xl border bg-card p-3",
-              item.wide && "col-span-2 sm:col-span-1",
-            )}
-          >
-            <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+          <div key={item.label} className="min-w-0">
+            <dt className="truncate text-[11px] font-medium text-muted-foreground">
               {item.label}
-            </p>
+            </dt>
             {isLoading ? (
-              <Skeleton className="mt-1.5 h-6 w-16" />
+              <Skeleton className="mt-1 h-5 w-10" />
             ) : (
-              <div className="mt-0.5 flex flex-wrap min-w-0 items-baseline gap-1.5">
-                <p className="shrink-0 text-xl font-bold tabular-nums">{item.value}</p>
+              <dd className="min-w-0">
+                <span className="block text-base font-bold leading-snug tabular-nums">{item.value}</span>
                 {item.by && (
-                  <p className="text-xs text-muted-foreground" title={item.by}>
+                  <span className="block truncate text-[11px] leading-tight text-muted-foreground" title={item.by}>
                     {item.by}
-                  </p>
+                  </span>
                 )}
-              </div>
+              </dd>
             )}
           </div>
         ))}
-      </div>
+      </dl>
     </section>
   );
 }

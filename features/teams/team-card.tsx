@@ -1,6 +1,7 @@
 import { Player } from "@prisma/client";
 import { Crown, Edit, MoreVertical, Trash2 } from "lucide-react";
 
+import { cn } from "@/lib/utils";
 import { TeamWithPlayers } from "@/types";
 
 import { Initials } from "@/components/list-page";
@@ -43,6 +44,12 @@ function TeamCard({
   const players = team.players ?? [];
   const captain = players.find((p) => p.id === team.captain);
   const shown = players.slice(0, STACK);
+  const record = team.record;
+  // Ties count as half a win.
+  const winRate =
+    record && record.played
+      ? Math.round(((record.won + record.tied / 2) / record.played) * 100)
+      : null;
 
   function handleViewTeam() {
     setShowingTeam({ players, captainId: team.captain, name: team.name });
@@ -60,8 +67,46 @@ function TeamCard({
           <h3 className="truncate text-base font-semibold leading-tight">
             {team.name}
           </h3>
-          <p className="mt-1 text-xs text-muted-foreground">
-            {players.length} player{players.length === 1 ? "" : "s"}
+          <p className="mt-1 flex flex-wrap items-center gap-x-1.5 text-xs tabular-nums text-muted-foreground">
+            <span>
+              {players.length} player{players.length === 1 ? "" : "s"}
+            </span>
+            {record && record.played > 0 && (
+              <>
+                <span aria-hidden>·</span>
+                <span
+                  title={`Won ${record.won}, lost ${record.lost}${record.tied ? `, tied ${record.tied}` : ""} of ${record.played} finished matches`}
+                >
+                  <span className="font-medium text-foreground">
+                    {record.won}
+                  </span>
+                  W{" "}
+                  <span className="font-medium text-foreground">
+                    {record.lost}
+                  </span>
+                  L
+                  {record.tied > 0 && (
+                    <>
+                      {" "}
+                      <span className="font-medium text-foreground">
+                        {record.tied}
+                      </span>
+                      T
+                    </>
+                  )}
+                </span>
+                <span
+                  className={cn(
+                    "rounded-full px-1.5 py-px text-[11px] font-semibold",
+                    winRate! >= 50
+                      ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-400"
+                      : "bg-muted text-muted-foreground",
+                  )}
+                >
+                  {winRate}% won
+                </span>
+              </>
+            )}
           </p>
         </div>
 

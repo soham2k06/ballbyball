@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import Image from "next/image";
 
@@ -8,14 +8,17 @@ import {
   LineChart,
   ListOrdered,
   Settings2,
+  Smartphone,
   Swords,
   Users,
   X,
 } from "lucide-react";
 
 import { useStatsOpenContext } from "@/contexts/stats-open-context";
+import { haptic, hapticsEnabled, setHapticsEnabled } from "@/lib/haptics";
 import type { Scorer } from "@/lib/hooks/use-scorer";
 import { battingLine, bowlingLine, oversStr } from "@/lib/scoring";
+import { cn } from "@/lib/utils";
 import type { MatchExtended } from "@/types";
 
 import {
@@ -95,6 +98,45 @@ function SettingsRow({
         )}
       </span>
       <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
+    </button>
+  );
+}
+
+function HapticsRow() {
+  const [on, setOn] = useState(true);
+  useEffect(() => setOn(hapticsEnabled()), []);
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={on}
+      onClick={() => {
+        setHapticsEnabled(!on);
+        setOn(!on);
+        if (!on) haptic("tap");
+      }}
+      className="flex w-full items-center gap-3 px-3 py-2.5 text-left transition-colors hover:bg-muted/60"
+    >
+      <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground">
+        <Smartphone className="size-[18px]" />
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block truncate text-sm font-medium">Haptics</span>
+        <span className="block truncate text-xs text-muted-foreground">Vibrate on every ball</span>
+      </span>
+      <span
+        className={cn(
+          "relative h-5 w-9 shrink-0 rounded-full transition-colors",
+          on ? "bg-primary" : "bg-muted-foreground/30",
+        )}
+      >
+        <span
+          className={cn(
+            "absolute top-0.5 size-4 rounded-full bg-background shadow transition-transform",
+            on ? "translate-x-[18px]" : "translate-x-0.5",
+          )}
+        />
+      </span>
     </button>
   );
 }
@@ -228,6 +270,9 @@ function StatsAndSettings({ match, scorer, readOnly }: StatsAndSettingsProps) {
                         onClick={() => setUpdatePlayersTeamIndex(i as 0 | 1)}
                       />
                     ))}
+                  </SettingsGroup>
+                  <SettingsGroup label="Preferences">
+                    <HapticsRow />
                   </SettingsGroup>
                 </>
               )}
@@ -377,6 +422,17 @@ function StatsAndSettings({ match, scorer, readOnly }: StatsAndSettingsProps) {
             balls={selectedInnings.balls}
             showDetails={showDetails}
             nameOf={nameOf}
+            chase={
+              selectedInnings.index === 1 && state.target !== null
+                ? {
+                    target: state.target,
+                    maxBalls: selectedInnings.maxBalls,
+                    maxWickets: selectedInnings.maxWickets,
+                    chasingTeamName: selectedInnings.battingTeam.name,
+                    firstInnings: { teamName: first.battingTeam.name, balls: first.balls },
+                  }
+                : null
+            }
           />
         </DrawerContent>
       </Drawer>

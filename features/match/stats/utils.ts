@@ -1,7 +1,9 @@
 import {
   battingLine,
+  bowlerRuns,
   bowlingLine,
   fielderOf,
+  isBowlerWicket,
   isLegal,
   isRetirement,
   isTeamWicket,
@@ -30,6 +32,28 @@ export interface OverSummary {
   batsmen: { name: string; runs: number; balls: number }[];
   /** The over's bowler, with their figures so far. */
   bowler: { name: string; runs: number; balls: number; wickets: number }[];
+  /** Current stand at the end of the over (since the last wicket or retirement). */
+  partnership: { runs: number; balls: number };
+  /** Six legal balls, nothing conceded by the bowler. */
+  maiden: boolean;
+  /** A maiden in which the bowler also took a wicket. */
+  wicketMaiden: boolean;
+}
+
+/** Team score right after the `legalBalls`-th legal delivery, or null if the innings never got there. */
+export function scoreAtLegalBall(inningsBalls: Ball[], legalBalls: number) {
+  let legal = 0;
+  let runs = 0;
+  let wickets = 0;
+  for (const b of inningsBalls) {
+    if (isLegal(b)) {
+      if (legal === legalBalls) break;
+      legal++;
+    }
+    runs += teamRuns(b);
+    if (isTeamWicket(b)) wickets++;
+  }
+  return legal === legalBalls ? { runs, wickets } : null;
 }
 
 /** Over-by-over breakdown of one innings. */
@@ -40,6 +64,8 @@ export function overSummaries(inningsBalls: Ball[], nameOf: (id: string) => stri
   let legal = 0;
   let runs = 0;
   let wickets = 0;
+  let standRuns = 0;
+  let standBalls = 0;
 
   overs.forEach((over, i) => {
     const balls: OverSummary["balls"] = [];
@@ -47,6 +73,12 @@ export function overSummaries(inningsBalls: Ball[], nameOf: (id: string) => stri
       if (isLegal(b)) legal++;
       runs += teamRuns(b);
       if (isTeamWicket(b)) wickets++;
+      standRuns += teamRuns(b);
+      if (isLegal(b)) standBalls++;
+      if (b.wicket) {
+        standRuns = 0;
+        standBalls = 0;
+      }
       const fielder = fielderOf(b);
       balls.push({
         ball: b,
@@ -81,6 +113,9 @@ export function overSummaries(inningsBalls: Ball[], nameOf: (id: string) => stri
         })()
       : [];
 
+    const maiden =
+      over.filter(isLegal).length === 6 && over.reduce((a, b) => a + bowlerRuns(b), 0) === 0;
+
     result.push({
       number: i + 1,
       balls,
@@ -91,6 +126,9 @@ export function overSummaries(inningsBalls: Ball[], nameOf: (id: string) => stri
       teamScore: { runs, wickets, legalBalls: legal },
       batsmen,
       bowler,
+      partnership: { runs: standRuns, balls: standBalls },
+      maiden,
+      wicketMaiden: maiden && over.some(isBowlerWicket),
     });
   });
   return result;

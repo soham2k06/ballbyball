@@ -3,7 +3,7 @@ import { useState } from "react";
 import type { PlayerSimplified } from "@/types";
 
 import PickerDialog from "./picker-dialog";
-import PlayerRow from "./player-row";
+import PlayerRow, { type RowInsight } from "./player-row";
 
 export interface PlayerOption extends PlayerSimplified {
   /** Can't be picked (out, already batting, ...). */
@@ -14,6 +14,8 @@ export interface PlayerOption extends PlayerSimplified {
   warn?: boolean;
   /** Muted second line, e.g. figures so far. */
   detail?: string;
+  /** Coloured third line, e.g. a notable head-to-head. */
+  insight?: RowInsight;
 }
 
 interface SelectBatsmanProps {
