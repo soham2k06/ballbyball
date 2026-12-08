@@ -5,6 +5,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Undo2 } from "lucide-react";
 import { toast } from "sonner";
 
+import { useMatchRivalries } from "@/api-hooks/use-match-rivalries";
 import { StatsOpenProvider } from "@/contexts/stats-open-context";
 import { useScorer } from "@/lib/hooks/use-scorer";
 import {
@@ -12,10 +13,13 @@ import {
   bowlingLine,
   currentOver,
   isRetirement,
+  keyBattles,
   lastOverBowler,
+  matchupNote,
   oversStr,
   WICKET_KINDS,
   WICKET_META,
+  withMatch,
   type WicketKind,
 } from "@/lib/scoring";
 import type { MatchExtended, PlayerSimplified } from "@/types";
@@ -31,7 +35,9 @@ import ScoreButtons from "../score-buttons";
 import Tools from "../stats/tools";
 
 import DangerActions from "./danger-actions";
+import KeyBattles from "./key-battles";
 import MatchSummary from "./match-summary";
+import { useMilestoneToasts } from "./milestone-toasts";
 import ScoreDisplay, { ThisOver } from "./score-display";
 import { SyncConflictDialog, SyncStatus } from "./sync-status";
 import WicketDialog from "./wicket-dialog";
@@ -53,6 +59,13 @@ function ScorerLayout({ match, userRef }: { match: MatchExtended; userRef: strin
     [match.teams],
   );
   const named = (id: string): PlayerSimplified => players.get(id) ?? { id, name: "Unknown" };
+
+  useMilestoneToasts({ match, scorer, enabled: !readOnly, nameOf: (id) => named(id).name });
+
+  // All-time head-to-heads, topped up with this match's balls.
+  const history = useMatchRivalries(match, !readOnly);
+  const pairs = useMemo(() => (history ? withMatch(history, balls) : []), [history, balls]);
+  const [hiddenBattles, setHiddenBattles] = useState<number[]>([]);
 
   // Announce innings / match completion when it happens (not on load).
   const prev = useRef({ current: state.current, isOver: state.isOver, ready: scorer.ready });
@@ -88,8 +101,15 @@ function ScorerLayout({ match, userRef }: { match: MatchExtended; userRef: strin
   const lastBowler = lastOverBowler(state);
   const bowlerOptions: PlayerOption[] = inn.bowlingTeam.playerIds.map((id) => {
     const line = bowlingLine(inn.balls, id);
+    const matchup = matchupNote(
+      id,
+      [lineup.strikerId, lineup.nonStrikerId].filter((x): x is string => !!x),
+      pairs,
+      (pid) => named(pid).name,
+    );
     return {
       ...named(id),
+      insight: matchup ? { text: matchup.text, tone: matchup.tone === "bowler" ? "good" : "bad" } : undefined,
       note: id === lastBowler ? "Bowled last over" : undefined,
       warn: id === lastBowler,
       detail: line.balls
@@ -98,6 +118,11 @@ function ScorerLayout({ match, userRef }: { match: MatchExtended; userRef: strin
     };
   });
   const nextOver = Math.floor(inn.legalBalls / 6) + 1;
+
+  const battles =
+    canAct && inn.balls.length === 0 && !hiddenBattles.includes(state.current)
+      ? keyBattles(inn.battingTeam.playerIds, inn.bowlingTeam.playerIds, pairs, (id) => named(id).name)
+      : [];
 
   const needBatsmen = canAct && !wicketKind && pend.batsmenNeeded > 0;
   const needBowler = canAct && !wicketKind && !needBatsmen && pend.bowlerNeeded;
@@ -191,6 +216,15 @@ function ScorerLayout({ match, userRef }: { match: MatchExtended; userRef: strin
             onSwapStrike={actions.swapStrike}
             disabled={!canAct || !pend.canScore}
           />
+
+          {battles.length > 0 && (
+            <KeyBattles
+              battles={battles}
+              battingTeam={inn.battingTeam.name}
+              bowlingTeam={inn.bowlingTeam.name}
+              onDismiss={() => setHiddenBattles((h) => [...h, state.current])}
+            />
+          )}
 
           <Tools match={match} scorer={scorer} />
 

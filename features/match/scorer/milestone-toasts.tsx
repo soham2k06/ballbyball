@@ -1,0 +1,148 @@
+"use client";
+
+import { useEffect, useMemo, useRef } from "react";
+
+import { toast } from "sonner";
+
+import { useMatchRivalries } from "@/api-hooks/use-match-rivalries";
+import { haptic, hapticForBall } from "@/lib/haptics";
+import type { Scorer } from "@/lib/hooks/use-scorer";
+import {
+  detectMilestones,
+  pairKey,
+  rivalryFact,
+  type Milestone,
+  type MilestoneTone,
+} from "@/lib/scoring";
+import { cn } from "@/lib/utils";
+import type { MatchExtended } from "@/types";
+
+/** One shared id, so a new milestone replaces the one on screen instead of stacking. */
+const TOAST_ID = "milestone";
+/** Extra milestones listed under the headline when one ball triggers several. */
+const MAX_EXTRA = 2;
+
+const TONE: Record<MilestoneTone, string> = {
+  celebrate: "border-l-emerald-500",
+  wicket: "border-l-destructive",
+  tease: "border-l-amber-500",
+  info: "border-l-primary",
+};
+
+function MilestoneToast({ events, onDismiss }: { events: Milestone[]; onDismiss: () => void }) {
+  const [head, ...rest] = events;
+  const extra = rest.slice(0, MAX_EXTRA);
+  const hidden = rest.length - extra.length;
+  return (
+    // Tap anywhere to dismiss; Sonner handles swipe-away.
+    <button
+      type="button"
+      onClick={onDismiss}
+      aria-label={`${head.title}. Tap to dismiss`}
+      className={cn(
+        "flex w-full items-start gap-3 rounded-xl border border-l-4 bg-background px-4 py-3 text-left shadow-lg sm:w-[356px]",
+        TONE[head.tone],
+      )}
+    >
+      <span className="text-2xl leading-none" aria-hidden>
+        {head.emoji}
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block font-semibold leading-snug">{head.title}</span>
+        {head.description && (
+          <span className="mt-0.5 block text-sm text-muted-foreground">{head.description}</span>
+        )}
+        {extra.length > 0 && (
+          <span className="mt-2.5 block space-y-1.5 border-t pt-2.5 text-sm">
+            {extra.map((m) => (
+              <span key={m.kind} className="flex items-center gap-2">
+                <span aria-hidden>{m.emoji}</span>
+                <span className="min-w-0 truncate">{m.title}</span>
+              </span>
+            ))}
+            {hidden > 0 && <span className="block text-xs text-muted-foreground">+{hidden} more</span>}
+          </span>
+        )}
+      </span>
+    </button>
+  );
+}
+
+function show(events: Milestone[]) {
+  const big = events[0].priority >= 90;
+  toast.custom((id) => <MilestoneToast events={events} onDismiss={() => toast.dismiss(id)} />, {
+    id: TOAST_ID,
+    duration: big ? 6000 : 4000,
+    unstyled: true,
+  });
+}
+
+/**
+ * Live milestone toasts for the scorer: fires on each newly scored ball, never on
+ * load or sync, and clears on undo. Also calls out a notable all-time rivalry when
+ * a batter is about to face a bowler for the first time in the match.
+ */
+export function useMilestoneToasts({
+  match,
+  scorer,
+  enabled,
+  nameOf,
+}: {
+  match: MatchExtended;
+  scorer: Scorer;
+  enabled: boolean;
+  nameOf: (id: string) => string;
+}) {
+  const { state, data, ready } = scorer;
+  const nameRef = useRef(nameOf);
+  nameRef.current = nameOf;
+
+  // Rivalry toasts just stay quiet if this fails.
+  const history = useMatchRivalries(match, enabled);
+  const historyMap = useMemo(
+    () => new Map((history ?? []).map((h) => [pairKey(h.batsmanId, h.bowlerId), h])),
+    [history],
+  );
+
+  // Ball milestones.
+  const prevLen = useRef(data.balls.length);
+  /** What the latest ball showed, so a rivalry call-out on the same ball joins it instead of replacing it. */
+  const lastShown = useRef<{ len: number; events: Milestone[] }>({ len: -1, events: [] });
+  useEffect(() => {
+    const len = data.balls.length;
+    const before = prevLen.current;
+    prevLen.current = len;
+    if (!enabled || !ready) return;
+    if (len < before) {
+      toast.dismiss(TOAST_ID);
+      return;
+    }
+    if (len !== before + 1) return;
+    const ball = data.balls[len - 1];
+    const inn = state.innings[ball.innings as 0 | 1];
+    const events = detectMilestones(inn, state.target, nameRef.current, historyMap);
+    lastShown.current = { len, events };
+    haptic(hapticForBall(ball, events.some((e) => e.tone === "celebrate" && e.priority >= 45)));
+    if (events.length) show(events);
+  }, [data.balls, enabled, ready, state, historyMap]);
+
+  // Rivalry call-out when a new striker/bowler pairing is set.
+  const { strikerId, bowlerId } = data.lineup;
+  const prevPair = useRef<string | null>(null);
+  const announced = useRef(new Set<string>());
+  useEffect(() => {
+    const pair = strikerId && bowlerId ? pairKey(strikerId, bowlerId) : null;
+    const changed = prevPair.current !== null && pair !== prevPair.current;
+    const first = prevPair.current === null;
+    prevPair.current = pair ?? "";
+    if (first || !changed || !pair || !enabled || !ready || !history || state.isOver) return;
+    if (announced.current.has(pair)) return;
+    const met = data.balls.some((b) => b.batsmanId === strikerId && b.bowlerId === bowlerId);
+    if (met) return;
+    const fact = rivalryFact(strikerId!, bowlerId!, history, nameRef.current);
+    if (!fact) return;
+    announced.current.add(pair);
+    const same = lastShown.current.len === data.balls.length ? lastShown.current.events : [];
+    show([...same, fact]);
+  }, [strikerId, bowlerId, enabled, ready, history, state.isOver, data.balls]);
+}

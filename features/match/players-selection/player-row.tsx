@@ -9,10 +9,18 @@ export function initials(name: string) {
   return ((parts[0]?.[0] ?? "") + (parts.length > 1 ? parts[parts.length - 1][0] : "")).toUpperCase() || "?";
 }
 
+/** `good` / `bad` from the picking side's point of view. */
+export interface RowInsight {
+  text: string;
+  tone: "good" | "bad";
+}
+
 interface PlayerRowProps {
   name: string;
   /** Muted second line, e.g. current figures. */
   detail?: string;
+  /** Coloured third line, e.g. a notable head-to-head. */
+  insight?: RowInsight;
   /** Pill on the right, e.g. "Striker" or "Out". */
   tag?: ReactNode;
   tagTone?: "default" | "selected" | "warn";
@@ -24,7 +32,7 @@ interface PlayerRowProps {
 }
 
 /** One tappable player in a picker list. */
-function PlayerRow({ name, detail, tag, tagTone = "default", selected, badge, disabled, onClick }: PlayerRowProps) {
+function PlayerRow({ name, detail, insight, tag, tagTone = "default", selected, badge, disabled, onClick }: PlayerRowProps) {
   return (
     <button
       type="button"
@@ -48,6 +56,16 @@ function PlayerRow({ name, detail, tag, tagTone = "default", selected, badge, di
       <span className="min-w-0 flex-1">
         <span className={cn("block truncate text-sm", selected ? "font-semibold" : "font-medium")}>{name}</span>
         {detail && <span className="block truncate text-xs tabular-nums text-muted-foreground">{detail}</span>}
+        {insight && (
+          <span
+            className={cn(
+              "mt-0.5 block truncate text-xs font-medium",
+              insight.tone === "good" ? "text-emerald-700 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400",
+            )}
+          >
+            {insight.text}
+          </span>
+        )}
       </span>
       {tag && (
         <span

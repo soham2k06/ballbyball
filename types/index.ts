@@ -88,8 +88,17 @@ type PlayerStats = {
     hattricks: number;
   };
   fielding: { catches: number; runOuts: number; stumpings: number };
+  /** Career head-to-head highlights; each is null when nothing stands out yet. */
+  rivals?: {
+    nemesis: RivalStat | null;
+    favouriteBowler: RivalStat | null;
+    bunny: RivalStat | null;
+    toughestBatter: RivalStat | null;
+  };
   matchesPlayed: number;
 };
+
+type RivalStat = { id: string; name: string; runs: number; balls: number; wickets?: number };
 
 type PlayerMatches = {
   id: string;
@@ -174,7 +183,19 @@ type RecordsProps = {
 
 // ** Schema relations types
 
-type TeamWithPlayers = Team & { players: Player[] };
+type TeamRecord = {
+  /** Finished matches with at least one ball. */
+  played: number;
+  won: number;
+  lost: number;
+  tied: number;
+};
+
+type TeamWithPlayers = Team & {
+  players: Player[];
+  /** Only sent by the paginated teams list. */
+  record?: TeamRecord;
+};
 
 type PlayerSimplified = Pick<Player, "id" | "name">;
 
@@ -197,6 +218,7 @@ export type {
   PlayerPerformance,
   PlayerStats,
   TeamWithPlayers,
+  TeamRecord,
   MatchExtended,
   PlayerMatches,
   PlayerScore,

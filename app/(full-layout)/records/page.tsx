@@ -1,5 +1,6 @@
 import { Metadata } from "next";
 
+import AllTimeLeaders from "@/features/records/all-time-leaders";
 import RecordsList from "@/features/records/records-list";
 
 export const metadata: Metadata = {
@@ -16,6 +17,7 @@ function RecordsPage() {
           Leaderboards across your matches. Filter by date or recent matches.
         </p>
       </div>
+      <AllTimeLeaders />
       <RecordsList />
     </div>
   );

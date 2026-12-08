@@ -5,3 +5,5 @@ export * from "./engine";
 export * from "./format";
 export * from "./career";
 export * from "./rivalry";
+export * from "./milestones";
+export * from "./win-probability";

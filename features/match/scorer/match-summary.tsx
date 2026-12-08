@@ -23,6 +23,7 @@ import { isNotOut, matchPerformances } from "@/features/match/stats/performance"
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
+import ShareCardButton from "./share-card-button";
 import TargetInfo from "./target-info";
 
 interface MatchSummaryProps {
@@ -228,12 +229,13 @@ function MatchSummary({ open, match, state, hasEnded, onUndo, undoLabel = "Undo"
           </div>
         </div>
 
-        <div className="sticky bottom-0 border-t bg-background p-4">
-          <Button className="w-full" asChild variant="secondary">
+        <div className="sticky bottom-0 grid grid-cols-2 gap-2 border-t bg-background p-4">
+          <Button asChild variant="secondary">
             <Link href={`/matches${userRef ? `?user=${userRef}` : ""}`}>
-              <ArrowLeft className="mr-2 size-4" /> Back to matches
+              <ArrowLeft className="mr-2 size-4" /> Matches
             </Link>
           </Button>
+          <ShareCardButton matchId={match.id} matchName={match.name} userRef={userRef} />
         </div>
       </DialogContent>
     </Dialog>

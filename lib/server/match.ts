@@ -56,7 +56,11 @@ export async function findMatch(id: string, userId: string) {
 
 export type LoadedMatch = NonNullable<Awaited<ReturnType<typeof findMatch>>>;
 
-export function setupOf(match: Pick<LoadedMatch, "overs" | "allowSinglePlayer" | "teams">): MatchSetup {
+export function setupOf(match: {
+  overs: number;
+  allowSinglePlayer: boolean;
+  teams: { id: string; name: string; playerIds: string[] }[];
+}): MatchSetup {
   if (match.teams.length !== 2) throw new Error("Match must have exactly 2 teams");
   return {
     overs: match.overs,

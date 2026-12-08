@@ -369,6 +369,7 @@ function PlayerList({
       <PlayerStats
         openedPlayer={openedPlayer}
         setOpenedPlayer={() => setOpenedPlayer(undefined)}
+        onShowMatches={(id) => setPlayerMatchesOpen(id)}
       />
       <PlayerMatches
         playerId={playerMatchesOpen}
