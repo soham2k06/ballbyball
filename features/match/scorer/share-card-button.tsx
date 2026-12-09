@@ -3,52 +3,46 @@ import { useState } from "react";
 import { Loader2, Share2 } from "lucide-react";
 import { toast } from "sonner";
 
+import { share, shareUrl } from "@/lib/share";
+
 import { Button } from "@/components/ui/button";
 
 /**
  * Shares the match card image through the native share sheet (WhatsApp etc. on
- * phones), or downloads it where sharing files isn't supported.
+ * phones) with a link to the full match summary, or downloads it and copies the
+ * link where sharing files isn't supported.
  */
 function ShareCardButton({
   matchId,
   matchName,
-  userRef,
+  ownerId,
+  result,
   className,
 }: {
   matchId: string;
   matchName: string;
-  userRef: string | null;
+  /** Owner of the match, so the link opens for people who aren't signed in. */
+  ownerId: string;
+  /** e.g. "Tigers won by 12 runs". */
+  result?: string | null;
   className?: string;
 }) {
   const [busy, setBusy] = useState(false);
 
-  async function share() {
+  async function handleShare() {
     setBusy(true);
     try {
-      const qs = new URLSearchParams({ v: String(Date.now()), ...(userRef && { user: userRef }) });
+      const qs = new URLSearchParams({ v: String(Date.now()), user: ownerId });
       const res = await fetch(`/api/matches/${matchId}/card?${qs}`);
       if (!res.ok) throw new Error("Couldn't create the match card");
       const blob = await res.blob();
       const fileName = `${matchName.replace(/[^\w-]+/g, "-").replace(/^-|-$/g, "") || "match"}.png`;
-      const file = new File([blob], fileName, { type: "image/png" });
-
-      if (navigator.canShare?.({ files: [file] })) {
-        try {
-          await navigator.share({ files: [file], title: matchName });
-        } catch (err) {
-          // Closing the share sheet isn't an error.
-          if (err instanceof DOMException && err.name === "AbortError") return;
-          throw err;
-        }
-        return;
-      }
-
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = fileName;
-      a.click();
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      await share({
+        title: matchName,
+        text: `${matchName}${result ? `: ${result}` : ""}. Full scorecard and stats:`,
+        url: shareUrl(`/match/${matchId}`, ownerId),
+        file: new File([blob], fileName, { type: "image/png" }),
+      });
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Couldn't share the match card");
     } finally {
@@ -57,7 +51,7 @@ function ShareCardButton({
   }
 
   return (
-    <Button onClick={share} disabled={busy} className={className}>
+    <Button onClick={handleShare} disabled={busy} className={className}>
       {busy ? <Loader2 className="mr-2 size-4 animate-spin" /> : <Share2 className="mr-2 size-4" />}
       Share card
     </Button>

@@ -235,7 +235,12 @@ function MatchSummary({ open, match, state, hasEnded, onUndo, undoLabel = "Undo"
               <ArrowLeft className="mr-2 size-4" /> Matches
             </Link>
           </Button>
-          <ShareCardButton matchId={match.id} matchName={match.name} userRef={userRef} />
+          <ShareCardButton
+            matchId={match.id}
+            matchName={match.name}
+            ownerId={match.userId}
+            result={hasEnded ? result?.text : null}
+          />
         </div>
       </DialogContent>
     </Dialog>

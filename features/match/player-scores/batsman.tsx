@@ -7,6 +7,8 @@ interface BatsmanScoresProps {
   lineup: Lineup;
   /** Balls of the current innings. */
   balls: Ball[];
+  /** Makes the rows tappable, e.g. to change who is batting. */
+  onSelect?: () => void;
 }
 
 /** Name column takes the rest; numbers are narrow, right-aligned and tabular. */
@@ -31,7 +33,30 @@ export const BattingHead = () => <TableHead title="Batting" cols={BATTING_COLS} 
 /** Height of one player row (py-1 + text-sm line). */
 export const PLAYER_ROW = "py-1 text-right text-sm tabular-nums";
 
-function BatsmanScores({ players, lineup, balls }: BatsmanScoresProps) {
+/** One stat row; a button when `onSelect` is given. */
+export function PlayerRow({
+  onSelect,
+  label,
+  children,
+}: {
+  onSelect?: () => void;
+  label: string;
+  children: React.ReactNode;
+}) {
+  if (!onSelect) return <div className={cn(ROW, PLAYER_ROW)}>{children}</div>;
+  return (
+    <button
+      type="button"
+      onClick={onSelect}
+      aria-label={label}
+      className={cn(ROW, PLAYER_ROW, "w-full transition-colors hover:bg-muted/60 active:bg-muted")}
+    >
+      {children}
+    </button>
+  );
+}
+
+function BatsmanScores({ players, lineup, balls, onSelect }: BatsmanScoresProps) {
   const ids = [lineup.strikerId, lineup.nonStrikerId].filter((id): id is string => !!id);
 
   return (
@@ -43,7 +68,7 @@ function BatsmanScores({ players, lineup, balls }: BatsmanScoresProps) {
         const line = battingLine(balls, id);
         const onStrike = id === lineup.strikerId;
         return (
-          <div key={id} className={cn(ROW, PLAYER_ROW)}>
+          <PlayerRow key={id} onSelect={onSelect} label={`Change batters (${player?.name ?? "Unknown"})`}>
             <span className="flex min-w-0 items-center gap-1.5 text-left">
               <span
                 aria-label={onStrike ? "On strike" : undefined}
@@ -58,7 +83,7 @@ function BatsmanScores({ players, lineup, balls }: BatsmanScoresProps) {
             <span>{line.fours}</span>
             <span>{line.sixes}</span>
             <span className="text-muted-foreground">{line.strikeRate}</span>
-          </div>
+          </PlayerRow>
         );
       })}
     </div>

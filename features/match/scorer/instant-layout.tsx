@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 
 import { Target, Undo2 } from "lucide-react";
+import { toast } from "sonner";
 
 import { deleteCookie, getCookie, setCookie } from "@/lib/cookies";
 import { currentOver, inningsTotals } from "@/lib/scoring";
@@ -102,7 +103,10 @@ function ScorerLayout() {
   const chaseValid = Number(targetInput) > 0 && Number(oversInput) > 0;
 
   const handleSetChase = () => {
-    if (!chaseValid) return;
+    if (!chaseValid) {
+      toast.error("Enter a target and overs greater than 0");
+      return;
+    }
     const t = Number(targetInput);
     const o = Number(oversInput);
     setTarget(t);
@@ -195,7 +199,7 @@ function ScorerLayout() {
                   Clear target
                 </Button>
               )}
-              <Button onClick={handleSetChase} disabled={!chaseValid} className="w-full">
+              <Button onClick={handleSetChase} className="w-full">
                 {chaseMode ? "Update" : "Set target"}
               </Button>
             </DialogFooter>

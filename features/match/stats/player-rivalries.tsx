@@ -16,9 +16,11 @@ interface PlayerRivalriesProps {
   balls: Ball[];
   // eslint-disable-next-line no-unused-vars
   nameOf: (id: string) => string;
+  /** Link to the match, for sharing a head-to-head. */
+  shareUrl?: string;
 }
 
-function PlayerRivalries({ balls, nameOf }: PlayerRivalriesProps) {
+function PlayerRivalries({ balls, nameOf, shareUrl }: PlayerRivalriesProps) {
   const rivalries = useMemo(() => buildRivalries(balls, nameOf), [balls, nameOf]);
   const [query, setQuery] = useState("");
   const [showing, setShowing] = useState<RivalriesResult | null>(null);
@@ -90,7 +92,7 @@ function PlayerRivalries({ balls, nameOf }: PlayerRivalriesProps) {
             <DialogTitle>Head to head</DialogTitle>
             <DialogDescription>In this innings</DialogDescription>
           </DialogHeader>
-          {showing && <RivalryCard rivalry={showing} inMatch player={null} />}
+          {showing && <RivalryCard rivalry={showing} inMatch player={null} shareUrl={shareUrl} />}
         </DialogContent>
       </Dialog>
     </>

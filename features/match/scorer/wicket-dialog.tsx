@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { toast } from "sonner";
 
 import { WICKET_META, type BallInput, type Extra, type WicketKind } from "@/lib/scoring";
 import { cn } from "@/lib/utils";
@@ -92,7 +93,14 @@ function WicketDialog({ kind, striker, nonStriker, fielders, onScore, onRetire, 
   const instant = kind === "CAUGHT" || isHitWicket;
 
   function confirm() {
-    if (!ready || !who) return;
+    if (!who) {
+      toast.error(isRetired ? "Pick who is retiring" : "Pick who is out");
+      return;
+    }
+    if (!ready) {
+      toast.error(kind === "CAUGHT" ? "Pick who took the catch" : "Pick the fielder");
+      return;
+    }
     if (isRetired) onRetire(who);
     else
       onScore({
@@ -201,7 +209,6 @@ function WicketDialog({ kind, striker, nonStriker, fielders, onScore, onRetire, 
             <Button
               variant={isRetired ? "default" : "destructive"}
               className="h-11 w-full rounded-xl"
-              disabled={!ready}
               onClick={confirm}
             >
               {isRetired ? "Retire batter" : "Confirm wicket"}

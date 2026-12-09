@@ -62,6 +62,10 @@ function AddUpdatePlayerDialog({
 
   async function onSubmit(data: CreatePlayerSchema | UpdatePlayerSchema) {
     if (!!playerToUpdate) {
+      if (!isDirty) {
+        setOpen(false);
+        return;
+      }
       setPlayerData(
         (prevData) =>
           prevData.map((player) =>
@@ -162,13 +166,12 @@ function AddUpdatePlayerDialog({
                 <Button
                   type="submit"
                   variant="outline"
-                  disabled={!isDirty}
                   onClick={() => (keepOpen.current = true)}
                 >
                   Save & add another
                 </Button>
               )}
-              <Button type="submit" disabled={!isDirty}>
+              <Button type="submit">
                 {editing ? "Save" : "Add player"}
               </Button>
             </DialogFooter>

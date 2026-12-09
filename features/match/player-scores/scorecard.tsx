@@ -1,3 +1,6 @@
+import { useState } from "react";
+
+import { useSwipeSelect } from "@/lib/hooks/use-swipe";
 import { oversStr, type MatchState } from "@/lib/scoring";
 import type { MatchExtended } from "@/types";
 
@@ -34,8 +37,11 @@ function Scorecard({ match, state }: ScorecardProps) {
     };
   });
 
+  const [tab, setTab] = useState(String(state.current));
+  const swipe = useSwipeSelect(tabs.map((t) => t.id), tab, setTab);
+
   return (
-    <Tabs defaultValue={String(state.current)} className="min-h-0 flex-1 overflow-y-auto">
+    <Tabs value={tab} onValueChange={setTab} className="min-h-0 flex-1 overflow-y-auto" {...swipe}>
       <div className="sticky top-0 z-10 mx-auto w-full max-w-3xl bg-background px-3 pb-2">
         <TabsList className="grid h-auto w-full grid-cols-2 gap-1 p-1">
           {tabs.map((tab) => (

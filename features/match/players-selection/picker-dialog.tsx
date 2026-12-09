@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 
 import { Undo2, X } from "lucide-react";
+import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
@@ -10,7 +11,8 @@ interface PickerDialogProps {
   title: string;
   description: ReactNode;
   submitLabel: string;
-  canSubmit: boolean;
+  /** Why the choice can't be confirmed yet, shown as a toast on submit; null when it can. */
+  error: string | null;
   onSubmit: () => void;
   onUndo?: () => void;
   /** When set the dialog can be dismissed (manual changes from settings). */
@@ -24,7 +26,7 @@ function PickerDialog({
   title,
   description,
   submitLabel,
-  canSubmit,
+  error,
   onSubmit,
   onUndo,
   onClose,
@@ -59,7 +61,7 @@ function PickerDialog({
         </div>
         <ul className="min-h-0 flex-1 space-y-1.5 overflow-y-auto p-3">{children}</ul>
         <div className="border-t p-3">
-          <Button className="h-11 w-full rounded-xl text-base" disabled={!canSubmit} onClick={onSubmit}>
+          <Button className="h-11 w-full rounded-xl text-base" onClick={() => (error ? toast.error(error) : onSubmit())}>
             {submitLabel}
           </Button>
         </div>

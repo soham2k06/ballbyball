@@ -20,6 +20,7 @@ import { Route as AppRecordsRouteImport } from './routes/_app/records'
 import { Route as AppRivalriesRouteImport } from './routes/_app/rivalries'
 import { Route as AppTeamsRouteImport } from './routes/_app/teams'
 import { Route as ApiRivalriesRouteImport } from './routes/api/rivalries'
+import { Route as ApiRivalryCardRouteImport } from './routes/api/rivalry-card'
 import { Route as MatchMatchIdRouteImport } from './routes/match/$matchId'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 import { Route as ApiMatchesIndexRouteImport } from './routes/api/matches/index'
@@ -94,6 +95,11 @@ const AppTeamsRoute = AppTeamsRouteImport.update({
 const ApiRivalriesRoute = ApiRivalriesRouteImport.update({
   id: '/api/rivalries',
   path: '/api/rivalries',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiRivalryCardRoute = ApiRivalryCardRouteImport.update({
+  id: '/api/rivalry-card',
+  path: '/api/rivalry-card',
   getParentRoute: () => rootRouteImport,
 } as any)
 const MatchMatchIdRoute = MatchMatchIdRouteImport.update({
@@ -213,6 +219,7 @@ export interface FileRoutesByFullPath {
   '/rivalries': typeof AppRivalriesRoute
   '/teams': typeof AppTeamsRoute
   '/api/rivalries': typeof ApiRivalriesRoute
+  '/api/rivalry-card': typeof ApiRivalryCardRoute
   '/match/$matchId': typeof MatchMatchIdRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/players/$id': typeof ApiPlayersIdRoute
@@ -246,6 +253,7 @@ export interface FileRoutesByTo {
   '/rivalries': typeof AppRivalriesRoute
   '/teams': typeof AppTeamsRoute
   '/api/rivalries': typeof ApiRivalriesRoute
+  '/api/rivalry-card': typeof ApiRivalryCardRoute
   '/match/$matchId': typeof MatchMatchIdRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/players/$id': typeof ApiPlayersIdRoute
@@ -281,6 +289,7 @@ export interface FileRoutesById {
   '/_app/rivalries': typeof AppRivalriesRoute
   '/_app/teams': typeof AppTeamsRoute
   '/api/rivalries': typeof ApiRivalriesRoute
+  '/api/rivalry-card': typeof ApiRivalryCardRoute
   '/match/$matchId': typeof MatchMatchIdRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/players/$id': typeof ApiPlayersIdRoute
@@ -316,6 +325,7 @@ export interface FileRouteTypes {
     | '/rivalries'
     | '/teams'
     | '/api/rivalries'
+    | '/api/rivalry-card'
     | '/match/$matchId'
     | '/api/auth/$'
     | '/api/players/$id'
@@ -349,6 +359,7 @@ export interface FileRouteTypes {
     | '/rivalries'
     | '/teams'
     | '/api/rivalries'
+    | '/api/rivalry-card'
     | '/match/$matchId'
     | '/api/auth/$'
     | '/api/players/$id'
@@ -383,6 +394,7 @@ export interface FileRouteTypes {
     | '/_app/rivalries'
     | '/_app/teams'
     | '/api/rivalries'
+    | '/api/rivalry-card'
     | '/match/$matchId'
     | '/api/auth/$'
     | '/api/players/$id'
@@ -412,6 +424,7 @@ export interface RootRouteChildren {
   ScorerRoute: typeof ScorerRoute
   SuperAdminRoute: typeof SuperAdminRoute
   ApiRivalriesRoute: typeof ApiRivalriesRoute
+  ApiRivalryCardRoute: typeof ApiRivalryCardRoute
   MatchMatchIdRoute: typeof MatchMatchIdRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
   ApiPlayersIdRoute: typeof ApiPlayersIdRoute
@@ -512,6 +525,13 @@ declare module '@tanstack/react-router' {
       path: '/api/rivalries'
       fullPath: '/api/rivalries'
       preLoaderRoute: typeof ApiRivalriesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/rivalry-card': {
+      id: '/api/rivalry-card'
+      path: '/api/rivalry-card'
+      fullPath: '/api/rivalry-card'
+      preLoaderRoute: typeof ApiRivalryCardRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/match/$matchId': {
@@ -690,6 +710,7 @@ const rootRouteChildren: RootRouteChildren = {
   ScorerRoute: ScorerRoute,
   SuperAdminRoute: SuperAdminRoute,
   ApiRivalriesRoute: ApiRivalriesRoute,
+  ApiRivalryCardRoute: ApiRivalryCardRoute,
   MatchMatchIdRoute: MatchMatchIdRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
   ApiPlayersIdRoute: ApiPlayersIdRoute,

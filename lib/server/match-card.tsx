@@ -36,13 +36,13 @@ const H = 1350;
 
 // Lato to match the app, embedded in the server bundle (Satori reads woff, not woff2).
 const fontData = (dataUrl: string) => Buffer.from(dataUrl.split(",")[1], "base64");
-const fonts = [
+export const fonts = [
   { name: "Lato", data: fontData(lato400), weight: 400, style: "normal" },
   { name: "Lato", data: fontData(lato700), weight: 700, style: "normal" },
   { name: "Lato", data: fontData(lato900), weight: 900, style: "normal" },
 ] as const;
 
-const C = {
+export const C = {
   text: "#f8fafc",
   muted: "#94a3b8",
   accent: "#93c5fd",
@@ -53,7 +53,7 @@ const C = {
   border: "rgba(255,255,255,0.12)",
 };
 
-const ellipsis = {
+export const ellipsis = {
   overflow: "hidden",
   whiteSpace: "nowrap",
   textOverflow: "ellipsis",
@@ -365,8 +365,13 @@ export async function matchCardResponse(match: CardMatch) {
     </div>
   );
 
-  const svg = await satori(image, { width: W, height: H, fonts: [...fonts] });
-  const png = new Resvg(svg, { fitTo: { mode: "width", value: W } }).render().asPng();
+  return pngResponse(image, W, H);
+}
+
+/** Renders a Satori element tree to a PNG response. */
+export async function pngResponse(image: React.ReactNode, width: number, height: number) {
+  const svg = await satori(image, { width, height, fonts: [...fonts] });
+  const png = new Resvg(svg, { fitTo: { mode: "width", value: width } }).render().asPng();
   return new Response(new Uint8Array(png), {
     headers: { "Content-Type": "image/png", "Cache-Control": "no-store" },
   });

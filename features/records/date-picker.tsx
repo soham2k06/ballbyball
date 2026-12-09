@@ -3,6 +3,7 @@ import * as React from "react";
 import { format, startOfMonth, startOfYear, subDays } from "date-fns";
 import { Calendar as CalendarIcon, X } from "lucide-react";
 import type { DateRange } from "react-day-picker";
+import { toast } from "sonner";
 
 import { formatDateRange, parseDateRange } from "@/lib/date-range";
 import { cn } from "@/lib/utils";
@@ -128,7 +129,7 @@ export default function DatePicker({ date, setDate }: DatePickerProps) {
           <Button variant="outline" onClick={() => apply(undefined)}>
             Clear
           </Button>
-          <Button onClick={() => apply(draft)} disabled={!draft?.from}>
+          <Button onClick={() => (draft?.from ? apply(draft) : toast.error("Pick a start date first"))}>
             Apply
           </Button>
         </DialogFooter>

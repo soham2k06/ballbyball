@@ -34,7 +34,7 @@ const played = (m: PlayerMatches) =>
   m.batScore.wickets > 0 ||
   m.bowlScore.totalBalls > 0;
 
-/** Last few matches the player featured in, oldest to newest (latest on the right). */
+/** Last few matches the player featured in, latest first. */
 export function FormGuide({
   playerId,
   onShowAll,
@@ -44,7 +44,7 @@ export function FormGuide({
 }) {
   const userRef = useUserRef();
   const { data, isLoading } = usePlayerMatches(playerId);
-  const recent = (data ?? []).filter(played).slice(0, FORM_SIZE).reverse();
+  const recent = (data ?? []).filter(played).slice(0, FORM_SIZE);
 
   if (!isLoading && !recent.length) return null;
 

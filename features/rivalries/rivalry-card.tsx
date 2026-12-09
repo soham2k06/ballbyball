@@ -1,3 +1,10 @@
+import { useState } from "react";
+
+import { Loader2, Share2 } from "lucide-react";
+import { toast } from "sonner";
+
+import { share } from "@/lib/share";
+import { CARD_MAX_BALLS } from "@/lib/scoring/card";
 import { cn, round } from "@/lib/utils";
 import type { RivalriesResult } from "@/types";
 
@@ -16,19 +23,65 @@ function Figure({ label, value, accent }: { label: string; value: React.ReactNod
   );
 }
 
+const plural = (n: number, word: string, many = `${word}s`) => `${n} ${n === 1 ? word : many}`;
+
+/** One-line summary for sharing, e.g. "Rahul vs Amit: 45 runs off 30 balls (SR 150), out twice across 4 matches." */
+export function rivalryText(r: RivalriesResult, inMatch?: boolean) {
+  const outs = r.wickets === 0 ? "not out yet" : r.wickets === 1 ? "out once" : r.wickets === 2 ? "out twice" : `out ${r.wickets} times`;
+  const scope = inMatch ? " in this innings" : r.matches ? ` across ${plural(r.matches, "match", "matches")}` : "";
+  return `${r.batsman} vs ${r.bowler}: ${plural(r.runs, "run")} off ${plural(r.balls, "ball")} (SR ${round(r.strikeRate, 0)}), ${outs}${scope}.`;
+}
+
 function RivalryCard({
   rivalry,
   player,
   inMatch,
+  shareUrl,
+  scope,
 }: {
   rivalry: RivalriesResult;
   player: string | null;
   inMatch?: boolean;
+  /** Link that opens this head-to-head; shows a share button when set. */
+  shareUrl?: string;
+  /** Where the numbers come from, printed on the shared image. */
+  scope?: string;
 }) {
+  const [sharing, setSharing] = useState(false);
+
+  async function handleShare() {
+    setSharing(true);
+    try {
+      const title = `${rivalry.batsman} vs ${rivalry.bowler}`;
+      const res = await fetch("/api/rivalry-card", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          ...rivalry,
+          // Same order as on screen: in-match lists run oldest first, all-time ones newest first.
+          recentBalls: inMatch ? rivalry.recentBalls.slice(-CARD_MAX_BALLS) : rivalry.recentBalls.slice(0, CARD_MAX_BALLS),
+          scope: scope ?? (inMatch ? "In this innings" : "All-time"),
+        }),
+      });
+      if (!res.ok) throw new Error("Couldn't create the rivalry card");
+      const fileName = `${title.replace(/[^\w-]+/g, "-").replace(/^-|-$/g, "") || "rivalry"}.png`;
+      await share({
+        title,
+        text: rivalryText(rivalry, inMatch),
+        url: shareUrl!,
+        file: new File([await res.blob()], fileName, { type: "image/png" }),
+      });
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Couldn't share this rivalry");
+    } finally {
+      setSharing(false);
+    }
+  }
+
   const dim = (id: string) => !!player && player !== id;
   const Root = inMatch ? "div" : "li";
   return (
-    <Root className={cn(!inMatch && "rounded-xl border bg-card p-3 shadow-sm")}>
+    <Root className={cn("min-w-0", !inMatch && "rounded-xl border bg-card p-3 shadow-sm")}>
       <div className="flex items-center gap-2">
         <div className="min-w-0 flex-1">
           <p className="text-[10px] font-semibold uppercase tracking-wide text-primary">Batter</p>
@@ -56,16 +109,29 @@ function RivalryCard({
         <Figure label={rivalry.wickets === 1 ? "Out" : "Outs"} value={rivalry.wickets} accent={rivalry.wickets > 0} />
       </div>
 
-      <div className="mt-2 flex justify-between text-xs text-muted-foreground">
+      <div className="mt-2 flex items-center justify-between gap-2 text-xs text-muted-foreground">
         <span>
           {rivalry.boundaries} boundar{rivalry.boundaries === 1 ? "y" : "ies"} · {rivalry.dots} dot
           {rivalry.dots === 1 ? "" : "s"}
         </span>
-        {!inMatch && !!rivalry.matches && (
-          <span>
-            {rivalry.matches} match{rivalry.matches === 1 ? "" : "es"}
-          </span>
-        )}
+        <span className="flex items-center gap-2">
+          {!inMatch && !!rivalry.matches && (
+            <span>
+              {rivalry.matches} match{rivalry.matches === 1 ? "" : "es"}
+            </span>
+          )}
+          {shareUrl && (
+            <button
+              type="button"
+              onClick={handleShare}
+              disabled={sharing}
+              aria-label={`Share ${rivalry.batsman} vs ${rivalry.bowler}`}
+              className="-m-1.5 rounded-full p-1.5 hover:bg-muted hover:text-foreground"
+            >
+              {sharing ? <Loader2 className="size-3.5 animate-spin" /> : <Share2 className="size-3.5" />}
+            </button>
+          )}
+        </span>
       </div>
 
       <div className="mt-3">
@@ -77,7 +143,7 @@ function RivalryCard({
           <p className="mb-1 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
             {inMatch ? "Balls" : "Recent balls"}
           </p>
-          <ul className="flex gap-1.5 overflow-x-auto pb-1">
+          <ul className={cn("flex gap-1.5 pb-1", inMatch ? "flex-wrap" : "overflow-x-auto")}>
             {rivalry.recentBalls.map((ball, i) => (
               <BallSummary key={i} ball={ball} size="xs" />
             ))}

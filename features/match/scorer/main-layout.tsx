@@ -30,6 +30,7 @@ import { Card } from "@/components/ui/card";
 import BatsmanScores from "../player-scores/batsman";
 import BowlerScores from "../player-scores/bowler";
 import ScoreButtons from "../score-buttons";
+import LineupDialogs, { type LineupEdit } from "../stats/lineup-dialogs";
 import Tools from "../stats/tools";
 
 import DangerActions from "./danger-actions";
@@ -51,6 +52,7 @@ function ScorerLayout({ match, userRef }: { match: MatchExtended; userRef: strin
   const [legacyEnded, setLegacyEnded] = useState(() => match.hasEnded && !state.isOver);
   const ended = state.isOver || legacyEnded;
   const [wicketKind, setWicketKind] = useState<WicketKind | null>(null);
+  const [lineupEdit, setLineupEdit] = useState<LineupEdit | null>(null);
 
   const players = useMemo(
     () => new Map<string, PlayerSimplified>(match.teams.flatMap((t) => t.players).map((p) => [p.id, p])),
@@ -203,8 +205,13 @@ function ScorerLayout({ match, userRef }: { match: MatchExtended; userRef: strin
               players={inn.battingTeam.playerIds.map(named)}
               lineup={lineup}
               balls={inn.balls}
+              onSelect={canAct && !needBatsmen ? () => setLineupEdit("batsmen") : undefined}
             />
-            <BowlerScores player={lineup.bowlerId ? named(lineup.bowlerId) : undefined} balls={inn.balls} />
+            <BowlerScores
+              player={lineup.bowlerId ? named(lineup.bowlerId) : undefined}
+              balls={inn.balls}
+              onSelect={canAct && !needBowler ? () => setLineupEdit("bowler") : undefined}
+            />
           </div>
 
           <ScoreButtons
@@ -260,6 +267,14 @@ function ScorerLayout({ match, userRef }: { match: MatchExtended; userRef: strin
               onScore={(input) => actions.score(input) && setWicketKind(null)}
               onRetire={(id) => actions.retire(id) && setWicketKind(null)}
               onClose={() => setWicketKind(null)}
+            />
+          )}
+          {canAct && (
+            <LineupDialogs
+              editing={lineupEdit}
+              scorer={scorer}
+              nameOf={(id) => named(id).name}
+              onClose={() => setLineupEdit(null)}
             />
           )}
           <SyncConflictDialog

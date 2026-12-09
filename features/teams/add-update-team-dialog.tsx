@@ -95,6 +95,11 @@ function AddUpdateTeamDialog({
   function handleSubmitOwn(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
 
+    if (teamToUpdate && !isDirty) {
+      setOpen(false);
+      return;
+    }
+
     if (teamToUpdate && dirtyFields.playerIds && teamToUpdate.matchId) {
       setShowAlert(true);
       return;
@@ -238,7 +243,7 @@ function AddUpdateTeamDialog({
                 <LoadingButton
                   type="submit"
                   className="w-full sm:w-auto"
-                  disabled={isPending || !isDirty}
+                  disabled={isPending}
                   loading={isPending}
                 >
                   {teamToUpdate

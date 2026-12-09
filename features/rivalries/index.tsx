@@ -3,7 +3,9 @@ import { useQueryState } from "nuqs";
 
 import { useRivalries } from "@/api-hooks/use-rivalries";
 import { usePlayers } from "@/lib/hooks";
+import { useOwnerRef } from "@/lib/hooks/use-owner-ref";
 import { useUserRef } from "@/lib/hooks/use-user-ref";
+import { shareUrl } from "@/lib/share";
 
 import DatePicker from "../records/date-picker";
 
@@ -15,6 +17,7 @@ const GRID = "grid grid-cols-1 gap-2 min-[420px]:grid-cols-2 md:grid-cols-3 md:g
 
 function RivalriesList() {
   const userRef = useUserRef();
+  const ownerRef = useOwnerRef();
   const { players } = usePlayers({ userRef });
   const [player, setPlayer] = useQueryState("player");
   const [batsman, setBatsman] = useQueryState("batsman");
@@ -65,6 +68,12 @@ function RivalriesList() {
               key={`${rivalry.batsmanId}-${rivalry.bowlerId}`}
               rivalry={rivalry}
               player={player}
+              shareUrl={shareUrl("/rivalries", ownerRef, {
+                batsman: rivalry.batsmanId,
+                bowler: rivalry.bowlerId,
+                date,
+              })}
+              scope={date ? `Matches ${date.replace("..", " to ")}` : "All-time"}
             />
           ))}
         </ul>

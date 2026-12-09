@@ -82,7 +82,7 @@ function SelectBatsman({
         </>
       }
       submitLabel={remaining > 0 ? `Select ${remaining} more` : "Confirm"}
-      canSubmit={remaining === 0}
+      error={remaining > 0 ? `Select ${remaining} more batter${remaining === 1 ? "" : "s"}` : null}
       onSubmit={() => onSubmit(selected)}
       onUndo={onUndo}
       onClose={onClose}

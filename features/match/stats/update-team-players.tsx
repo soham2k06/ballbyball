@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 
 import { Loader2, Plus, Search, X } from "lucide-react";
+import { toast } from "sonner";
 
 import { useCreatePlayer, usePlayers, useUpdateTeam } from "@/lib/hooks";
 import type { PlayerSimplified } from "@/types";
@@ -79,6 +80,10 @@ function UpdateTeamPlayersDialog({
   }
 
   function handleSave() {
+    if (!selectedIds.length) {
+      toast.error("Pick at least one player");
+      return;
+    }
     updateTeamMutate(
       {
         id: team.id,
@@ -169,7 +174,7 @@ function UpdateTeamPlayersDialog({
           <Button variant="secondary" className="h-11 w-full rounded-xl" onClick={() => setOpen(false)}>
             Cancel
           </Button>
-          <Button onClick={handleSave} disabled={isSaving || selectedIds.length === 0} className="h-11 w-full rounded-xl">
+          <Button onClick={handleSave} disabled={isSaving} className="h-11 w-full rounded-xl">
             {isSaving ? <Loader2 className="size-4 animate-spin" /> : "Save squad"}
           </Button>
         </DialogFooter>

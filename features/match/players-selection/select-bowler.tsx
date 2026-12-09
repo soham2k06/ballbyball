@@ -32,7 +32,7 @@ function SelectBowler({ open, teamName, players, initial, subtitle, onSubmit, on
         </>
       }
       submitLabel={selected ? "Confirm" : "Select a bowler"}
-      canSubmit={!!selected}
+      error={selected ? null : "Select a bowler"}
       onSubmit={() => selected && onSubmit(selected)}
       onUndo={onUndo}
       onClose={onClose}

@@ -7,7 +7,6 @@ import {
   isLegal,
   isRetirement,
   isTeamWicket,
-  oversStr,
   splitOvers,
   teamRuns,
   type Ball,
@@ -69,8 +68,12 @@ export function overSummaries(inningsBalls: Ball[], nameOf: (id: string) => stri
 
   overs.forEach((over, i) => {
     const balls: OverSummary["balls"] = [];
+    let inOver = 0;
     for (const b of over) {
-      if (isLegal(b)) legal++;
+      if (isLegal(b)) {
+        legal++;
+        inOver++;
+      }
       runs += teamRuns(b);
       if (isTeamWicket(b)) wickets++;
       standRuns += teamRuns(b);
@@ -82,7 +85,8 @@ export function overSummaries(inningsBalls: Ball[], nameOf: (id: string) => stri
       const fielder = fielderOf(b);
       balls.push({
         ball: b,
-        overStr: oversStr(Math.max(legal, 1), true),
+        // Extras before the first legal ball of over 3 read 2.0, not 1.6.
+        overStr: `${i}.${inOver}`,
         batsman: nameOf(b.batsmanId),
         bowler: nameOf(b.bowlerId),
         fielder: fielder ? nameOf(fielder) : null,

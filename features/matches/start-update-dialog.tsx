@@ -92,6 +92,10 @@ function StartUpdateMatchDialog({
 
   async function onSubmit(data: CreateMatchSchema) {
     if (matchToUpdate) {
+      if (!isDirty) {
+        setOpen(false);
+        return;
+      }
       updateMutate(
         { ...data, id: matchToUpdate.id },
         {
@@ -417,7 +421,7 @@ function StartUpdateMatchDialog({
               <LoadingButton
                 type="submit"
                 className="w-full sm:w-auto"
-                disabled={isPending || !isDirty}
+                disabled={isPending}
                 loading={isPending}
               >
                 {matchToUpdate

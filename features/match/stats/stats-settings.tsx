@@ -14,15 +14,12 @@ import {
 
 import { useStatsOpenContext } from "@/contexts/stats-open-context";
 import { haptic, hapticsEnabled, setHapticsEnabled } from "@/lib/haptics";
+import { useSwipeSelect } from "@/lib/hooks/use-swipe";
 import type { Scorer } from "@/lib/hooks/use-scorer";
-import { battingLine, bowlingLine, oversStr } from "@/lib/scoring";
+import { oversStr } from "@/lib/scoring";
+import { shareUrl } from "@/lib/share";
 import { cn } from "@/lib/utils";
 import type { MatchExtended } from "@/types";
-
-import {
-  SelectBatsman,
-  SelectBowler,
-} from "@/features/match/players-selection";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -35,6 +32,7 @@ import {
 } from "@/components/ui/drawer";
 
 import FullOverSummary from "./full-over-summary";
+import LineupDialogs, { type LineupEdit } from "./lineup-dialogs";
 import OverStats from "./over-stats";
 import PlayerRivalries from "./player-rivalries";
 import StatsDrawerHeader from "./stats-drawer-header";
@@ -154,12 +152,12 @@ function StatsAndSettings({ match, scorer, readOnly }: StatsAndSettingsProps) {
     handleShowWormChart,
   } = useStatsOpenContext();
 
-  const [manual, setManual] = useState<"batsmen" | "bowler" | null>(null);
+  const [manual, setManual] = useState<LineupEdit | null>(null);
   const [updatePlayersTeamIndex, setUpdatePlayersTeamIndex] = useState<
     0 | 1 | null
   >(null);
 
-  const { state, data, actions } = scorer;
+  const { state, data } = scorer;
   const inn = state.innings[state.current];
   const [selected, setSelected] = useState(String(state.current));
   const selectedInnings = state.innings[Number(selected) as 0 | 1];
@@ -167,15 +165,14 @@ function StatsAndSettings({ match, scorer, readOnly }: StatsAndSettingsProps) {
     id: String(i.index),
     name: i.battingTeam.name,
   }));
+  // Swiping sideways on a stats drawer flips between the two innings.
+  const swipe = useSwipeSelect(inningsOptions.map((o) => o.id), selected, setSelected);
 
   const names = new Map(
     match.teams.flatMap((t) => t.players).map((p) => [p.id, p.name]),
   );
   const nameOf = (id: string) => names.get(id) ?? "Unknown";
 
-  const notOut = inn.battingTeam.playerIds.filter(
-    (id) => !inn.outIds.includes(id),
-  );
   const canEditLineup = !readOnly && !state.isOver;
 
   const [first, second] = state.innings;
@@ -304,58 +301,7 @@ function StatsAndSettings({ match, scorer, readOnly }: StatsAndSettingsProps) {
           </div>
 
           {/* Rendered inside the drawer so closing them never counts as a click/focus outside it. */}
-          {manual === "batsmen" && notOut.length > 0 && (
-            <SelectBatsman
-              open
-              teamName={inn.battingTeam.name}
-              title="Change batters"
-              players={inn.battingTeam.playerIds.map((id) => {
-                const out = inn.outIds.includes(id);
-                const line = battingLine(inn.balls, id);
-                return {
-                  id,
-                  name: nameOf(id),
-                  disabled: out,
-                  note: out ? "Out" : undefined,
-                  detail:
-                    line.balls || line.runs || out
-                      ? `${line.runs} (${line.balls})`
-                      : undefined,
-                };
-              })}
-              count={Math.min(2, notOut.length)}
-              positions={["Striker", "Non-striker"]}
-              initial={[data.lineup.strikerId, data.lineup.nonStrikerId].filter(
-                (x): x is string => !!x,
-              )}
-              onSubmit={(ids) => {
-                if (actions.setBatsmen(ids[0] ?? null, ids[1] ?? null))
-                  setManual(null);
-              }}
-              onClose={() => setManual(null)}
-            />
-          )}
-          {manual === "bowler" && (
-            <SelectBowler
-              open
-              teamName={inn.bowlingTeam.name}
-              players={inn.bowlingTeam.playerIds.map((id) => {
-                const line = bowlingLine(inn.balls, id);
-                return {
-                  id,
-                  name: nameOf(id),
-                  detail: line.balls
-                    ? `${oversStr(line.balls)} ov · ${line.runs} runs · ${line.wickets} wkt${line.wickets === 1 ? "" : "s"}`
-                    : undefined,
-                };
-              })}
-              initial={data.lineup.bowlerId}
-              onSubmit={(id) => {
-                if (actions.selectBowler(id)) setManual(null);
-              }}
-              onClose={() => setManual(null)}
-            />
-          )}
+          <LineupDialogs editing={manual} scorer={scorer} nameOf={nameOf} onClose={() => setManual(null)} />
 
           {updatePlayersTeamIndex !== null && (
             <UpdateTeamPlayersDialog
@@ -369,7 +315,7 @@ function StatsAndSettings({ match, scorer, readOnly }: StatsAndSettingsProps) {
 
       {/* Run rate chart */}
       <Drawer open={showRunrateChart} onOpenChange={handleShowRunrateChart}>
-        <DrawerContent>
+        <DrawerContent {...swipe}>
           <div className="mx-auto w-full max-w-7xl pb-4">
             <StatsDrawerHeader
               title="Run rate"
@@ -393,7 +339,7 @@ function StatsAndSettings({ match, scorer, readOnly }: StatsAndSettingsProps) {
 
       {/* Over summaries */}
       <Drawer open={showOverSummaries} onOpenChange={handleShowOverSummaries}>
-        <DrawerContent className="max-h-[92dvh]">
+        <DrawerContent className="max-h-[92dvh]" {...swipe}>
           <StatsDrawerHeader
             title="Over summaries"
             description={
@@ -462,7 +408,7 @@ function StatsAndSettings({ match, scorer, readOnly }: StatsAndSettingsProps) {
         open={showPlayerRivalries}
         onOpenChange={handleShowPlayerRivalries}
       >
-        <DrawerContent className="h-[85dvh]">
+        <DrawerContent className="h-[85dvh]" {...swipe}>
           <DrawerHeader className="mx-auto w-full max-w-3xl px-4 pb-3 pt-4 text-left">
             <div className="flex items-center justify-between gap-2">
               <DrawerTitle className="text-lg">Rivalries</DrawerTitle>
@@ -476,7 +422,11 @@ function StatsAndSettings({ match, scorer, readOnly }: StatsAndSettingsProps) {
               Every batter vs bowler match-up. Tap one for details.
             </DrawerDescription>
           </DrawerHeader>
-          <PlayerRivalries balls={selectedInnings.balls} nameOf={nameOf} />
+          <PlayerRivalries
+            balls={selectedInnings.balls}
+            nameOf={nameOf}
+            shareUrl={shareUrl(`/match/${match.id}`, match.userId)}
+          />
         </DrawerContent>
       </Drawer>
     </>

@@ -91,7 +91,7 @@ function ManualScorePopover({
                 setError(null);
               }}
             />
-            <Button className="h-10" disabled={!value}>
+            <Button className="h-10">
               Add
             </Button>
           </form>

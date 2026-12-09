@@ -15,6 +15,10 @@ export default function AdminLogin() {
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
+    if (!pwInput) {
+      setError("Enter the password");
+      return;
+    }
     setLoading(true);
     setError("");
     const result = await superAdminLogin({ data: pwInput });
@@ -53,7 +57,7 @@ export default function AdminLogin() {
         {error && <p className="text-sm text-destructive">{error}</p>}
         <button
           type="submit"
-          disabled={loading || !pwInput}
+          disabled={loading}
           className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground disabled:opacity-50"
         >
           {loading ? "Verifying…" : "Continue"}

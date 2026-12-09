@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 
 import { Player } from "@prisma/client";
 import { X } from "lucide-react";
+import { toast } from "sonner";
 
 import { useCreateMultiplePlayers } from "@/lib/hooks";
 import { cn, toastError } from "@/lib/utils";
@@ -59,7 +60,14 @@ function AddMultiplePlayersDialog({ open, setOpen, setPlayerData }: AddMultipleP
 
   function onSubmit(e: React.FormEvent) {
     e.preventDefault();
-    if (!valid.length || problems) return;
+    if (problems) {
+      toast.error(`Fix ${problems} highlighted name${problems === 1 ? "" : "s"} first`);
+      return;
+    }
+    if (!valid.length) {
+      toast.error("Enter at least one name");
+      return;
+    }
     const names = valid;
     setPlayerData((prev) => [
       ...prev,
@@ -158,7 +166,7 @@ function AddMultiplePlayersDialog({ open, setOpen, setPlayerData }: AddMultipleP
             <LoadingButton
               type="submit"
               className="w-full sm:w-auto"
-              disabled={isPending || !valid.length || !!problems}
+              disabled={isPending}
               loading={isPending}
             >
               {valid.length
