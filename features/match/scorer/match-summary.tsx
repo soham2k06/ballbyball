@@ -1,5 +1,4 @@
-import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { Link } from "@tanstack/react-router";
 
 import {
   ArrowLeft,
@@ -16,6 +15,7 @@ import {
 import { useStatsOpenContext } from "@/contexts/stats-open-context";
 import { oversStr, resultOf, type MatchState } from "@/lib/scoring";
 import { abbreviateEntity, calcBestPerformance, cn } from "@/lib/utils";
+import { useUserRef } from "@/lib/hooks/use-user-ref";
 import type { MatchExtended } from "@/types";
 
 import { isNotOut, matchPerformances } from "@/features/match/stats/performance";
@@ -37,7 +37,7 @@ interface MatchSummaryProps {
 }
 
 function MatchSummary({ open, match, state, hasEnded, onUndo, undoLabel = "Undo" }: MatchSummaryProps) {
-  const userRef = useSearchParams().get("user");
+  const userRef = useUserRef();
   const {
     handleShowScorecard,
     handleShowOverSummaries,
@@ -231,7 +231,7 @@ function MatchSummary({ open, match, state, hasEnded, onUndo, undoLabel = "Undo"
 
         <div className="sticky bottom-0 grid grid-cols-2 gap-2 border-t bg-background p-4">
           <Button asChild variant="secondary">
-            <Link href={`/matches${userRef ? `?user=${userRef}` : ""}`}>
+            <Link to="/matches" search={{ user: userRef ?? undefined }}>
               <ArrowLeft className="mr-2 size-4" /> Matches
             </Link>
           </Button>

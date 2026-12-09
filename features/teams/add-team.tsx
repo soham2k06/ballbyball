@@ -1,8 +1,6 @@
-"use client";
-
 import { useState } from "react";
 
-import Link from "next/link";
+import { Link } from "@tanstack/react-router";
 
 import { Plus } from "lucide-react";
 
@@ -53,7 +51,7 @@ function AddTeamButton() {
               Close
             </Button>
             <Button asChild>
-              <Link href="/players">Add players</Link>
+              <Link to="/players">Add players</Link>
             </Button>
           </DialogFooter>
         </DialogContent>

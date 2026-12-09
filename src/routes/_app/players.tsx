@@ -1,0 +1,25 @@
+import { createFileRoute } from "@tanstack/react-router";
+
+import { requireSessionOrShare } from "@/lib/auth/guards";
+import { loadSharedUserName } from "@/lib/server-data.functions";
+
+import PlayerList from "@/features/players/list";
+
+export const Route = createFileRoute("/_app/players")({
+  head: () => ({
+    meta: [
+      { title: "Players - BallByBall" },
+      { name: "description", content: "List of players" },
+    ],
+  }),
+  beforeLoad: requireSessionOrShare,
+  loaderDeps: ({ search }) => ({ user: search.user }),
+  loader: ({ context, deps }) => loadSharedUserName(context.queryClient, deps.user),
+  component: Page,
+});
+
+function Page() {
+  const sharedName = Route.useLoaderData();
+  const { user: userRef } = Route.useSearch();
+  return <PlayerList userRef={userRef} sharedName={sharedName} />;
+}

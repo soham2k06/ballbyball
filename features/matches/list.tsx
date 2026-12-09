@@ -1,8 +1,6 @@
-"use client";
-
 import { useEffect, useRef, useState } from "react";
 
-import Link from "next/link";
+import { Link } from "@tanstack/react-router";
 
 import { useQueryClient } from "@tanstack/react-query";
 import { Trophy } from "lucide-react";
@@ -183,7 +181,7 @@ function MatchList({ sharedName }: { sharedName?: string | null }) {
             !isTeamsLoading &&
             teams.length < 2 && (
               <Button asChild variant="outline">
-                <Link href="/teams">Create teams</Link>
+                <Link to="/teams">Create teams</Link>
               </Button>
             )
           }

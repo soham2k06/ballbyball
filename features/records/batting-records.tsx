@@ -1,5 +1,3 @@
-"use client";
-
 import { useRecords } from "@/api-hooks/use-records";
 import { careerBatting } from "@/lib/scoring";
 import { round } from "@/lib/utils";

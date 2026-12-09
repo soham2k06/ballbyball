@@ -1,34 +1,23 @@
-"use client";
+import type { ComponentProps } from "react";
 
-import { useState } from "react";
-
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { ThemeProvider as NextThemesProvider, useTheme } from "next-themes";
-import { type ThemeProviderProps } from "next-themes/dist/types";
+import { NuqsAdapter } from "nuqs/adapters/tanstack-router";
+import { ThemeProvider, useTheme } from "next-themes";
 
 import { Toaster } from "./ui/sonner";
 
-export function Provider({ children, ...props }: ThemeProviderProps) {
-  const [queryClientState] = useState(
-    () =>
-      new QueryClient({
-        defaultOptions: {
-          queries: {
-            staleTime: 60 * 1000 * 5,
-            refetchOnWindowFocus: false,
-            refetchOnMount: false,
-          },
-        },
-      }),
-  );
-
+// The QueryClient is created per request in src/router.tsx and provided by the
+// router's SSR query integration.
+export function Provider({
+  children,
+  ...props
+}: ComponentProps<typeof ThemeProvider>) {
   return (
-    <QueryClientProvider client={queryClientState}>
-      <NextThemesProvider {...props}>
+    <NuqsAdapter>
+      <ThemeProvider {...props}>
         {children}
         <ToasterComponent />
-      </NextThemesProvider>
-    </QueryClientProvider>
+      </ThemeProvider>
+    </NuqsAdapter>
   );
 }
 

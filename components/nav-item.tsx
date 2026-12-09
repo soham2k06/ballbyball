@@ -1,48 +1,39 @@
-import Link, { LinkProps } from "next/link";
-import { usePathname, useSearchParams } from "next/navigation";
+import { Link, useRouterState } from "@tanstack/react-router";
 
-import { signIn, useSession } from "next-auth/react";
-
+import { signInWithGoogle } from "@/lib/auth/client";
+import { useAppSession } from "@/lib/auth/use-session";
+import { navItems } from "@/lib/constants";
+import { useUserRef } from "@/lib/hooks/use-user-ref";
 import { cn } from "@/lib/utils";
 
-interface NavItemProps extends LinkProps {
+interface NavItemProps {
+  to: (typeof navItems)[number]["href"];
   children: React.ReactNode;
+  onClick?: () => void;
 }
 
-function NavItem({ children, href, ...props }: NavItemProps) {
-  const { status } = useSession();
-  const searchParams = useSearchParams();
-  const pathname = usePathname();
-  const userRef = searchParams.get("user");
+function NavItem({ children, to, onClick }: NavItemProps) {
+  const session = useAppSession();
+  const userRef = useUserRef();
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
 
   const isPrivateAndUnauthenticated =
-    !userRef &&
-    status === "unauthenticated" &&
-    href !== "/guide" &&
-    href !== "/scorer";
-
-  const isActive = href === pathname;
+    !userRef && !session && to !== "/guide" && to !== "/scorer";
 
   return (
     <li
       onClick={() => {
-        if (isPrivateAndUnauthenticated) {
-          signIn("google", { callbackUrl: href.toString() });
-        }
+        if (isPrivateAndUnauthenticated) signInWithGoogle(to);
       }}
     >
       <Link
-        href={
-          isPrivateAndUnauthenticated
-            ? "/"
-            : href + (userRef ? `?user=${userRef}` : "")
-        }
-        {...props}
+        {...(isPrivateAndUnauthenticated
+          ? { to: "/" }
+          : { to, search: { user: userRef ?? undefined } })}
+        onClick={onClick}
         className={cn(
           "block rounded-md p-3 font-normal transition-colors hover:bg-secondary",
-          {
-            "bg-primary-foreground text-primary": isActive,
-          },
+          { "bg-primary-foreground text-primary": to === pathname },
         )}
       >
         {children}

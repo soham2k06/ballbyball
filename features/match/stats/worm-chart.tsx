@@ -83,7 +83,7 @@ function WormChart({
     (b) => b <= lastBall,
   );
 
-  const CustomDot1 = (props: JSX.Element["props"]) => {
+  const CustomDot1 = (props: React.JSX.Element["props"]) => {
     const { cx, cy, index } = props;
 
     const r = 3;
@@ -102,7 +102,7 @@ function WormChart({
     else return null;
   };
 
-  const CustomDot2 = (props: JSX.Element["props"]) => {
+  const CustomDot2 = (props: React.JSX.Element["props"]) => {
     const { cx, cy, index } = props;
 
     const r = 3;

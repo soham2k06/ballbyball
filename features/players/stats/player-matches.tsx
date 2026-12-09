@@ -1,11 +1,11 @@
-import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { Link } from "@tanstack/react-router";
 
 import { ChevronRight } from "lucide-react";
 
 import { usePlayerMatches } from "@/api-hooks/use-player-matches";
 import { useMediaQuery } from "@/lib/hooks/use-media-query";
 import { cn, getOverStr, round } from "@/lib/utils";
+import { useUserRef } from "@/lib/hooks/use-user-ref";
 
 import {
   Dialog,
@@ -130,7 +130,9 @@ function MatchList({
           return (
             <li key={match.id}>
               <Link
-                href={`/match/${match.id}${userRef ? `?user=${userRef}` : ""}`}
+                to="/match/$matchId"
+                params={{ matchId: match.id }}
+                search={{ user: userRef ?? undefined }}
                 className="flex items-center gap-3 px-4 py-3 hover:bg-muted/50"
               >
                 <span
@@ -225,7 +227,7 @@ const TITLE = "Matches";
 const DESCRIPTION = "Every match this player was part of.";
 
 function PlayerMatches({ playerId, setPlayerMatchesOpen }: PlayerMatchesProps) {
-  const userRef = useSearchParams().get("user");
+  const userRef = useUserRef();
   const isMobile = useMediaQuery("(max-width: 640px)");
   const { data = [], isFetching } = usePlayerMatches(playerId);
   const onOpenChange = (open: boolean) =>

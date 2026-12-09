@@ -1,5 +1,3 @@
-"use client";
-
 import { useRecords } from "@/api-hooks/use-records";
 import { calcBestPerformance, getMVP, round } from "@/lib/utils";
 import { PlayerPerformance, RecordsProps } from "@/types";

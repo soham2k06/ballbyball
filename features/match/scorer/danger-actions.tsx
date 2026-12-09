@@ -1,6 +1,6 @@
 import { useState } from "react";
 
-import Link from "next/link";
+import { Link } from "@tanstack/react-router";
 
 import { ChevronLeft, MoreVertical, RotateCcw, Undo2 } from "lucide-react";
 
@@ -29,7 +29,7 @@ function DangerActions({
 }: {
   handleRestart: () => void;
   handleUndo: () => void;
-  backLink: string;
+  backLink: "/" | "/matches";
   backLabel?: string;
 }) {
   const [confirmRestart, setConfirmRestart] = useState(false);
@@ -50,7 +50,7 @@ function DangerActions({
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-48">
           <DropdownMenuItem asChild>
-            <Link href={backLink}>
+            <Link to={backLink}>
               <ChevronLeft /> {backLabel}
             </Link>
           </DropdownMenuItem>

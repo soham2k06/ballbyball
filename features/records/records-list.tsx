@@ -1,5 +1,3 @@
-"use client";
-
 import { useQueryState } from "nuqs";
 
 import BattingRecords from "@/features/records/batting-records";

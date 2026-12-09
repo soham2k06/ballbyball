@@ -30,7 +30,7 @@ const guideSteps = [
     ],
     href: "/matches",
   },
-];
+] as const;
 
 const faqs = [
   {

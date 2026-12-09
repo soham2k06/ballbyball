@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { Link } from "@tanstack/react-router";
 
 import { FileSearch } from "lucide-react";
 
@@ -20,7 +20,7 @@ function NoMatchFound() {
           </p>
         </div>
         <Button asChild>
-          <Link href="/matches">Back to matches</Link>
+          <Link to="/matches">Back to matches</Link>
         </Button>
       </div>
     </div>

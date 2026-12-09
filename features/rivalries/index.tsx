@@ -1,12 +1,9 @@
-"use client";
-
-import { useSearchParams } from "next/navigation";
-
 import { Swords } from "lucide-react";
 import { useQueryState } from "nuqs";
 
 import { useRivalries } from "@/api-hooks/use-rivalries";
 import { usePlayers } from "@/lib/hooks";
+import { useUserRef } from "@/lib/hooks/use-user-ref";
 
 import DatePicker from "../records/date-picker";
 
@@ -17,8 +14,7 @@ import RivalryCardSkeleton from "./rivalry-card-skeleton";
 const GRID = "grid grid-cols-1 gap-2 min-[420px]:grid-cols-2 md:grid-cols-3 md:gap-3 lg:grid-cols-4";
 
 function RivalriesList() {
-  const searchParams = useSearchParams();
-  const userRef = searchParams.get("user");
+  const userRef = useUserRef();
   const { players } = usePlayers({ userRef });
   const [player, setPlayer] = useQueryState("player");
   const [batsman, setBatsman] = useQueryState("batsman");

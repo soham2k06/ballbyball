@@ -23,6 +23,8 @@ describe("date range param", () => {
   });
   it("formats one day without a range", () => {
     expect(formatDateRange(new Date(2026, 3, 22))).toBe("2026-04-22");
-    expect(formatDateRange(new Date(2026, 3, 1), new Date(2026, 3, 22))).toBe("2026-04-01..2026-04-22");
+    expect(formatDateRange(new Date(2026, 3, 1), new Date(2026, 3, 22))).toBe(
+      "2026-04-01..2026-04-22",
+    );
   });
 });

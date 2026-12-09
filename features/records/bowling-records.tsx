@@ -1,5 +1,3 @@
-"use client";
-
 import { useRecords } from "@/api-hooks/use-records";
 import { careerBowling } from "@/lib/scoring";
 import { getBowlerBestSpellStr, getOverStr, round } from "@/lib/utils";

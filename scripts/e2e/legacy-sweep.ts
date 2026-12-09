@@ -8,8 +8,8 @@ import { readFileSync } from "node:fs";
 import { pending, replay, resultOf, type MatchSetup } from "../../lib/scoring";
 
 const BASE = process.env.E2E_BASE ?? "http://localhost:3100";
-const { token } = JSON.parse(readFileSync(process.argv[2], "utf8"));
-const headers = { cookie: `authjs.session-token=${token}` };
+const { cookie } = JSON.parse(readFileSync(process.argv[2], "utf8"));
+const headers = { cookie };
 
 async function get(path: string) {
   const t = Date.now();

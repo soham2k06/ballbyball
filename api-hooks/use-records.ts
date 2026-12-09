@@ -1,8 +1,9 @@
-import { useSearchParams } from "next/navigation";
 
 import { useQuery } from "@tanstack/react-query";
 
 import { getRecords } from "@/services/get-records";
+
+import { useUserRef } from "@/lib/hooks/use-user-ref";
 
 export function useRecords({
   matches,
@@ -11,8 +12,7 @@ export function useRecords({
   matches: string | null;
   date: string | null;
 }) {
-  const sp = useSearchParams();
-  const user = sp.get("user");
+  const user = useUserRef();
 
   const {
     data: records,

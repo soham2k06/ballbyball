@@ -1,0 +1,26 @@
+import { createFileRoute } from "@tanstack/react-router";
+
+import prisma from "@/lib/db/prisma";
+import { getValidatedUser } from "@/lib/server/auth";
+
+export const Route = createFileRoute("/api/players/multiple")({
+  server: {
+    handlers: {
+      POST: async ({ request: req }) => {
+        try {
+          const userId = await getValidatedUser();
+          const { names }: { names: string[] } = await req.json();
+          if (!Array.isArray(names) || !names.length)
+            return Response.json({ error: "Invalid input" }, { status: 400 });
+
+          await prisma.player.createMany({
+            data: names.map((name) => ({ userId, name })),
+          });
+          return Response.json({ ok: true }, { status: 201 });
+        } catch {
+          return Response.json({ error: "Unauthorized" }, { status: 401 });
+        }
+      },
+    },
+  },
+});

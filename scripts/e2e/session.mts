@@ -2,7 +2,7 @@
 //
 //   npx tsx --env-file=.env scripts/e2e/session.mts create <tokenFile>
 //   npx tsx --env-file=.env scripts/e2e/session.mts delete <tokenFile>
-import { randomBytes } from "node:crypto";
+import { createHmac, randomBytes } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
 
 import { MongoClient, ObjectId } from "mongodb";
@@ -29,7 +29,12 @@ try {
       createdAt: new Date(),
       updatedAt: new Date(),
     });
-    writeFileSync(tokenFile, JSON.stringify({ token, userId: String(top._id) }));
+    // Better Auth expects `<token>.<base64 HMAC-SHA256(secret, token)>`.
+    const secret = process.env.BETTER_AUTH_SECRET;
+    if (!secret) throw new Error("BETTER_AUTH_SECRET must match the running server");
+    const signature = createHmac("sha256", secret).update(token).digest("base64");
+    const cookie = `better-auth.session_token=${encodeURIComponent(`${token}.${signature}`)}`;
+    writeFileSync(tokenFile, JSON.stringify({ token, cookie, userId: String(top._id) }));
     console.log(`session created for user ${top._id} (${top.n} matches)`);
   } else if (cmd === "delete") {
     const { token } = JSON.parse(readFileSync(tokenFile, "utf8"));
