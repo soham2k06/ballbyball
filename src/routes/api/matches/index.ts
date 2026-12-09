@@ -9,14 +9,14 @@ import {
 } from "@/lib/server/auth";
 import { createMatchSchema } from "@/lib/validation/match";
 import { MatchExtended } from "@/types";
+import { getOwnerId } from "@/lib/server/user-ref";
 
 export const Route = createFileRoute("/api/matches/")({
   server: {
     handlers: {
       GET: async ({ request: req }) => {
         try {
-          const userRef = new URL(req.url).searchParams.get("user");
-          const userId = userRef ?? (await getValidatedUser());
+          const userId = await getOwnerId(req);
           const page = parseInt(
             new URL(req.url).searchParams.get("page") ?? "1",
           );

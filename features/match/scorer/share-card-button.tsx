@@ -15,14 +15,14 @@ import { Button } from "@/components/ui/button";
 function ShareCardButton({
   matchId,
   matchName,
-  ownerId,
+  ownerRef,
   result,
   className,
 }: {
   matchId: string;
   matchName: string;
-  /** Owner of the match, so the link opens for people who aren't signed in. */
-  ownerId: string;
+  /** Owner's share code, so the link opens for people who aren't signed in. */
+  ownerRef: string | null;
   /** e.g. "Tigers won by 12 runs". */
   result?: string | null;
   className?: string;
@@ -32,7 +32,8 @@ function ShareCardButton({
   async function handleShare() {
     setBusy(true);
     try {
-      const qs = new URLSearchParams({ v: String(Date.now()), user: ownerId });
+      const qs = new URLSearchParams({ v: String(Date.now()) });
+      if (ownerRef) qs.set("user", ownerRef);
       const res = await fetch(`/api/matches/${matchId}/card?${qs}`);
       if (!res.ok) throw new Error("Couldn't create the match card");
       const blob = await res.blob();
@@ -40,7 +41,7 @@ function ShareCardButton({
       await share({
         title: matchName,
         text: `${matchName}${result ? `: ${result}` : ""}. Full scorecard and stats:`,
-        url: shareUrl(`/match/${matchId}`, ownerId),
+        url: shareUrl(`/match/${matchId}`, ownerRef),
         file: new File([blob], fileName, { type: "image/png" }),
       });
     } catch (err) {

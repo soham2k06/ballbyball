@@ -6,7 +6,7 @@ import { parseDateRange } from "@/lib/date-range";
 import prisma from "@/lib/db/prisma";
 import { buildRivalries } from "@/lib/scoring";
 import { errorResponse } from "@/lib/server/http";
-import { getValidatedUser } from "@/lib/server/auth";
+import { getOwnerId } from "@/lib/server/user-ref";
 
 export const Route = createFileRoute("/api/rivalries")({
   server: {
@@ -14,14 +14,13 @@ export const Route = createFileRoute("/api/rivalries")({
       GET: async ({ request: req }) => {
         try {
           const sp = new URL(req.url).searchParams;
-          const user = sp.get("user");
           const player = sp.get("player");
           const batsman = sp.get("batsman");
           const bowler = sp.get("bowler");
           const all = sp.get("all") === "true";
           const range = parseDateRange(sp.get("date"));
 
-          const userId = user ?? (await getValidatedUser());
+          const userId = await getOwnerId(req);
 
           const where: Prisma.BallEventWhereInput = {
             userId,

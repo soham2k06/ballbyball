@@ -2,8 +2,8 @@ import { createFileRoute } from "@tanstack/react-router";
 
 import prisma from "@/lib/db/prisma";
 import { errorResponse, HttpError } from "@/lib/server/http";
-import { getValidatedUser } from "@/lib/server/auth";
 import type { RevisionResponse } from "@/lib/validation/sync";
+import { getOwnerId } from "@/lib/server/user-ref";
 
 /**
  * Cheap poll target for live viewers: returns only the match's revision, so
@@ -15,8 +15,7 @@ export const Route = createFileRoute("/api/matches/$id/revision")({
     handlers: {
       GET: async ({ request: req, params }) => {
         try {
-          const userRef = new URL(req.url).searchParams.get("user");
-          const userId = userRef ?? (await getValidatedUser());
+          const userId = await getOwnerId(req);
           const match = await prisma.match.findFirst({
             where: { id: params.id, userId },
             select: { revision: true, hasEnded: true },

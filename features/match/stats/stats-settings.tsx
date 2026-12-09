@@ -17,6 +17,7 @@ import { haptic, hapticsEnabled, setHapticsEnabled } from "@/lib/haptics";
 import { useSwipeSelect } from "@/lib/hooks/use-swipe";
 import type { Scorer } from "@/lib/hooks/use-scorer";
 import { oversStr } from "@/lib/scoring";
+import { useOwnerRef } from "@/lib/hooks/use-owner-ref";
 import { shareUrl } from "@/lib/share";
 import { cn } from "@/lib/utils";
 import type { MatchExtended } from "@/types";
@@ -138,6 +139,7 @@ function HapticsRow() {
 }
 
 function StatsAndSettings({ match, scorer, readOnly }: StatsAndSettingsProps) {
+  const ownerRef = useOwnerRef();
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const {
     showRunrateChart,
@@ -425,7 +427,7 @@ function StatsAndSettings({ match, scorer, readOnly }: StatsAndSettingsProps) {
           <PlayerRivalries
             balls={selectedInnings.balls}
             nameOf={nameOf}
-            shareUrl={shareUrl(`/match/${match.id}`, match.userId)}
+            shareUrl={shareUrl(`/match/${match.id}`, ownerRef)}
           />
         </DrawerContent>
       </Drawer>

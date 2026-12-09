@@ -30,6 +30,7 @@ interface MatchItem {
 
 interface UserItem {
   id: string;
+  code: string | null;
   name: string | null;
   email: string | null;
   createdAt: string;
@@ -572,7 +573,7 @@ export default function AdminDashboard() {
                       </td>
                       <td className="px-4 py-2.5">
                         <a
-                          href={`/?user=${u.id}`}
+                          href={`/?u=${u.code ?? u.id}`}
                           target="_blank"
                           rel="noopener noreferrer"
                           className="whitespace-nowrap text-xs text-muted-foreground transition-colors hover:text-foreground"

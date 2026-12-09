@@ -8,6 +8,7 @@ import {
   getValidatedUser,
 } from "@/lib/server/auth";
 import { updateMatchSchema } from "@/lib/validation/match";
+import { getOwnerId } from "@/lib/server/user-ref";
 
 /** Updates match settings. Scoring state is only changed through /sync. */
 
@@ -16,8 +17,7 @@ export const Route = createFileRoute("/api/matches/$id/")({
     handlers: {
       GET: async ({ request: req, params }) => {
         try {
-          const userRef = new URL(req.url).searchParams.get("user");
-          const userId = userRef ?? (await getValidatedUser());
+          const userId = await getOwnerId(req);
           const { id } = params;
           const match = await findMatch(id, userId);
           if (!match) throw new HttpError(404, "Not found");

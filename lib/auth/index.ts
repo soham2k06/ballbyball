@@ -3,6 +3,7 @@ import { prismaAdapter } from "better-auth/adapters/prisma";
 import { tanstackStartCookies } from "better-auth/tanstack-start";
 
 import prisma from "@/lib/db/prisma";
+import { uniqueUserCode } from "@/lib/server/user-code";
 
 /**
  * Better Auth on top of the collections Auth.js created. Field mappings keep
@@ -19,6 +20,16 @@ export const auth = betterAuth({
   },
   user: {
     fields: { emailVerified: "isEmailVerified" },
+    additionalFields: {
+      code: { type: "string", required: false, input: false },
+    },
+  },
+  databaseHooks: {
+    user: {
+      create: {
+        before: async (user) => ({ data: { ...user, code: await uniqueUserCode() } }),
+      },
+    },
   },
   session: {
     fields: { token: "sessionToken", expiresAt: "expires" },

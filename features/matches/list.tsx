@@ -6,6 +6,8 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Trophy } from "lucide-react";
 import { useQueryState, parseAsInteger, parseAsString } from "nuqs";
 
+import { useUserRef } from "@/lib/hooks/use-user-ref";
+
 import {
   getMatchDetailQueryOptions,
   getMatchesQueryOptions,
@@ -37,7 +39,7 @@ const GRID = "grid w-full grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3";
 function MatchList({ sharedName }: { sharedName?: string | null }) {
   const qc = useQueryClient();
 
-  const [userRef] = useQueryState("user");
+  const userRef = useUserRef();
   const [page, setPage] = useQueryState("page", parseAsInteger.withDefault(1));
   const [pageSize, setPageSize] = useQueryState(
     "pageSize",

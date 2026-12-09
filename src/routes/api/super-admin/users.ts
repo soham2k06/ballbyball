@@ -10,6 +10,7 @@ const DB_SORT_FIELDS = new Set<SortField>(["name", "email", "createdAt"]);
 
 const userSelect = {
   id: true,
+  code: true,
   name: true,
   email: true,
   createdAt: true,
@@ -22,6 +23,7 @@ const userSelect = {
 
 type RawUser = {
   id: string;
+  code: string | null;
   name: string | null;
   email: string | null;
   createdAt: Date;
@@ -40,6 +42,7 @@ async function enrich(users: RawUser[]) {
   );
   return users.map((u) => ({
     id: u.id,
+    code: u.code,
     name: u.name,
     email: u.email,
     createdAt: u.createdAt,

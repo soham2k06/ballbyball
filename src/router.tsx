@@ -8,17 +8,26 @@ import NotFoundPage from "@/components/not-found-page";
 
 import { routeTree } from "./routeTree.gen";
 
+// The share-link owner is `?u=` in the address bar but `search.user` in code.
+// Links from before the rename still say `?user=`, which parses the same.
+const USER_PARAM = "u";
+
 // Plain URLSearchParams semantics (every value is a string), same as Next.js.
-// The default JSON-ish parser would turn an all-digit `?user=` id into a number.
+// The default JSON-ish parser would turn an all-digit id into a number.
 function parseSearch(searchStr: string) {
-  return Object.fromEntries(new URLSearchParams(searchStr));
+  const search = Object.fromEntries(new URLSearchParams(searchStr));
+  if (USER_PARAM in search) {
+    search.user ??= search[USER_PARAM];
+    delete search[USER_PARAM];
+  }
+  return search;
 }
 
 function stringifySearch(search: Record<string, unknown>) {
   const params = new URLSearchParams();
   for (const [key, value] of Object.entries(search))
     if (value !== undefined && value !== null && value !== "")
-      params.set(key, String(value));
+      params.set(key === "user" ? USER_PARAM : key, String(value));
   const str = params.toString();
   return str ? `?${str}` : "";
 }

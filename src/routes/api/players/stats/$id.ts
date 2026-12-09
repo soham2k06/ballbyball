@@ -10,16 +10,15 @@ import {
 } from "@/lib/scoring";
 import { errorResponse, HttpError } from "@/lib/server/http";
 import { ballSelect } from "@/lib/server/match";
-import { getValidatedUser } from "@/lib/server/auth";
 import type { PlayerStats } from "@/types";
+import { getOwnerId } from "@/lib/server/user-ref";
 
 export const Route = createFileRoute("/api/players/stats/$id")({
   server: {
     handlers: {
       GET: async ({ request: req, params }) => {
         try {
-          const user = new URL(req.url).searchParams.get("user");
-          const userId = user ?? (await getValidatedUser());
+          const userId = await getOwnerId(req);
           const { id } = params;
 
           const player = await prisma.player.findFirst({

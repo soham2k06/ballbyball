@@ -6,14 +6,14 @@ import {
   getValidatedUser,
 } from "@/lib/server/auth";
 import { createPlayerSchema } from "@/lib/validation/player";
+import { getOwnerId } from "@/lib/server/user-ref";
 
 export const Route = createFileRoute("/api/players/")({
   server: {
     handlers: {
       GET: async ({ request: req }) => {
         try {
-          const userRef = new URL(req.url).searchParams.get("user");
-          const userId = userRef ?? (await getValidatedUser());
+          const userId = await getOwnerId(req);
           const pageParam = new URL(req.url).searchParams.get("page");
           const pageSizeParam = new URL(req.url).searchParams.get("pageSize");
           const search = new URL(req.url).searchParams.get("search") ?? "";

@@ -3,7 +3,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { parseDateRange } from "@/lib/date-range";
 import { errorResponse } from "@/lib/server/http";
 import { buildRecords, loadMatchesWithBalls } from "@/lib/server/records";
-import { getValidatedUser } from "@/lib/server/auth";
+import { getOwnerId } from "@/lib/server/user-ref";
 
 export const Route = createFileRoute("/api/players/records")({
   server: {
@@ -11,10 +11,9 @@ export const Route = createFileRoute("/api/players/records")({
       GET: async ({ request: req }) => {
         try {
           const params = new URL(req.url).searchParams;
-          const userRef = params.get("user");
           const numMatches = params.get("matches");
           const range = parseDateRange(params.get("date"));
-          const userId = userRef ?? (await getValidatedUser());
+          const userId = await getOwnerId(req);
 
           const take =
             numMatches && numMatches !== "all"

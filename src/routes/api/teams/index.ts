@@ -8,6 +8,7 @@ import {
 } from "@/lib/server/auth";
 import { createTeamSchema } from "@/lib/validation/team";
 import type { TeamRecord, TeamWithPlayers } from "@/types";
+import { getOwnerId } from "@/lib/server/user-ref";
 
 /** Win/loss record per team, from finished matches (replayed, so results match the scorer). */
 async function teamRecords(userId: string, teamIds: string[]) {
@@ -39,8 +40,7 @@ export const Route = createFileRoute("/api/teams/")({
     handlers: {
       GET: async ({ request: req }) => {
         try {
-          const userRef = new URL(req.url).searchParams.get("user");
-          const userId = userRef ?? (await getValidatedUser());
+          const userId = await getOwnerId(req);
           const pageParam = new URL(req.url).searchParams.get("page");
           const pageSizeParam = new URL(req.url).searchParams.get("pageSize");
           const sort = new URL(req.url).searchParams.get("sort") ?? "desc";

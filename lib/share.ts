@@ -56,11 +56,11 @@ export async function share({ title, text, url, file }: ShareInput) {
   else if (!file) throw new Error("Couldn't share or copy the link");
 }
 
-/** Absolute app link that opens for anyone, carrying the owner's `?user=` ref. */
-export function shareUrl(path: string, ownerId: string | null, params: Record<string, string | null | undefined> = {}) {
+/** Absolute app link that opens for anyone, carrying the owner's `?u=` ref. */
+export function shareUrl(path: string, ownerRef: string | null, params: Record<string, string | null | undefined> = {}) {
   const qs = new URLSearchParams();
   for (const [k, v] of Object.entries(params)) if (v) qs.set(k, v);
-  if (ownerId) qs.set("user", ownerId);
+  if (ownerRef) qs.set("u", ownerRef);
   const q = qs.toString();
   return `${window.location.origin}${path}${q ? `?${q}` : ""}`;
 }

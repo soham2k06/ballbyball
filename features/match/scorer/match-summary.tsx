@@ -15,6 +15,7 @@ import {
 import { useStatsOpenContext } from "@/contexts/stats-open-context";
 import { oversStr, resultOf, type MatchState } from "@/lib/scoring";
 import { abbreviateEntity, calcBestPerformance, cn } from "@/lib/utils";
+import { useOwnerRef } from "@/lib/hooks/use-owner-ref";
 import { useUserRef } from "@/lib/hooks/use-user-ref";
 import type { MatchExtended } from "@/types";
 
@@ -39,6 +40,7 @@ interface MatchSummaryProps {
 
 function MatchSummary({ open, match, state, hasEnded, onUndo, undoLabel = "Undo" }: MatchSummaryProps) {
   const userRef = useUserRef();
+  const ownerRef = useOwnerRef();
   const {
     handleShowScorecard,
     handleShowOverSummaries,
@@ -246,7 +248,7 @@ function MatchSummary({ open, match, state, hasEnded, onUndo, undoLabel = "Undo"
           <ShareCardButton
             matchId={match.id}
             matchName={match.name}
-            ownerId={match.userId}
+            ownerRef={ownerRef}
             result={hasEnded ? result?.text : null}
           />
         </div>

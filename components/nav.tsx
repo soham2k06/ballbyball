@@ -1,6 +1,6 @@
 import { useState } from "react";
 
-import { Link } from "@tanstack/react-router";
+import { Link, useLocation } from "@tanstack/react-router";
 
 import { Eye, Link2, LogOut, Menu, X } from "lucide-react";
 import { toast } from "sonner";
@@ -8,6 +8,7 @@ import { toast } from "sonner";
 import { signOut } from "@/lib/auth/client";
 import { useAppSession } from "@/lib/auth/use-session";
 import { navItems } from "@/lib/constants";
+import { shareUrl } from "@/lib/share";
 import { abbreviateEntity } from "@/lib/utils";
 import { useUserRef } from "@/lib/hooks/use-user-ref";
 
@@ -33,16 +34,28 @@ import {
 } from "./ui/dropdown-menu";
 import { TypographyH2 } from "./ui/typography";
 
+/** Pages that show the signed-in user's data, so a share link can point at them. */
+const SHAREABLE_PATHS = ["/matches", "/teams", "/players", "/records", "/rivalries", "/match/"];
+
 function Nav() {
   const session = useAppSession();
   const userRef = useUserRef();
+  const location = useLocation();
 
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
 
   function handleCopyLink() {
-    const userId = session?.user?.id;
-    if (!userId) return toast.error("Error getting link");
-    const link = `${window.location.origin}/?user=${userId}`;
+    const code = session?.user?.code;
+    if (!code) return toast.error("Error getting link");
+    // Link to the page on screen, with its filters, if it shows your data.
+    const { pathname, search } = location;
+    const own = SHAREABLE_PATHS.some((p) => pathname.startsWith(p));
+    const params = Object.fromEntries(
+      Object.entries(search).flatMap(([k, v]) =>
+        k !== "user" && typeof v === "string" ? [[k, v]] : [],
+      ),
+    );
+    const link = own ? shareUrl(pathname, code, params) : shareUrl("/", code);
     navigator.clipboard.writeText(link);
     toast.success("Link copied to clipboard");
   }

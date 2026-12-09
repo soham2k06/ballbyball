@@ -12,6 +12,8 @@ model User {
   id            String    @id @default(auto()) @map("_id") @db.ObjectId
   name          String?
   email         String?   @unique
+  /// Short public handle used in `?user=` share links instead of the id.
+  code          String?   @unique
   /// Legacy Auth.js verification timestamp; Better Auth uses isEmailVerified.
   emailVerified   DateTime?
   isEmailVerified Boolean?
