@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { Check } from "lucide-react";
 
 import { cn } from "@/lib/utils";
+import CapBadge from "@/components/cap-badge";
 
 export function initials(name: string) {
   const parts = name.trim().split(/\s+/);
@@ -16,6 +17,8 @@ export interface RowInsight {
 }
 
 interface PlayerRowProps {
+  /** For the orange / purple cap marks. */
+  playerId?: string;
   name: string;
   /** Muted second line, e.g. current figures. */
   detail?: string;
@@ -32,7 +35,7 @@ interface PlayerRowProps {
 }
 
 /** One tappable player in a picker list. */
-function PlayerRow({ name, detail, insight, tag, tagTone = "default", selected, badge, disabled, onClick }: PlayerRowProps) {
+function PlayerRow({ playerId, name, detail, insight, tag, tagTone = "default", selected, badge, disabled, onClick }: PlayerRowProps) {
   return (
     <button
       type="button"
@@ -54,7 +57,10 @@ function PlayerRow({ name, detail, insight, tag, tagTone = "default", selected, 
         {selected ? (badge ?? <Check className="size-4" />) : initials(name)}
       </span>
       <span className="min-w-0 flex-1">
-        <span className={cn("block truncate text-sm", selected ? "font-semibold" : "font-medium")}>{name}</span>
+        <span className="flex min-w-0 items-center gap-1">
+          <span className={cn("truncate text-sm", selected ? "font-semibold" : "font-medium")}>{name}</span>
+          <CapBadge playerId={playerId} />
+        </span>
         {detail && <span className="block truncate text-xs tabular-nums text-muted-foreground">{detail}</span>}
         {insight && (
           <span

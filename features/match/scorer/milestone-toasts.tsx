@@ -6,9 +6,11 @@ import { useMatchRivalries } from "@/api-hooks/use-match-rivalries";
 import { haptic, hapticForBall } from "@/lib/haptics";
 import type { Scorer } from "@/lib/hooks/use-scorer";
 import {
+  capChanges,
   detectMilestones,
   pairKey,
   rivalryFact,
+  type CapHolders,
   type Milestone,
   type MilestoneTone,
 } from "@/lib/scoring";
@@ -83,11 +85,14 @@ function show(events: Milestone[]) {
 export function useMilestoneToasts({
   match,
   scorer,
+  caps,
   enabled,
   nameOf,
 }: {
   match: MatchExtended;
   scorer: Scorer;
+  /** Current orange / purple cap holders (null while loading), to announce a change of hands. */
+  caps: CapHolders | null;
   enabled: boolean;
   nameOf: (id: string) => string;
 }) {
@@ -106,10 +111,14 @@ export function useMilestoneToasts({
   const prevLen = useRef(data.balls.length);
   /** What the latest ball showed, so a rivalry call-out on the same ball joins it instead of replacing it. */
   const lastShown = useRef<{ len: number; events: Milestone[] }>({ len: -1, events: [] });
+  /** Holders as of the previous ball; caps only count as changing hands between two known states. */
+  const prevCaps = useRef<CapHolders | null>(null);
   useEffect(() => {
     const len = data.balls.length;
     const before = prevLen.current;
     prevLen.current = len;
+    const capsBefore = prevCaps.current;
+    prevCaps.current = caps;
     if (!enabled || !ready) return;
     if (len < before) {
       toast.dismiss(TOAST_ID);
@@ -118,11 +127,14 @@ export function useMilestoneToasts({
     if (len !== before + 1) return;
     const ball = data.balls[len - 1];
     const inn = state.innings[ball.innings as 0 | 1];
-    const events = detectMilestones(inn, state.target, nameRef.current, historyMap);
+    const events = [
+      ...detectMilestones(inn, state.target, nameRef.current, historyMap),
+      ...(capsBefore && caps ? capChanges(capsBefore, caps, nameRef.current) : []),
+    ].sort((a, b) => b.priority - a.priority);
     lastShown.current = { len, events };
     haptic(hapticForBall(ball, events.some((e) => e.tone === "celebrate" && e.priority >= 45)));
     if (events.length) show(events);
-  }, [data.balls, enabled, ready, state, historyMap]);
+  }, [data.balls, enabled, ready, state, historyMap, caps]);
 
   // Rivalry call-out when a new striker/bowler pairing is set.
   const { strikerId, bowlerId } = data.lineup;

@@ -1,6 +1,7 @@
 import { battingLine, type Ball, type Lineup } from "@/lib/scoring";
 import { cn } from "@/lib/utils";
 import type { PlayerSimplified } from "@/types";
+import CapBadge from "@/components/cap-badge";
 
 interface BatsmanScoresProps {
   players: PlayerSimplified[];
@@ -77,6 +78,7 @@ function BatsmanScores({ players, lineup, balls, onSelect }: BatsmanScoresProps)
               <span className={cn("truncate", onStrike ? "font-semibold" : "font-medium text-muted-foreground")}>
                 {player?.name ?? "Unknown"}
               </span>
+              <CapBadge playerId={id} />
             </span>
             <span className="font-bold">{line.runs}</span>
             <span className="text-muted-foreground">{line.balls}</span>

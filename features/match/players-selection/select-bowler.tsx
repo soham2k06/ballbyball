@@ -40,6 +40,7 @@ function SelectBowler({ open, teamName, players, initial, subtitle, onSubmit, on
       {byAvailability(players).map((p) => (
         <li key={p.id}>
           <PlayerRow
+            playerId={p.id}
             name={p.name}
             detail={p.detail}
             insight={p.insight}

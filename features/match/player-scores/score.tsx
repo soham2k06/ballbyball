@@ -11,6 +11,7 @@ import {
 } from "@/lib/scoring";
 import { cn } from "@/lib/utils";
 import type { PlayerSimplified } from "@/types";
+import CapBadge from "@/components/cap-badge";
 
 type NameOf = (id: string) => string;
 
@@ -92,6 +93,7 @@ export function BattingCard({
                   <p className={cn("truncate font-medium", notOut && "text-primary")}>
                     {nameOf(id)}
                     {notOut && "*"}
+                    <CapBadge playerId={id} className="ml-1" />
                   </p>
                   <p className="truncate text-xs text-muted-foreground">
                     {d
@@ -179,7 +181,10 @@ export function BowlingCard({ innings, nameOf }: { innings: InningsState; nameOf
             const line = bowlingLine(innings.balls, id);
             return (
               <tr key={id} className="border-b last:border-0">
-                <td className="truncate px-3 py-2.5 font-medium">{nameOf(id)}</td>
+                <td className="truncate px-3 py-2.5 font-medium">
+                  {nameOf(id)}
+                  <CapBadge playerId={id} className="ml-1" />
+                </td>
                 <td className={cn(NUM, "py-2.5")}>{oversStr(line.balls)}</td>
                 <td className={cn(NUM, "py-2.5 text-muted-foreground")}>{line.maidens}</td>
                 <td className={cn(NUM, "py-2.5")}>{line.runs}</td>

@@ -22,6 +22,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import CapBadge from "@/components/cap-badge";
 
 interface PlayerProps {
   player: Player;
@@ -95,8 +96,9 @@ function PlayerCard({
         className="flex min-w-0 flex-1 items-center gap-2.5 rounded-lg py-1.5 pl-2 pr-10 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
         <Initials name={player.name} className="size-7 text-[10px]" />
-        <span className="min-w-0 flex-1 truncate text-sm font-medium">
-          {player.name}
+        <span className="flex min-w-0 flex-1 items-center gap-1">
+          <span className="truncate text-sm font-medium">{player.name}</span>
+          <CapBadge playerId={player.id} />
         </span>
       </button>
 

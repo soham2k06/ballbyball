@@ -7,3 +7,4 @@ export * from "./career";
 export * from "./rivalry";
 export * from "./milestones";
 export * from "./win-probability";
+export * from "./caps";

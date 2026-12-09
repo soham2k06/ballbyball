@@ -15,6 +15,7 @@ import { cn } from "@/lib/utils";
 import BallSummary from "../scorer/ball-summary";
 
 import { overSummaries, scoreAtLegalBall, type OverSummary } from "./utils";
+import CapBadge from "@/components/cap-badge";
 
 export function NoBallsYet() {
   return (
@@ -321,6 +322,7 @@ function FullOverSummary({
                   {bowler && (
                     <p className="mt-0.5 truncate text-xs text-muted-foreground">
                       {bowler.name}
+                      <CapBadge playerId={bowler.id} className="ml-1" />
                     </p>
                   )}
                 </div>
@@ -393,7 +395,8 @@ function FullOverSummary({
                   </p>
                   {bowler && (
                     <p className="text-muted-foreground">
-                      {bowler.name} {bowler.wickets}/{bowler.runs} (
+                      {bowler.name}
+                      <CapBadge playerId={bowler.id} className="mx-1" /> {bowler.wickets}/{bowler.runs} (
                       {oversStr(bowler.balls)})
                     </p>
                   )}
@@ -401,7 +404,8 @@ function FullOverSummary({
                 <div className="min-w-0 space-y-1 text-right">
                   <ul className="space-y-1">
                     {summary.batsmen.map((b) => (
-                      <li key={b.name} className="truncate">
+                      <li key={b.id} className="truncate">
+                        <CapBadge playerId={b.id} className="mr-1" />
                         {b.name} <span className="font-semibold">{b.runs}</span>
                         <span className="text-muted-foreground">
                           {" "}

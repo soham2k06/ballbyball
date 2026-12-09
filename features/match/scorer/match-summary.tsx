@@ -25,6 +25,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 
 import ShareCardButton from "./share-card-button";
 import TargetInfo from "./target-info";
+import CapBadge from "@/components/cap-badge";
 
 interface MatchSummaryProps {
   open: boolean;
@@ -143,7 +144,8 @@ function MatchSummary({ open, match, state, hasEnded, onUndo, undoLabel = "Undo"
                   Player of the match
                 </p>
                 <p className="truncate font-semibold">
-                  {potm.name}{" "}
+                  {potm.name}
+                  <CapBadge playerId={potm.playerId} className="mx-1" />{" "}
                   <span className="text-sm font-normal text-muted-foreground">
                     ({abbreviateEntity(potm.team)})
                   </span>
@@ -184,7 +186,10 @@ function MatchSummary({ open, match, state, hasEnded, onUndo, undoLabel = "Undo"
                   <ul className="min-w-0 divide-y">
                     {top(inn.battingTeam.name, "batsman").map((p) => (
                       <li key={p.playerId} className="flex items-baseline justify-between gap-2 px-2.5 py-2">
-                        <span className="truncate">{p.name}</span>
+                        <span className="flex min-w-0 items-center gap-1">
+                          <span className="truncate">{p.name}</span>
+                          <CapBadge playerId={p.playerId} />
+                        </span>
                         <span className="shrink-0 tabular-nums">
                           <span className="font-semibold">
                             {p.runsScored}
@@ -198,7 +203,10 @@ function MatchSummary({ open, match, state, hasEnded, onUndo, undoLabel = "Undo"
                   <ul className="min-w-0 divide-y">
                     {top(inn.bowlingTeam.name, "bowler").map((p) => (
                       <li key={p.playerId} className="flex items-baseline justify-between gap-2 px-2.5 py-2">
-                        <span className="truncate">{p.name}</span>
+                        <span className="flex min-w-0 items-center gap-1">
+                          <span className="truncate">{p.name}</span>
+                          <CapBadge playerId={p.playerId} />
+                        </span>
                         <span className="shrink-0 tabular-nums">
                           <span className="font-semibold">
                             {p.wicketsTaken}/{p.runConceded}

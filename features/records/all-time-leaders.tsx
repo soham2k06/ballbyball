@@ -1,7 +1,7 @@
 import { Crown } from "lucide-react";
 
 import { useRecords } from "@/api-hooks/use-records";
-import { careerBatting, careerBowling, careerFielding } from "@/lib/scoring";
+import { capHolders, careerBatting, careerBowling, careerFielding } from "@/lib/scoring";
 import { calcBestPerformance, cn, getMVP, getOverStr } from "@/lib/utils";
 import type { RecordType } from "@/types";
 
@@ -34,7 +34,9 @@ function leaders(records: RecordType[]): Leader[] {
   if (mvp && (mvp.points ?? 0) > 0)
     out.push({ key: "mvp", label: "MVP", tone: "text-amber-600 dark:text-amber-400", name: mvp.name, value: `${mvp.points} pts` });
 
-  const runs = top((x) => x.bat.runs, (a, b) => b.bat.strikeRate - a.bat.strikeRate);
+  // Same holders the cap badges show everywhere else.
+  const caps = capHolders(records);
+  const runs = rows.find((x) => x.r.id === caps.orange?.id);
   add(runs, {
     key: "runs",
     label: "Orange cap",
@@ -43,7 +45,7 @@ function leaders(records: RecordType[]): Leader[] {
     detail: runs && `SR ${Math.round(runs.bat.strikeRate)}`,
   });
 
-  const wkts = top((x) => x.bowl.wickets, (a, b) => a.bowl.economy - b.bowl.economy);
+  const wkts = rows.find((x) => x.r.id === caps.purple?.id);
   add(wkts, {
     key: "wkts",
     label: "Purple cap",

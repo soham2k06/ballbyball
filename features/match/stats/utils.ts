@@ -28,9 +28,9 @@ export interface OverSummary {
   /** Team score at the end of the over. */
   teamScore: { runs: number; wickets: number; legalBalls: number };
   /** Batsmen still in at the end of the over, with their score so far. */
-  batsmen: { name: string; runs: number; balls: number }[];
+  batsmen: { id: string; name: string; runs: number; balls: number }[];
   /** The over's bowler, with their figures so far. */
-  bowler: { name: string; runs: number; balls: number; wickets: number }[];
+  bowler: { id: string; name: string; runs: number; balls: number; wickets: number }[];
   /** Current stand at the end of the over (since the last wicket or retirement). */
   partnership: { runs: number; balls: number };
   /** Six legal balls, nothing conceded by the bowler. */
@@ -107,13 +107,13 @@ export function overSummaries(inningsBalls: Ball[], nameOf: (id: string) => stri
         const last = [...soFar].reverse().find((b) => b.batsmanId === id || b.nonStrikerId === id || b.wicket?.playerOutId === id);
         return !(last && isRetirement(last) && last.wicket!.playerOutId === id);
       })
-      .map(({ id, line }) => ({ name: nameOf(id), runs: line.runs, balls: line.balls }));
+      .map(({ id, line }) => ({ id, name: nameOf(id), runs: line.runs, balls: line.balls }));
 
     const bowlerId = over.find((b) => !isRetirement(b))?.bowlerId;
     const bowler = bowlerId
       ? (() => {
           const line = bowlingLine(soFar, bowlerId);
-          return [{ name: nameOf(bowlerId), runs: line.runs, balls: line.balls, wickets: line.wickets }];
+          return [{ id: bowlerId, name: nameOf(bowlerId), runs: line.runs, balls: line.balls, wickets: line.wickets }];
         })()
       : [];
 

@@ -25,6 +25,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 
 import { FormGuide } from "./form-guide";
 import { Stat } from "./stat";
+import CapBadge from "@/components/cap-badge";
 
 function Section({
   title,
@@ -283,7 +284,10 @@ function PlayerStats({
       >
         <DrawerContent className="max-h-[92dvh] px-4 pb-6 pt-0">
           <DrawerHeader className="!px-0 text-left">
-            <DrawerTitle>{playerName ?? "Unknown"}</DrawerTitle>
+            <DrawerTitle className="flex items-center gap-1.5">
+              {playerName ?? "Unknown"}
+              <CapBadge playerId={openedPlayer?.id} />
+            </DrawerTitle>
 
             {isLoading ? (
               <Skeleton className="h-5 w-20">
@@ -307,7 +311,10 @@ function PlayerStats({
     >
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>{playerName ?? "-"}</DialogTitle>
+          <DialogTitle className="flex items-center gap-1.5">
+            {playerName ?? "-"}
+            <CapBadge playerId={openedPlayer?.id} />
+          </DialogTitle>
 
           {isLoading ? (
             <Skeleton className="h-5 w-20">

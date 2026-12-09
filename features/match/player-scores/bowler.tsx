@@ -2,6 +2,7 @@ import { bowlingLine, oversStr, type Ball } from "@/lib/scoring";
 import type { PlayerSimplified } from "@/types";
 
 import { PlayerRow, TableHead } from "./batsman";
+import CapBadge from "@/components/cap-badge";
 
 export const BOWLING_COLS = ["O", "M", "R", "W", "Econ"];
 export const BowlingHead = () => <TableHead title="Bowling" cols={BOWLING_COLS} />;
@@ -24,6 +25,7 @@ function BowlerScores({ player, balls, onSelect }: BowlerScoresProps) {
           <span className="flex min-w-0 items-center gap-1.5 text-left">
             <span className="size-1.5 shrink-0" />
             <span className="truncate font-semibold">{player.name}</span>
+            <CapBadge playerId={player.id} />
           </span>
           <span>{oversStr(line.balls)}</span>
           <span className="text-muted-foreground">{line.maidens}</span>

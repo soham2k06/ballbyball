@@ -40,6 +40,7 @@ import { useMilestoneToasts } from "./milestone-toasts";
 import ScoreDisplay, { ThisOver } from "./score-display";
 import { SyncConflictDialog, SyncStatus } from "./sync-status";
 import WicketDialog from "./wicket-dialog";
+import { CapsProvider, useCapHolders } from "@/contexts/caps-context";
 
 function ScorerLayout({ match, userRef }: { match: MatchExtended; userRef: string | null }) {
   const readOnly = !!userRef;
@@ -60,7 +61,9 @@ function ScorerLayout({ match, userRef }: { match: MatchExtended; userRef: strin
   );
   const named = (id: string): PlayerSimplified => players.get(id) ?? { id, name: "Unknown" };
 
-  useMilestoneToasts({ match, scorer, enabled: !readOnly, nameOf: (id) => named(id).name });
+  // Worked out once here: the badges show them and the toasts announce changes.
+  const caps = useCapHolders({ matchId: match.id, balls });
+  useMilestoneToasts({ match, scorer, caps, enabled: !readOnly, nameOf: (id) => named(id).name });
 
   // All-time head-to-heads, topped up with this match's balls.
   const history = useMatchRivalries(match, !readOnly);
@@ -159,6 +162,7 @@ function ScorerLayout({ match, userRef }: { match: MatchExtended; userRef: strin
   }
 
   return (
+    <CapsProvider caps={caps}>
     <StatsOpenProvider>
       {!readOnly ? (
         <Card className="flex flex-col gap-2 max-sm:w-full max-sm:border-0 max-sm:bg-transparent max-sm:shadow-none sm:w-[26rem] sm:p-4">
@@ -300,6 +304,7 @@ function ScorerLayout({ match, userRef }: { match: MatchExtended; userRef: strin
         </>
       )}
     </StatsOpenProvider>
+    </CapsProvider>
   );
 }
 

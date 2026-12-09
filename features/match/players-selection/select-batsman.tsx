@@ -93,6 +93,7 @@ function SelectBatsman({
         return (
           <li key={p.id}>
             <PlayerRow
+              playerId={p.id}
               name={p.name}
               detail={p.detail}
               selected={isSelected}
