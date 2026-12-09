@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 
 import prisma from "@/lib/db/prisma";
+import { errorResponse } from "@/lib/server/http";
 import {
   createOrUpdateWithUniqueName,
   getValidatedUser,
@@ -38,8 +39,8 @@ export const Route = createFileRoute("/api/teams/multiple")({
             }),
           );
           return Response.json({ ok: true }, { status: 201 });
-        } catch {
-          return Response.json({ error: "Unauthorized" }, { status: 401 });
+        } catch (err) {
+          return errorResponse(err);
         }
       },
     },

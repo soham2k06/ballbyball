@@ -3,6 +3,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { Player } from "@prisma/client";
 
 import prisma from "@/lib/db/prisma";
+import { errorResponse } from "@/lib/server/http";
 import { getValidatedUser } from "@/lib/server/auth";
 
 export const Route = createFileRoute("/api/players/sort")({
@@ -22,8 +23,8 @@ export const Route = createFileRoute("/api/players/sort")({
             });
           }
           return Response.json({ ok: true });
-        } catch {
-          return Response.json({ error: "Unauthorized" }, { status: 401 });
+        } catch (err) {
+          return errorResponse(err);
         }
       },
     },

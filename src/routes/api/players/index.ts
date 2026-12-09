@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 
 import prisma from "@/lib/db/prisma";
+import { errorResponse } from "@/lib/server/http";
 import {
   createOrUpdateWithUniqueName,
   getValidatedUser,
@@ -44,8 +45,8 @@ export const Route = createFileRoute("/api/players/")({
           ]);
 
           return Response.json({ players, count });
-        } catch {
-          return Response.json({ error: "Unauthorized" }, { status: 401 });
+        } catch (err) {
+          return errorResponse(err);
         }
       },
       POST: async ({ request: req }) => {
@@ -65,8 +66,8 @@ export const Route = createFileRoute("/api/players/")({
             select: { id: true, name: true, code: true },
           });
           return Response.json(player, { status: 201 });
-        } catch {
-          return Response.json({ error: "Unauthorized" }, { status: 401 });
+        } catch (err) {
+          return errorResponse(err);
         }
       },
     },

@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 
 import prisma from "@/lib/db/prisma";
+import { errorResponse } from "@/lib/server/http";
 import {
   createOrUpdateWithUniqueName,
   getValidatedUser,
@@ -43,8 +44,8 @@ export const Route = createFileRoute("/api/teams/$id")({
             },
           });
           return Response.json({ ok: true });
-        } catch {
-          return Response.json({ error: "Unauthorized" }, { status: 401 });
+        } catch (err) {
+          return errorResponse(err);
         }
       },
       DELETE: async ({ params }) => {
@@ -58,8 +59,8 @@ export const Route = createFileRoute("/api/teams/$id")({
           await prisma.teamPlayer.deleteMany({ where: { teamId: id } });
           await prisma.team.delete({ where: { id } });
           return Response.json({ ok: true });
-        } catch {
-          return Response.json({ error: "Unauthorized" }, { status: 401 });
+        } catch (err) {
+          return errorResponse(err);
         }
       },
     },

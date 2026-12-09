@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 
 import prisma from "@/lib/db/prisma";
+import { errorResponse } from "@/lib/server/http";
 import { getValidatedUser } from "@/lib/server/auth";
 import { newPlayerCodes } from "@/lib/server/player-code";
 
@@ -19,8 +20,8 @@ export const Route = createFileRoute("/api/players/multiple")({
             data: names.map((name, i) => ({ userId, name, code: codes[i] })),
           });
           return Response.json({ ok: true }, { status: 201 });
-        } catch {
-          return Response.json({ error: "Unauthorized" }, { status: 401 });
+        } catch (err) {
+          return errorResponse(err);
         }
       },
     },

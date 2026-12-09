@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 
 import prisma from "@/lib/db/prisma";
+import { errorResponse } from "@/lib/server/http";
 import { loadMatchesWithBalls } from "@/lib/server/records";
 import {
   createOrUpdateWithUniqueName,
@@ -91,8 +92,8 @@ export const Route = createFileRoute("/api/teams/")({
           }));
 
           return Response.json({ teams: teams as TeamWithPlayers[], count });
-        } catch {
-          return Response.json({ error: "Unauthorized" }, { status: 401 });
+        } catch (err) {
+          return errorResponse(err);
         }
       },
       POST: async ({ request: req }) => {
@@ -121,8 +122,8 @@ export const Route = createFileRoute("/api/teams/")({
             },
           });
           return Response.json({ ok: true }, { status: 201 });
-        } catch {
-          return Response.json({ error: "Unauthorized" }, { status: 401 });
+        } catch (err) {
+          return errorResponse(err);
         }
       },
     },
