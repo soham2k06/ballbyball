@@ -7,6 +7,7 @@ import {
 } from "@/lib/server/auth";
 import { createPlayerSchema } from "@/lib/validation/player";
 import { getOwnerId } from "@/lib/server/user-ref";
+import { newPlayerCodes } from "@/lib/server/player-code";
 
 export const Route = createFileRoute("/api/players/")({
   server: {
@@ -32,7 +33,7 @@ export const Route = createFileRoute("/api/players/")({
           const [players, count] = await Promise.all([
             prisma.player.findMany({
               where,
-              select: { id: true, name: true, order: true },
+              select: { id: true, name: true, code: true, order: true },
               // id breaks ties so pages and the reorder view agree when orders repeat
               orderBy: [{ order: "asc" as const }, { id: "asc" as const }],
               ...(paginated
@@ -60,8 +61,8 @@ export const Route = createFileRoute("/api/players/")({
             prisma.player,
           );
           const player = await prisma.player.create({
-            data: { userId, name: newName },
-            select: { id: true, name: true },
+            data: { userId, name: newName, code: (await newPlayerCodes(userId, 1))[0] },
+            select: { id: true, name: true, code: true },
           });
           return Response.json(player, { status: 201 });
         } catch {

@@ -18,7 +18,7 @@ import { getRecords } from "@/services/get-records";
 // Stable while loading, so effects depending on the list don't re-run every render.
 const NO_ITEMS: never[] = [];
 
-type PlayerSimple = Pick<Player, "id" | "name" | "order">;
+type PlayerSimple = Pick<Player, "id" | "name" | "code" | "order">;
 
 export interface PlayersParams {
   page?: string | null;

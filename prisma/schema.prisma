@@ -132,6 +132,8 @@ model Player {
   id          String       @id @default(auto()) @map("_id") @db.ObjectId
   userId      String
   name        String
+  /// Short handle, unique among the owner's players, used in links.
+  code        String?
   image       String?
   teamId      String?      @db.ObjectId
   teamPlayers TeamPlayer[]
@@ -142,6 +144,7 @@ model Player {
   playerBatEvents  BallEvent[] @relation("playerBatsman")
   playerBallEvents BallEvent[] @relation("playerBowler")
 
+  @@index([userId, code])
   @@map("players")
 }
 

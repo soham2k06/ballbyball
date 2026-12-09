@@ -10,7 +10,8 @@ import { Label } from "@/components/ui/label";
 import { Select } from "@/components/ui/select";
 
 type QueryType = string | null;
-type SetQueryType = React.Dispatch<React.SetStateAction<string | null>>;
+// eslint-disable-next-line no-unused-vars
+type SetQueryType = (value: string | null) => void;
 type Mode = "player" | "h2h" | "all";
 
 interface PlayerSelectionProps {

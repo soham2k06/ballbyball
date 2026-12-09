@@ -12,16 +12,19 @@ import DatePicker from "../records/date-picker";
 import PlayerSelection from "./player-selection";
 import RivalryCard from "./rivalry-card";
 import RivalryCardSkeleton from "./rivalry-card-skeleton";
+import { playerRef, usePlayerParam } from "./use-player-param";
 
 const GRID = "grid grid-cols-1 gap-2 min-[420px]:grid-cols-2 md:grid-cols-3 md:gap-3 lg:grid-cols-4";
 
 function RivalriesList() {
   const userRef = useUserRef();
   const ownerRef = useOwnerRef();
-  const { players } = usePlayers({ userRef });
-  const [player, setPlayer] = useQueryState("player");
-  const [batsman, setBatsman] = useQueryState("batsman");
-  const [bowler, setBowler] = useQueryState("bowler");
+  const { players, isFetched } = usePlayers({ userRef });
+  // Short keys and player codes keep shared links readable: ?bat=x7k&bowl=m2p
+  const [player, setPlayer, playerPending] = usePlayerParam("p", "player", players, isFetched);
+  const [batsman, setBatsman, batsmanPending] = usePlayerParam("bat", "batsman", players, isFetched);
+  const [bowler, setBowler, bowlerPending] = usePlayerParam("bowl", "bowler", players, isFetched);
+  const pending = playerPending || batsmanPending || bowlerPending;
   const [allState, setAllState] = useQueryState("all");
   const [date, setDate] = useQueryState("date");
 
@@ -31,6 +34,7 @@ function RivalriesList() {
     bowler,
     all: allState === "true",
     date,
+    enabled: !pending,
   });
   const hasQuery = !!player || !!batsman || !!bowler || !!allState;
 
@@ -55,7 +59,7 @@ function RivalriesList() {
         </div>
       </PlayerSelection>
 
-      {isFetching ? (
+      {isFetching || pending ? (
         <ul className={GRID}>
           {[...Array(8)].map((_, i) => (
             <RivalryCardSkeleton key={i} />
@@ -69,8 +73,8 @@ function RivalriesList() {
               rivalry={rivalry}
               player={player}
               shareUrl={shareUrl("/rivalries", ownerRef, {
-                batsman: rivalry.batsmanId,
-                bowler: rivalry.bowlerId,
+                bat: playerRef(players, rivalry.batsmanId),
+                bowl: playerRef(players, rivalry.bowlerId),
                 date,
               })}
               scope={date ? `Matches ${date.replace("..", " to ")}` : "All-time"}

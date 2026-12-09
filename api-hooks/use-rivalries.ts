@@ -11,7 +11,8 @@ export function useRivalries({
   bowler,
   all,
   date,
-}: Omit<GetRivalriesParams, "user">) {
+  enabled = true,
+}: Omit<GetRivalriesParams, "user"> & { enabled?: boolean }) {
   const userRef = useUserRef();
 
   const {
@@ -23,7 +24,7 @@ export function useRivalries({
     queryKey: ["rivalries", batsman, bowler, player, all, date, userRef],
     queryFn: () =>
       getRivalries({ player, batsman, bowler, all, date, user: userRef }),
-    enabled: !!player || !!batsman || !!bowler || !!all,
+    enabled: enabled && (!!player || !!batsman || !!bowler || !!all),
   });
 
   return {
