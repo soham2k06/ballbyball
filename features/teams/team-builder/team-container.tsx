@@ -7,6 +7,7 @@ import { cn } from "@/lib/utils";
 import { Input } from "@/components/ui/input";
 
 import type { BuilderPlayer } from "./index";
+import CapBadge from "@/components/cap-badge";
 
 interface TeamProps {
   index: number;
@@ -92,8 +93,9 @@ export const TeamContainer = memo(function Team({
             >
               <Crown className="size-3.5" />
             </button>
-            <span className="min-w-0 flex-1 truncate text-sm">
-              {player.name}
+            <span className="flex min-w-0 flex-1 items-center gap-1 text-sm">
+              <span className="truncate">{player.name}</span>
+              <CapBadge playerId={player.id} />
             </span>
             {showPoints && (
               <span className="shrink-0 text-[11px] tabular-nums text-muted-foreground">

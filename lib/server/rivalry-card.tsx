@@ -13,6 +13,7 @@ const W = 1080;
 const H = 1350;
 
 const name = z.string().min(1).max(60);
+const caps = z.array(z.enum(["orange", "purple"])).max(2).default([]);
 const count = z.number().int().min(0).max(100_000);
 
 export const rivalryCardSchema = z.object({
@@ -37,6 +38,8 @@ export const rivalryCardSchema = z.object({
     .max(CARD_MAX_BALLS),
   /** Where the numbers come from, e.g. "All-time" or "Sunday league · this innings". */
   scope: z.string().max(80),
+  batsmanCaps: caps,
+  bowlerCaps: caps,
 });
 
 export type RivalryCardInput = z.infer<typeof rivalryCardSchema>;
@@ -48,6 +51,47 @@ function bubbleColors(b: CardBall) {
   if (!b.extra && b.runs === 6) return { bg: C.gold, fg: "#451a03" };
   if (!b.extra && b.runs === 4) return { bg: "#10b981", fg: "#ecfdf5" };
   return { bg: C.panel, fg: b.runs || b.extra ? C.text : C.muted };
+}
+
+const CAP_COLORS = { orange: "#fb923c", purple: "#c084fc" } as const;
+
+/** Lucide's `Cap` icon, drawn inline since the card is rendered without React DOM. */
+function CapIcon({ color }: { color: string }) {
+  return (
+    <svg width={26} height={26} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round">
+      <path d="M11.04 4.017a12 12 0 0 0-2.631 11.101" />
+      <path d="M5 16c3.298 0 6-3 10-3a8 8 0 0 1 6.81 3.799 1.33 1.33 0 0 1 .19.701.5.5 0 0 1-.5.5c-.732.001-2.04-1.004-3.5-1-3.005.008-5.197 2.982-8 3-2.761 0-5-1.79-5-4-1.5 0-2.543-.664-2.713-1.3A8.5 8.5 0 1 1 19 12.5a8.6 8.6 0 0 1-.131 1.496" />
+    </svg>
+  );
+}
+
+/** Role label ("BATTER") followed by any caps the player holds. */
+function RoleLine({ label, color, caps }: { label: string; color: string; caps: ("orange" | "purple")[] }) {
+  return (
+    <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
+      <span style={{ fontSize: 24, letterSpacing: 4, color }}>{label}</span>
+      {caps.map((cap) => (
+        <div
+          key={cap}
+          style={{
+            display: "flex",
+            alignItems: "center",
+            gap: 8,
+            padding: "4px 14px 4px 10px",
+            borderRadius: 999,
+            background: "rgba(255,255,255,0.08)",
+            fontSize: 20,
+            fontWeight: 700,
+            letterSpacing: 3,
+            color: CAP_COLORS[cap],
+          }}
+        >
+          <CapIcon color={CAP_COLORS[cap]} />
+          {`${cap.toUpperCase()} CAP`}
+        </div>
+      ))}
+    </div>
+  );
 }
 
 function Stat({ label, value, accent }: { label: string; value: string | number; accent?: string }) {
@@ -89,12 +133,12 @@ export async function rivalryCardResponse(r: RivalryCardInput) {
       {/* Names */}
       <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
         <div style={{ display: "flex", flexDirection: "column" }}>
-          <span style={{ fontSize: 24, letterSpacing: 4, color: C.accent }}>BATTER</span>
+          <RoleLine label="BATTER" color={C.accent} caps={r.batsmanCaps} />
           <span style={{ fontSize: 80, fontWeight: 900, lineHeight: 1.1, ...ellipsis }}>{r.batsman}</span>
         </div>
         <span style={{ fontSize: 34, fontWeight: 700, color: C.muted }}>vs</span>
         <div style={{ display: "flex", flexDirection: "column" }}>
-          <span style={{ fontSize: 24, letterSpacing: 4, color: C.gold }}>BOWLER</span>
+          <RoleLine label="BOWLER" color={C.gold} caps={r.bowlerCaps} />
           <span style={{ fontSize: 80, fontWeight: 900, lineHeight: 1.1, ...ellipsis }}>{r.bowler}</span>
         </div>
       </div>

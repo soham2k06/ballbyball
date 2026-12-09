@@ -35,6 +35,7 @@ import {
 import { Input } from "@/components/ui/input";
 import LoadingButton from "@/components/ui/loading-button";
 import { Skeleton } from "@/components/ui/skeleton";
+import CapBadge from "@/components/cap-badge";
 
 interface AddUpdateTeamDialogProps extends OverlayStateProps {
   teamToUpdate?: UpdateTeamSchema & { matchId: string | null };
@@ -201,6 +202,7 @@ function AddUpdateTeamDialog({
                                     <span className={cn("truncate text-sm", selected && "font-medium")}>
                                       {player.name}
                                     </span>
+                                    <CapBadge playerId={player.id} className="-ml-1.5" />
                                   </label>
                                   {selected && (
                                     <button

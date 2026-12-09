@@ -3,11 +3,14 @@ import { useState } from "react";
 import { Loader2, Share2 } from "lucide-react";
 import { toast } from "sonner";
 
+import { useCaps } from "@/contexts/caps-context";
+import { capsOf } from "@/lib/scoring";
 import { share } from "@/lib/share";
 import { CARD_MAX_BALLS } from "@/lib/scoring/card";
 import { cn, round } from "@/lib/utils";
 import type { RivalriesResult } from "@/types";
 
+import CapBadge from "@/components/cap-badge";
 import ProgressSplit from "@/components/progress-split";
 
 import BallSummary from "../match/scorer/ball-summary";
@@ -48,6 +51,7 @@ function RivalryCard({
   scope?: string;
 }) {
   const [sharing, setSharing] = useState(false);
+  const caps = useCaps();
 
   async function handleShare() {
     setSharing(true);
@@ -61,6 +65,8 @@ function RivalryCard({
           // Same order as on screen: in-match lists run oldest first, all-time ones newest first.
           recentBalls: inMatch ? rivalry.recentBalls.slice(-CARD_MAX_BALLS) : rivalry.recentBalls.slice(0, CARD_MAX_BALLS),
           scope: scope ?? (inMatch ? "In this innings" : "All-time"),
+          batsmanCaps: capsOf(caps, rivalry.batsmanId),
+          bowlerCaps: capsOf(caps, rivalry.bowlerId),
         }),
       });
       if (!res.ok) throw new Error("Couldn't create the rivalry card");
@@ -85,8 +91,9 @@ function RivalryCard({
       <div className="flex items-center gap-2">
         <div className="min-w-0 flex-1">
           <p className="text-[10px] font-semibold uppercase tracking-wide text-primary">Batter</p>
-          <p className={cn("truncate font-semibold", dim(rivalry.batsmanId) && "font-normal text-muted-foreground")}>
-            {rivalry.batsman}
+          <p className={cn("flex items-center gap-1 font-semibold", dim(rivalry.batsmanId) && "font-normal text-muted-foreground")}>
+            <span className="truncate">{rivalry.batsman}</span>
+            <CapBadge playerId={rivalry.batsmanId} />
           </p>
         </div>
         <span className="shrink-0 rounded-full bg-muted px-2 py-0.5 text-[10px] font-bold text-muted-foreground">
@@ -96,8 +103,9 @@ function RivalryCard({
           <p className="text-[10px] font-semibold uppercase tracking-wide text-amber-600 dark:text-amber-400">
             Bowler
           </p>
-          <p className={cn("truncate font-semibold", dim(rivalry.bowlerId) && "font-normal text-muted-foreground")}>
-            {rivalry.bowler}
+          <p className={cn("flex items-center justify-end gap-1 font-semibold", dim(rivalry.bowlerId) && "font-normal text-muted-foreground")}>
+            <CapBadge playerId={rivalry.bowlerId} />
+            <span className="truncate">{rivalry.bowler}</span>
           </p>
         </div>
       </div>

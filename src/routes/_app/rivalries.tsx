@@ -2,6 +2,8 @@ import { createFileRoute } from "@tanstack/react-router";
 
 import { requireSessionOrShare } from "@/lib/auth/guards";
 
+import { CapsProvider } from "@/contexts/caps-context";
+
 import RivalriesList from "@/features/rivalries";
 
 export const Route = createFileRoute("/_app/rivalries")({
@@ -29,7 +31,9 @@ function Rivalries() {
           Head-to-head records between batters and bowlers.
         </p>
       </div>
-      <RivalriesList />
+      <CapsProvider>
+        <RivalriesList />
+      </CapsProvider>
     </div>
   );
 }

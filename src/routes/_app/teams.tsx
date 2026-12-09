@@ -3,6 +3,8 @@ import { createFileRoute } from "@tanstack/react-router";
 import { requireSessionOrShare } from "@/lib/auth/guards";
 import { loadSharedUserName } from "@/lib/server-data.functions";
 
+import { CapsProvider } from "@/contexts/caps-context";
+
 import TeamList from "@/features/teams/list";
 
 export const Route = createFileRoute("/_app/teams")({
@@ -24,5 +26,9 @@ export const Route = createFileRoute("/_app/teams")({
 function Page() {
   const sharedName = Route.useLoaderData();
   const { user: userRef } = Route.useSearch();
-  return <TeamList userRef={userRef ?? null} sharedName={sharedName} />;
+  return (
+    <CapsProvider>
+      <TeamList userRef={userRef ?? null} sharedName={sharedName} />
+    </CapsProvider>
+  );
 }

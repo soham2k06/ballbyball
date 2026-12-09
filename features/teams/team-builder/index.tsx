@@ -31,6 +31,7 @@ import { Input } from "@/components/ui/input";
 import LoadingButton from "@/components/ui/loading-button";
 
 import { TeamContainer } from "./team-container";
+import CapBadge from "@/components/cap-badge";
 
 export interface BuilderPlayer extends PlayerSimplified {
   points?: number;
@@ -233,10 +234,11 @@ function TeamBuilder() {
                       key={player.id}
                       className="flex items-center gap-1.5 py-1 pl-3 pr-1"
                     >
-                      <span className="min-w-0 flex-1 truncate text-sm">
-                        {player.name}
+                      <span className="flex min-w-0 flex-1 items-center gap-1 text-sm">
+                        <span className="truncate">{player.name}</span>
+                        <CapBadge playerId={player.id} />
                         {isSorted && (
-                          <span className="ml-1.5 text-xs tabular-nums text-muted-foreground">
+                          <span className="ml-0.5 shrink-0 text-xs tabular-nums text-muted-foreground">
                             {Math.round(player.points ?? 0)} pts
                           </span>
                         )}

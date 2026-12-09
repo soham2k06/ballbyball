@@ -11,6 +11,14 @@ export interface CapHolders {
   purple: { id: string; wickets: number; economy: number } | null;
 }
 
+/** Caps a player holds, orange first. */
+export function capsOf(holders: CapHolders, playerId: string): CapKind[] {
+  return [
+    ...(holders.orange?.id === playerId ? (["orange"] as const) : []),
+    ...(holders.purple?.id === playerId ? (["purple"] as const) : []),
+  ];
+}
+
 interface CapRecord {
   id: string;
   batBalls: RecordBall[];

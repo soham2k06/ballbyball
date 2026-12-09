@@ -9,6 +9,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import CapBadge from "@/components/cap-badge";
 
 interface TeamPlayersProps {
   showingTeam:
@@ -62,7 +63,10 @@ function TeamPlayers({ showingTeam, onClose, open }: TeamPlayersProps) {
                   className="flex items-center gap-2.5 rounded-lg border bg-card px-2.5 py-2"
                 >
                   <Initials name={player.name} className="size-8 text-[11px]" />
-                  <span className="min-w-0 flex-1 truncate text-sm font-medium">{player.name}</span>
+                  <span className="flex min-w-0 flex-1 items-center gap-1 text-sm font-medium">
+                    <span className="truncate">{player.name}</span>
+                    <CapBadge playerId={player.id} />
+                  </span>
                   {isCaptain ? (
                     <span className="flex shrink-0 items-center gap-1 rounded-full bg-amber-500/15 px-2 py-0.5 text-[10px] font-bold uppercase text-amber-700 dark:text-amber-400">
                       <Crown className="size-3" /> C
