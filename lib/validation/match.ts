@@ -2,7 +2,7 @@ import { z } from "zod";
 
 export const createMatchSchema = z.object({
   name: z
-    .string({ required_error: "Name is required" })
+    .string({ error: "Name is required" })
     .min(1, { message: "Name is required" }),
   teamIds: z
     .array(z.string())
@@ -10,8 +10,7 @@ export const createMatchSchema = z.object({
     .max(2, { message: "Select only 2 teams" }),
   overs: z
     .number({
-      required_error: "Overs is required",
-      invalid_type_error: "Invalid Number",
+      error: (issue) => (issue.input === undefined ? "Overs is required" : "Invalid Number"),
     })
     .min(1, "Overs must be greater than 0")
     .max(50),

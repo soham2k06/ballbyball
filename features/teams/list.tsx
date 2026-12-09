@@ -1,8 +1,6 @@
-"use client";
-
 import { useEffect, useRef, useState } from "react";
 
-import Link from "next/link";
+import { Link } from "@tanstack/react-router";
 
 import { Player } from "@prisma/client";
 import { useQueryClient } from "@tanstack/react-query";
@@ -197,7 +195,7 @@ function TeamList({
             !playersLoading &&
             !playersCount && (
               <Button asChild variant="outline">
-                <Link href="/players">Add players</Link>
+                <Link to="/players">Add players</Link>
               </Button>
             )
           }

@@ -1,18 +1,15 @@
-"use client";
-
 import { useState } from "react";
 
-import Image from "next/image";
-import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { Link } from "@tanstack/react-router";
 
 import { Eye, Link2, LogOut, Menu, X } from "lucide-react";
-import { Session } from "next-auth";
-import { signOut } from "next-auth/react";
 import { toast } from "sonner";
 
+import { signOut } from "@/lib/auth/client";
+import { useAppSession } from "@/lib/auth/use-session";
 import { navItems } from "@/lib/constants";
 import { abbreviateEntity } from "@/lib/utils";
+import { useUserRef } from "@/lib/hooks/use-user-ref";
 
 import {
   Drawer,
@@ -34,18 +31,11 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "./ui/dropdown-menu";
-import { Skeleton } from "./ui/skeleton";
 import { TypographyH2 } from "./ui/typography";
 
-function Nav({
-  session,
-  loading,
-}: {
-  session: Session | null;
-  loading?: boolean;
-}) {
-  const searchParams = useSearchParams();
-  const userRef = searchParams.get("user");
+function Nav() {
+  const session = useAppSession();
+  const userRef = useUserRef();
 
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
 
@@ -61,17 +51,18 @@ function Nav({
     <nav className="sticky top-0 z-10 border-b bg-card py-4 max-xl:p-4">
       <div className="mx-auto flex max-w-7xl items-center justify-between">
         <Link
-          href={userRef ? `/?user=${userRef}` : "/"}
+          to="/"
+          search={{ user: userRef ?? undefined }}
           className="inline-flex items-center gap-2"
         >
-          <Image src="/logo.png" alt="Logo" width={40} height={40} />
+          <img src="/logo.png" alt="Logo" width={40} height={40} />
           <h2 className="hidden text-2xl font-semibold tracking-tighter lg:block">
             ballbyball.
           </h2>
         </Link>
         <ul className="hidden md:flex">
           {navItems.map((item) => (
-            <NavItem key={item.name} href={item.href}>
+            <NavItem key={item.name} to={item.href}>
               {item.name}
             </NavItem>
           ))}
@@ -89,9 +80,7 @@ function Nav({
                 <Eye className="size-5" />
               </div>
             )}
-            {loading ? (
-              <Skeleton className="size-10 animate-pulse rounded-full text-center leading-10" />
-            ) : session ? (
+            {session ? (
               <DropdownMenu>
                 <DropdownMenuTrigger className="focus:outline-none">
                   <Avatar>
@@ -125,7 +114,10 @@ function Nav({
                     <Link2 /> Copy share link
                   </DropdownMenuItem>
                   <DropdownMenuSeparator />
-                  <DropdownMenuItem variant="destructive" onClick={() => signOut()}>
+                  <DropdownMenuItem
+                    variant="destructive"
+                    onClick={() => signOut()}
+                  >
                     <LogOut /> Sign out
                   </DropdownMenuItem>
                 </DropdownMenuContent>
@@ -147,8 +139,8 @@ function Nav({
               <X className="size-5" />
             </Button>
             <DrawerHeader className="mb-4 text-left">
-              <Link href="/" className="inline-flex items-center gap-2">
-                <Image src="/logo.png" alt="Logo" width={40} height={40} />
+              <Link to="/" className="inline-flex items-center gap-2">
+                <img src="/logo.png" alt="Logo" width={40} height={40} />
                 <TypographyH2 className="text-2xl font-semibold tracking-tighter">
                   ballbyball.
                 </TypographyH2>
@@ -158,7 +150,7 @@ function Nav({
               {navItems.map((item) => (
                 <NavItem
                   key={item.name}
-                  href={item.href}
+                  to={item.href}
                   onClick={() => setIsDrawerOpen(false)}
                 >
                   {item.name}

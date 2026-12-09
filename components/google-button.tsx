@@ -1,6 +1,4 @@
-"use client";
-
-import { signIn } from "next-auth/react";
+import { signInWithGoogle } from "@/lib/auth/client";
 
 import GoogleIcon from "./google-icon";
 import { Button } from "./ui/button";
@@ -10,7 +8,7 @@ function GoogleButton() {
     <Button
       className="gap-2"
       variant="outline"
-      onClick={() => signIn("google")}
+      onClick={() => signInWithGoogle()}
     >
       <GoogleIcon />
       Sign in

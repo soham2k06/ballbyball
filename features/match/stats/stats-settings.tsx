@@ -1,7 +1,5 @@
 import { useEffect, useState } from "react";
 
-import Image from "next/image";
-
 import {
   BarChartBig,
   ChevronRight,
@@ -229,7 +227,7 @@ function StatsAndSettings({ match, scorer, readOnly }: StatsAndSettingsProps) {
                   <SettingsGroup label="At the crease">
                     <SettingsRow
                       icon={
-                        <Image
+                        <img
                           src="/icons/bat.png"
                           alt=""
                           width={18}
@@ -243,7 +241,7 @@ function StatsAndSettings({ match, scorer, readOnly }: StatsAndSettingsProps) {
                     />
                     <SettingsRow
                       icon={
-                        <Image
+                        <img
                           src="/icons/ball.png"
                           alt=""
                           width={18}

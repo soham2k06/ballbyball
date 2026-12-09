@@ -1,5 +1,4 @@
-import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { Link } from "@tanstack/react-router";
 
 import { Edit, Eye, MoreVertical, Play, Trash2 } from "lucide-react";
 
@@ -7,6 +6,7 @@ import { matchSetup } from "@/lib/hooks/use-scorer";
 import { oversStr, replay, resultOf, round } from "@/lib/scoring";
 import { cn } from "@/lib/utils";
 import { UpdateMatchSchema } from "@/lib/validation/match";
+import { useUserRef } from "@/lib/hooks/use-user-ref";
 import { MatchExtended } from "@/types";
 
 import { Button } from "@/components/ui/button";
@@ -35,8 +35,7 @@ const dateFmt = new Intl.DateTimeFormat("en-IN", {
 });
 
 function MatchCard({ match, setMatchToDelete, setMatchToUpdate }: MatchProps) {
-  const searchParams = useSearchParams();
-  const userRef = searchParams.get("user");
+  const userRef = useUserRef();
 
   const state =
     match.teams.length === 2
@@ -68,7 +67,11 @@ function MatchCard({ match, setMatchToDelete, setMatchToUpdate }: MatchProps) {
     return `${inn.battingTeam.name} need ${need} off ${left} ball${left === 1 ? "" : "s"}`;
   })();
 
-  const href = `/match/${match.id}${userRef ? `?user=${userRef}` : ""}`;
+  const linkProps = {
+    to: "/match/$matchId",
+    params: { matchId: match.id },
+    search: { user: userRef ?? undefined },
+  } as const;
   const canScore = live && !userRef;
 
   return (
@@ -134,7 +137,7 @@ function MatchCard({ match, setMatchToDelete, setMatchToUpdate }: MatchProps) {
       </div>
 
       <Link
-        href={href}
+        {...linkProps}
         className="flex flex-1 flex-col px-4 pb-3 pt-2 focus-visible:outline-none"
       >
         <h3 className="truncate text-base font-semibold leading-tight">
@@ -212,7 +215,7 @@ function MatchCard({ match, setMatchToDelete, setMatchToUpdate }: MatchProps) {
           variant={canScore ? "default" : "outline"}
           className="w-full"
         >
-          <Link href={href}>
+          <Link {...linkProps}>
             {canScore ? (
               <>
                 <Play className="mr-1.5 size-4" />{" "}

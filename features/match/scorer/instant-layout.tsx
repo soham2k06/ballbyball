@@ -1,10 +1,8 @@
-"use client";
-
 import { useEffect, useState } from "react";
 
-import { deleteCookie, getCookie, setCookie } from "cookies-next";
 import { Target, Undo2 } from "lucide-react";
 
+import { deleteCookie, getCookie, setCookie } from "@/lib/cookies";
 import { currentOver, inningsTotals } from "@/lib/scoring";
 import { parseLegacyType } from "@/lib/scoring/legacy";
 

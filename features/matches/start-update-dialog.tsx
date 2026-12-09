@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 
-import { useRouter } from "next/navigation";
+import { useNavigate } from "@tanstack/react-router";
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { AlertTriangle, Loader2, Minus, Plus, Search } from "lucide-react";
@@ -52,10 +52,10 @@ function StartUpdateMatchDialog({
   teams,
   isTeamsFetching,
 }: StartUpdateMatchDialogProps) {
-  const router = useRouter();
+  const navigate = useNavigate();
   const [isMatchNameModified, setIsMatchNameModified] = useState(false);
 
-  const form = useForm<CreateMatchSchema | UpdateMatchSchema>({
+  const form = useForm<CreateMatchSchema>({
     resolver: zodResolver(createMatchSchema),
     defaultValues: {
       name: "",
@@ -90,7 +90,7 @@ function StartUpdateMatchDialog({
 
   const isPending = isCreating || isUpdating;
 
-  async function onSubmit(data: CreateMatchSchema | UpdateMatchSchema) {
+  async function onSubmit(data: CreateMatchSchema) {
     if (matchToUpdate) {
       updateMutate(
         { ...data, id: matchToUpdate.id },
@@ -104,11 +104,11 @@ function StartUpdateMatchDialog({
 
       return;
     } else {
-      createMutate(data as CreateMatchSchema, {
+      createMutate(data, {
         onSuccess: (result) => {
           reset();
           setOpen(false);
-          router.push(`/match/${result.id}`);
+          navigate({ to: "/match/$matchId", params: { matchId: result.id } });
         },
       });
     }

@@ -1,8 +1,6 @@
-"use client";
-
 import { useState } from "react";
 
-import Link from "next/link";
+import { Link } from "@tanstack/react-router";
 
 import { TeamWithPlayers } from "@/types";
 
@@ -66,7 +64,7 @@ function StartMatchButton({
               Close
             </Button>
             <Button asChild>
-              <Link href="/teams">Create team</Link>
+              <Link to="/teams">Create team</Link>
             </Button>
           </DialogFooter>
         </DialogContent>

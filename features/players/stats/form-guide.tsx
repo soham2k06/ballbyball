@@ -1,11 +1,11 @@
-import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { Link } from "@tanstack/react-router";
 
 import { ChevronRight, TrendingUp } from "lucide-react";
 
 import { usePlayerMatches } from "@/api-hooks/use-player-matches";
 import { getOverStr } from "@/lib/utils";
 import { cn } from "@/lib/utils";
+import { useUserRef } from "@/lib/hooks/use-user-ref";
 import type { PlayerMatches } from "@/types";
 
 import { Skeleton } from "@/components/ui/skeleton";
@@ -42,7 +42,7 @@ export function FormGuide({
   playerId: string;
   onShowAll?: () => void;
 }) {
-  const userRef = useSearchParams().get("user");
+  const userRef = useUserRef();
   const { data, isLoading } = usePlayerMatches(playerId);
   const recent = (data ?? []).filter(played).slice(0, FORM_SIZE).reverse();
 
@@ -89,7 +89,9 @@ export function FormGuide({
               return (
                 <li key={m.id} className="min-w-0">
                   <Link
-                    href={`/match/${m.id}${userRef ? `?user=${userRef}` : ""}`}
+                    to="/match/$matchId"
+                params={{ matchId: m.id }}
+                search={{ user: userRef ?? undefined }}
                     title={`${m.name} · ${m.winInfo}`}
                     aria-label={`${m.name}: ${m.winInfo}`}
                     className={cn(

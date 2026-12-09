@@ -23,7 +23,9 @@ export const matchTeamsInclude = {
       select: {
         id: true,
         name: true,
-        teamPlayers: { select: { player: { select: { id: true, name: true } } } },
+        teamPlayers: {
+          select: { player: { select: { id: true, name: true } } },
+        },
       },
     },
   },
@@ -61,13 +63,22 @@ export function setupOf(match: {
   allowSinglePlayer: boolean;
   teams: { id: string; name: string; playerIds: string[] }[];
 }): MatchSetup {
-  if (match.teams.length !== 2) throw new Error("Match must have exactly 2 teams");
+  if (match.teams.length !== 2)
+    throw new Error("Match must have exactly 2 teams");
   return {
     overs: match.overs,
     allowSinglePlayer: match.allowSinglePlayer,
     teams: [
-      { id: match.teams[0].id, name: match.teams[0].name, playerIds: match.teams[0].playerIds },
-      { id: match.teams[1].id, name: match.teams[1].name, playerIds: match.teams[1].playerIds },
+      {
+        id: match.teams[0].id,
+        name: match.teams[0].name,
+        playerIds: match.teams[0].playerIds,
+      },
+      {
+        id: match.teams[1].id,
+        name: match.teams[1].name,
+        playerIds: match.teams[1].playerIds,
+      },
     ],
   };
 }

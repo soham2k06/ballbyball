@@ -1,14 +1,24 @@
 import { Prisma } from "@prisma/client";
 
 import prisma from "@/lib/db/prisma";
-import { hasBatted, replay, resultOf, type Ball, type MatchSetup, type RecordBall } from "@/lib/scoring";
+import {
+  hasBatted,
+  replay,
+  resultOf,
+  type Ball,
+  type MatchSetup,
+  type RecordBall,
+} from "@/lib/scoring";
 import { fielderOf } from "@/lib/scoring/rules";
 import type { RecordType } from "@/types";
 
 import { ballSelect } from "./match";
 
 /** Loads matches with their balls and both rosters (teams[0] bats first). */
-export async function loadMatchesWithBalls(where: Prisma.MatchWhereInput, take?: number) {
+export async function loadMatchesWithBalls(
+  where: Prisma.MatchWhereInput,
+  take?: number,
+) {
   const matches = await prisma.match.findMany({
     where,
     orderBy: { createdAt: "desc" },
@@ -28,7 +38,9 @@ export async function loadMatchesWithBalls(where: Prisma.MatchWhereInput, take?:
             select: {
               id: true,
               name: true,
-              teamPlayers: { select: { player: { select: { id: true, name: true } } } },
+              teamPlayers: {
+                select: { player: { select: { id: true, name: true } } },
+              },
             },
           },
         },
@@ -48,8 +60,16 @@ export async function loadMatchesWithBalls(where: Prisma.MatchWhereInput, take?:
         overs: m.overs,
         allowSinglePlayer: m.allowSinglePlayer,
         teams: [
-          { id: teams[0].id, name: teams[0].name, playerIds: teams[0].players.map((p) => p.id) },
-          { id: teams[1].id, name: teams[1].name, playerIds: teams[1].players.map((p) => p.id) },
+          {
+            id: teams[0].id,
+            name: teams[0].name,
+            playerIds: teams[0].players.map((p) => p.id),
+          },
+          {
+            id: teams[1].id,
+            name: teams[1].name,
+            playerIds: teams[1].players.map((p) => p.id),
+          },
         ],
       };
       const balls = m.ballEvents as Ball[];
@@ -68,7 +88,9 @@ export async function loadMatchesWithBalls(where: Prisma.MatchWhereInput, take?:
     });
 }
 
-export type LoadedMatchWithBalls = Awaited<ReturnType<typeof loadMatchesWithBalls>>[number];
+export type LoadedMatchWithBalls = Awaited<
+  ReturnType<typeof loadMatchesWithBalls>
+>[number];
 
 /** Per-player record data across matches, used by the records pages. */
 export function buildRecords(matches: LoadedMatchWithBalls[]): RecordType[] {
@@ -89,7 +111,9 @@ export function buildRecords(matches: LoadedMatchWithBalls[]): RecordType[] {
   };
 
   for (const m of matches) {
-    const names = new Map(m.teams.flatMap((t) => t.players.map((p) => [p.id, p.name] as const)));
+    const names = new Map(
+      m.teams.flatMap((t) => t.players.map((p) => [p.id, p.name] as const)),
+    );
     const involved = new Set<string>();
 
     for (const b of m.balls) {

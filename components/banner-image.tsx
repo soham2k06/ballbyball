@@ -1,7 +1,3 @@
-"use client";
-
-import Image from "next/image";
-
 import { useTheme } from "next-themes";
 
 function BannerImage() {
@@ -10,7 +6,7 @@ function BannerImage() {
   const activeTheme = theme === "system" ? systemTheme : theme || "light";
 
   return (
-    <Image
+    <img
       src={`/banner-demo-${activeTheme}.png`}
       alt="Cricket Scorer demo"
       width={320}

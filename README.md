@@ -24,14 +24,14 @@ https://github.com/user-attachments/assets/7f0ce100-c672-43ef-996c-f0c5c69d4c9a
 
 ## Tech Stack:
 
-- **Core:** React.js, Next.js, Typescript
+- **Core:** React.js, TanStack Start (Vite), Typescript
 
 
-- **Backend:** MongoDB, Prisma, Next.js API routes, server actions
+- **Backend:** MongoDB, Prisma, TanStack Start server routes, server functions
 - **UI:** Tailwind CSS, shadcn-ui
-- **Authentication:** next-auth
+- **Authentication:** Better Auth
 - **Deployment:** Vercel
-- **Other:** tanstack react query, recharts, react-hook-form, zod, sonner, cookies-next, next-themes
+- **Other:** tanstack react query, recharts, react-hook-form, zod, sonner, nuqs, next-themes
 
 ## Support:
 

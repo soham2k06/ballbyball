@@ -1,8 +1,9 @@
-import { useSearchParams } from "next/navigation";
 
 import { useQuery } from "@tanstack/react-query";
 
 import { getRivalries, GetRivalriesParams } from "@/services/get-rivalries";
+
+import { useUserRef } from "@/lib/hooks/use-user-ref";
 
 export function useRivalries({
   player,
@@ -11,8 +12,7 @@ export function useRivalries({
   all,
   date,
 }: Omit<GetRivalriesParams, "user">) {
-  const sp = useSearchParams();
-  const userRef = sp.get("user");
+  const userRef = useUserRef();
 
   const {
     data: rivalries,

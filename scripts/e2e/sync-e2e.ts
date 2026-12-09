@@ -29,8 +29,8 @@ import { httpTransport } from "../../lib/sync/http-transport";
 import { MatchSync, sameData, type KeyValueStorage, type Transport } from "../../lib/sync/match-sync";
 
 const BASE = process.env.E2E_BASE ?? "http://localhost:3100";
-const { token } = JSON.parse(readFileSync(process.argv[2], "utf8"));
-const headers = { cookie: `authjs.session-token=${token}` };
+const { cookie } = JSON.parse(readFileSync(process.argv[2], "utf8"));
+const headers = { cookie };
 const run = `E2E ${Date.now().toString(36)}`;
 
 let passed = 0;

@@ -1,6 +1,4 @@
-"use client";
-
-import Link from "next/link";
+import { Link } from "@tanstack/react-router";
 
 import { Eye, Search, X, type LucideIcon } from "lucide-react";
 
@@ -51,7 +49,7 @@ export function SharedViewBanner({ name }: { name?: string | null }) {
         <span className="text-muted-foreground"> · read only</span>
       </p>
       <Button asChild size="sm" variant="ghost" className="shrink-0 text-primary">
-        <Link href="/matches">My matches</Link>
+        <Link to="/matches">My matches</Link>
       </Button>
     </div>
   );

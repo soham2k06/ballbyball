@@ -1,5 +1,3 @@
-"use client";
-
 import { getCompactPaginationPages, getPaginationPages } from "@/lib/pagination";
 import { cn } from "@/lib/utils";
 

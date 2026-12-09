@@ -1,5 +1,3 @@
-"use client";
-
 import { useMatch } from "@/lib/hooks";
 
 import ScorerLayout from "./main-layout";
