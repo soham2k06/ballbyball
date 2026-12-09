@@ -59,3 +59,9 @@ export interface SyncConflict {
   error: "conflict";
   revision: number;
 }
+
+/** Poll response for live (shared) viewers. */
+export interface RevisionResponse {
+  revision: number;
+  hasEnded: boolean;
+}

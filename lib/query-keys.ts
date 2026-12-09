@@ -9,5 +9,6 @@ export const queryKeys = {
   matches: {
     all: (params?: object) => ["matches", params ?? {}] as const,
     detail: (id: string) => ["matches", id] as const,
+    revision: (id: string) => ["matches", id, "revision"] as const,
   },
 } as const;

@@ -36,6 +36,7 @@ import { Route as ApiTeamsIdRouteImport } from './routes/api/teams/$id'
 import { Route as ApiTeamsMultipleRouteImport } from './routes/api/teams/multiple'
 import { Route as ApiMatchesIdIndexRouteImport } from './routes/api/matches/$id/index'
 import { Route as ApiMatchesIdCardRouteImport } from './routes/api/matches/$id/card'
+import { Route as ApiMatchesIdRevisionRouteImport } from './routes/api/matches/$id/revision'
 import { Route as ApiMatchesIdRivalriesRouteImport } from './routes/api/matches/$id/rivalries'
 import { Route as ApiMatchesIdSyncRouteImport } from './routes/api/matches/$id/sync'
 import { Route as ApiPlayersMatchesIdRouteImport } from './routes/api/players/matches/$id'
@@ -175,6 +176,11 @@ const ApiMatchesIdCardRoute = ApiMatchesIdCardRouteImport.update({
   path: '/api/matches/$id/card',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiMatchesIdRevisionRoute = ApiMatchesIdRevisionRouteImport.update({
+  id: '/api/matches/$id/revision',
+  path: '/api/matches/$id/revision',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiMatchesIdRivalriesRoute = ApiMatchesIdRivalriesRouteImport.update({
   id: '/api/matches/$id/rivalries',
   path: '/api/matches/$id/rivalries',
@@ -222,6 +228,7 @@ export interface FileRoutesByFullPath {
   '/api/super-admin/': typeof ApiSuperAdminIndexRoute
   '/api/teams/': typeof ApiTeamsIndexRoute
   '/api/matches/$id/card': typeof ApiMatchesIdCardRoute
+  '/api/matches/$id/revision': typeof ApiMatchesIdRevisionRoute
   '/api/matches/$id/rivalries': typeof ApiMatchesIdRivalriesRoute
   '/api/matches/$id/sync': typeof ApiMatchesIdSyncRoute
   '/api/players/matches/$id': typeof ApiPlayersMatchesIdRoute
@@ -254,6 +261,7 @@ export interface FileRoutesByTo {
   '/api/super-admin': typeof ApiSuperAdminIndexRoute
   '/api/teams': typeof ApiTeamsIndexRoute
   '/api/matches/$id/card': typeof ApiMatchesIdCardRoute
+  '/api/matches/$id/revision': typeof ApiMatchesIdRevisionRoute
   '/api/matches/$id/rivalries': typeof ApiMatchesIdRivalriesRoute
   '/api/matches/$id/sync': typeof ApiMatchesIdSyncRoute
   '/api/players/matches/$id': typeof ApiPlayersMatchesIdRoute
@@ -288,6 +296,7 @@ export interface FileRoutesById {
   '/api/super-admin/': typeof ApiSuperAdminIndexRoute
   '/api/teams/': typeof ApiTeamsIndexRoute
   '/api/matches/$id/card': typeof ApiMatchesIdCardRoute
+  '/api/matches/$id/revision': typeof ApiMatchesIdRevisionRoute
   '/api/matches/$id/rivalries': typeof ApiMatchesIdRivalriesRoute
   '/api/matches/$id/sync': typeof ApiMatchesIdSyncRoute
   '/api/players/matches/$id': typeof ApiPlayersMatchesIdRoute
@@ -322,6 +331,7 @@ export interface FileRouteTypes {
     | '/api/super-admin/'
     | '/api/teams/'
     | '/api/matches/$id/card'
+    | '/api/matches/$id/revision'
     | '/api/matches/$id/rivalries'
     | '/api/matches/$id/sync'
     | '/api/players/matches/$id'
@@ -354,6 +364,7 @@ export interface FileRouteTypes {
     | '/api/super-admin'
     | '/api/teams'
     | '/api/matches/$id/card'
+    | '/api/matches/$id/revision'
     | '/api/matches/$id/rivalries'
     | '/api/matches/$id/sync'
     | '/api/players/matches/$id'
@@ -387,6 +398,7 @@ export interface FileRouteTypes {
     | '/api/super-admin/'
     | '/api/teams/'
     | '/api/matches/$id/card'
+    | '/api/matches/$id/revision'
     | '/api/matches/$id/rivalries'
     | '/api/matches/$id/sync'
     | '/api/players/matches/$id'
@@ -415,6 +427,7 @@ export interface RootRouteChildren {
   ApiSuperAdminIndexRoute: typeof ApiSuperAdminIndexRoute
   ApiTeamsIndexRoute: typeof ApiTeamsIndexRoute
   ApiMatchesIdCardRoute: typeof ApiMatchesIdCardRoute
+  ApiMatchesIdRevisionRoute: typeof ApiMatchesIdRevisionRoute
   ApiMatchesIdRivalriesRoute: typeof ApiMatchesIdRivalriesRoute
   ApiMatchesIdSyncRoute: typeof ApiMatchesIdSyncRoute
   ApiPlayersMatchesIdRoute: typeof ApiPlayersMatchesIdRoute
@@ -613,6 +626,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiMatchesIdCardRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/matches/$id/revision': {
+      id: '/api/matches/$id/revision'
+      path: '/api/matches/$id/revision'
+      fullPath: '/api/matches/$id/revision'
+      preLoaderRoute: typeof ApiMatchesIdRevisionRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/matches/$id/rivalries': {
       id: '/api/matches/$id/rivalries'
       path: '/api/matches/$id/rivalries'
@@ -685,6 +705,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiSuperAdminIndexRoute: ApiSuperAdminIndexRoute,
   ApiTeamsIndexRoute: ApiTeamsIndexRoute,
   ApiMatchesIdCardRoute: ApiMatchesIdCardRoute,
+  ApiMatchesIdRevisionRoute: ApiMatchesIdRevisionRoute,
   ApiMatchesIdRivalriesRoute: ApiMatchesIdRivalriesRoute,
   ApiMatchesIdSyncRoute: ApiMatchesIdSyncRoute,
   ApiPlayersMatchesIdRoute: ApiPlayersMatchesIdRoute,

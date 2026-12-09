@@ -4,6 +4,8 @@ import {
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
+import { useEffect } from "react";
+
 import axios from "axios";
 
 import { queryKeys } from "@/lib/query-keys";
@@ -11,7 +13,9 @@ import {
   CreateMatchSchema,
   UpdateMatchSchema,
 } from "@/lib/validation/match";
+import type { RevisionResponse } from "@/lib/validation/sync";
 import { MatchExtended } from "@/types";
+
 
 // Stable while loading, so effects depending on the list don't re-run every render.
 const NO_ITEMS: never[] = [];
@@ -77,11 +81,42 @@ export function getMatchDetailQueryOptions(
   };
 }
 
+/** How often shared (read-only) viewers check for new balls. */
+const LIVE_POLL_MS = 4000;
+
 export function useMatch(id: string, userRef?: string | null) {
+  const qc = useQueryClient();
   const { data: match, isLoading, isFetched } = useQuery({
     ...getMatchDetailQueryOptions(id, userRef),
     enabled: !!id,
   });
+
+  // Live updates for shared viewers: poll the (tiny) revision while the match
+  // is in progress and the tab is visible; refetch the match when it changes.
+  const live = !!userRef && !!match && !match.hasEnded;
+  const { data: latest } = useQuery({
+    queryKey: queryKeys.matches.revision(id),
+    queryFn: async () => {
+      const { data } = await axios.get<RevisionResponse>(
+        `/api/matches/${id}/revision?user=${userRef}`,
+      );
+      return data;
+    },
+    enabled: live,
+    staleTime: 0,
+    refetchInterval: LIVE_POLL_MS,
+    refetchIntervalInBackground: false,
+    refetchOnWindowFocus: true,
+  });
+
+  useEffect(() => {
+    if (match && latest && latest.revision !== match.revision)
+      void qc.invalidateQueries({
+        queryKey: queryKeys.matches.detail(id),
+        exact: true,
+      });
+  }, [latest, match, id, qc]);
+
   return { match, isLoading, isFetched };
 }
 
