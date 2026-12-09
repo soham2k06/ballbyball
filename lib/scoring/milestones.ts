@@ -27,12 +27,12 @@ export const WIDE_TEASES = [5, 10];
 /** "n wickets for at most this many runs" counts as a collapse. */
 export const COLLAPSE_MAX_RUNS = 10;
 export const COLLAPSE_MIN_WICKETS = 3;
-/** Scoring bursts: at least `runs` off the last `balls` legal balls. */
+/** Scoring bursts: `runs` brought up within at most `balls` legal balls. */
 export const BLITZ = [
-  { balls: 6, runs: 18 },
-  { balls: 12, runs: 30 },
-  { balls: 18, runs: 40 },
-  { balls: 24, runs: 50 },
+  { runs: 18, balls: 6 },
+  { runs: 30, balls: 12 },
+  { runs: 40, balls: 18 },
+  { runs: 50, balls: 24 },
 ];
 /** Dry spells: at most `runs` off the last `balls` legal balls. */
 export const DROUGHT = [
@@ -88,31 +88,57 @@ function windowRuns(balls: Ball[], legal: number) {
   return null;
 }
 
-/** Longest window in `rules` that `balls` currently satisfies. */
-function longestSpell(balls: Ball[], rules: { balls: number; runs: number }[], hot: boolean) {
-  let best: { balls: number; runs: number } | null = null;
-  for (const rule of rules) {
+interface Spell {
+  /** Which rule qualified; a higher rank is a bigger spell. */
+  rank: number;
+  balls: number;
+  runs: number;
+}
+
+/** Longest drought window that `balls` currently ends in. */
+function droughtSpell(balls: Ball[]): Spell | null {
+  let best: Spell | null = null;
+  DROUGHT.forEach((rule, rank) => {
     const r = windowRuns(balls, rule.balls);
-    if (r !== null && (hot ? r >= rule.runs : r <= rule.runs)) best = { balls: rule.balls, runs: r };
+    if (r !== null && r <= rule.runs) best = { rank, balls: rule.balls, runs: r };
+  });
+  return best;
+}
+
+/**
+ * Biggest blitz `balls` currently ends in: the highest runs mark reached quickly enough,
+ * counting back the fewest legal balls it took to get there.
+ */
+function blitzSpell(balls: Ball[]): Spell | null {
+  let best: Spell | null = null;
+  let runs = 0;
+  let legal = 0;
+  let rank = 0;
+  for (let i = balls.length - 1; i >= 0 && rank < BLITZ.length; i--) {
+    runs += teamRuns(balls[i]);
+    if (isLegal(balls[i])) legal++;
+    while (rank < BLITZ.length && legal > BLITZ[rank].balls) rank++;
+    // Marks this window brought up in time (the loop above skipped any it ran out of balls for).
+    while (rank < BLITZ.length && runs >= BLITZ[rank].runs) best = { rank: rank++, balls: legal, runs };
   }
   return best;
 }
 
 /**
- * A spell worth announcing on the last ball: the longest qualifying window, and only if
- * no spell at least as long was already showing in the balls it covers (so a hot streak
- * announces once, and again only when it stretches into a longer window).
+ * A spell worth announcing on the last ball: only if no spell of at least the same rank
+ * was already showing in the balls it covers (so a streak announces once, and again only
+ * when it grows into a bigger spell).
  */
-function newSpell(balls: Ball[], rules: { balls: number; runs: number }[], hot: boolean) {
+function newSpell(balls: Ball[], spell: (balls: Ball[]) => Spell | null) {
   const last = balls.at(-1);
   if (!last || !isLegal(last)) return null;
-  const now = longestSpell(balls, rules, hot);
+  const now = spell(balls);
   if (!now) return null;
   let legal = 0;
   for (let end = balls.length - 1; end > 0 && legal < now.balls; end--) {
     if (isLegal(balls[end])) legal++;
-    const before = longestSpell(balls.slice(0, end), rules, hot);
-    if (before && before.balls >= now.balls) return null;
+    const before = spell(balls.slice(0, end));
+    if (before && before.rank >= now.rank) return null;
   }
   return now;
 }
@@ -327,17 +353,17 @@ export function detectMilestones(
     });
 
   // Team scoring bursts and dry spells.
-  const blitz = newSpell(balls, BLITZ, true);
+  const blitz = newSpell(balls, blitzSpell);
   if (blitz)
     out.push({
       kind: "blitz",
       priority: 58,
       emoji: "⚡",
       title: `${innings.battingTeam.name} are flying`,
-      description: `${blitz.runs} runs off the last ${blitz.balls} balls`,
+      description: `${blitz.runs} runs off ${plural(blitz.balls, "ball")}`,
       tone: "celebrate",
     });
-  const drought = newSpell(balls, DROUGHT, false);
+  const drought = newSpell(balls, droughtSpell);
   if (drought)
     out.push({
       kind: "drought",

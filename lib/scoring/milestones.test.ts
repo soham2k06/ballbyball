@@ -64,13 +64,22 @@ describe("detectMilestones", () => {
     expect(kindsAfter([4, 6, 6])).toContain("boundaries");
   });
 
-  it("blitz fires once per streak, and again when it stretches to a longer window", () => {
+  it("blitz fires as soon as the runs come, however few balls it took", () => {
+    expect(kindsAfter([6, 6])).not.toContain("blitz");
+    expect(kindsAfter([6, 6, 6])).toContain("blitz"); // 18 off 3
     expect(kindsAfter([4, 4, 4, 2, 2, 2])).toContain("blitz"); // 18 off 6
+    expect(kindsAfter([4, 4, 4, 2, 2, 1])).not.toContain("blitz");
+  });
+
+  it("blitz fires once per streak, and again when it grows to a bigger mark", () => {
+    expect(kindsAfter([6, 6, 6, 6])).not.toContain("blitz");
+    expect(kindsAfter([6, 6, 6, 6, 6])).toContain("blitz"); // 30 off 5
     expect(kindsAfter([4, 4, 4, 2, 2, 2, { bowl: "b2" }, 1])).not.toContain("blitz");
-    // 12-ball window reaches 30 (18 + 12) on the last ball of the next over.
-    const over2 = [4, 4, 2, 2, 0, 0];
-    expect(kindsAfter([4, 4, 4, 2, 2, 2, { bowl: "b2" }, ...over2.slice(0, 5)])).not.toContain("blitz");
-    expect(kindsAfter([4, 4, 4, 2, 2, 2, { bowl: "b2" }, ...over2])).toContain("blitz");
+    // 30 comes up on the 11th ball of the streak (31 off 11), not at a fixed 12-ball mark.
+    const over2 = [4, 4, 2, 2];
+    expect(kindsAfter([4, 4, 4, 2, 2, 2, { bowl: "b2" }, 1, ...over2.slice(0, 3)])).not.toContain("blitz");
+    expect(kindsAfter([4, 4, 4, 2, 2, 2, { bowl: "b2" }, 1, ...over2])).toContain("blitz");
+    expect(kindsAfter([4, 4, 4, 2, 2, 2, { bowl: "b2" }, 1, ...over2, 0])).not.toContain("blitz");
   });
 
   it("drought: few runs over a long spell", () => {
