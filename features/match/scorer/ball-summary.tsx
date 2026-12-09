@@ -1,6 +1,6 @@
 import { cva } from "class-variance-authority";
 
-import { ballLabel, isRetirement, type Ball } from "@/lib/scoring";
+import { ballLabel, ballTone, type Ball } from "@/lib/scoring";
 import { cn } from "@/lib/utils";
 
 export type BallView = Pick<Ball, "runs" | "extra" | "wicket">;
@@ -29,15 +29,6 @@ export const summaryVariants = cva("flex shrink-0 items-center justify-center te
   defaultVariants: { variant: "default", radius: "full", size: "default" },
 });
 
-function variantOf(ball: BallView) {
-  if (ball.wicket && !isRetirement(ball)) return "wicket";
-  if (isRetirement(ball)) return "extra";
-  if (ball.runs === 4) return "four";
-  if (ball.runs === 6) return "six";
-  if (ball.extra) return "extra";
-  return ball.runs === 0 ? "dot" : "runs";
-}
-
 /** One ball bubble. Renders an empty placeholder when `ball` is undefined. */
 function BallSummary({
   ball,
@@ -55,7 +46,7 @@ function BallSummary({
         className={cn(summaryVariants({ size, radius }), "border border-dashed border-muted-foreground/30")}
       />
     );
-  const variant = variantOf(ball);
+  const variant = ballTone(ball);
   return (
     <li className={summaryVariants({ variant, size, radius })}>
       {variant === "dot" ? (

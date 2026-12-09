@@ -3,7 +3,7 @@
 
 import { z } from "zod";
 
-import { ballLabel, WICKET_KINDS, type Ball, type WicketKind } from "@/lib/scoring";
+import { ballLabel, ballTone, WICKET_KINDS, type Ball, type BallTone, type WicketKind } from "@/lib/scoring";
 
 import { CARD_MAX_BALLS } from "@/lib/scoring/card";
 
@@ -46,12 +46,18 @@ export type RivalryCardInput = z.infer<typeof rivalryCardSchema>;
 
 type CardBall = RivalryCardInput["recentBalls"][number];
 
-function bubbleColors(b: CardBall) {
-  if (b.wicket && b.wicket.kind !== "RETIRED_HURT") return { bg: "#ef4444", fg: "#fff" };
-  if (!b.extra && b.runs === 6) return { bg: C.gold, fg: "#451a03" };
-  if (!b.extra && b.runs === 4) return { bg: "#10b981", fg: "#ecfdf5" };
-  return { bg: C.panel, fg: b.runs || b.extra ? C.text : C.muted };
-}
+// Same tones as the in-app ball bubbles (features/match/scorer/ball-summary.tsx).
+const BUBBLE: Record<BallTone, { bg: string; fg: string }> = {
+  wicket: { bg: "#ef4444", fg: "#fff" },
+  six: { bg: C.gold, fg: "#451a03" },
+  four: { bg: "#10b981", fg: "#ecfdf5" },
+  runs: { bg: C.panel, fg: C.text },
+  extra: { bg: C.panel, fg: C.text },
+  dot: { bg: C.panel, fg: C.muted },
+};
+
+// ballTone / ballLabel only read the wicket kind.
+const bubbleColors = (b: CardBall) => BUBBLE[ballTone(b as Pick<Ball, "runs" | "extra" | "wicket">)];
 
 const CAP_COLORS = { orange: "#fb923c", purple: "#c084fc" } as const;
 

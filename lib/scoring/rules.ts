@@ -93,6 +93,21 @@ export const fielderOf = (b: Pick<Ball, "wicket" | "bowlerId">) => {
   return null;
 };
 
+export type BallTone = "wicket" | "four" | "six" | "extra" | "dot" | "runs";
+
+/**
+ * How a ball bubble is coloured. Any 4 or 6 is coloured, extras too (Wd4,
+ * NB6, B4), so the bubble shows what came off the ball, not who scored it.
+ */
+export function ballTone(b: BallLike): BallTone {
+  if (isRetirement(b)) return "extra";
+  if (b.wicket) return "wicket";
+  if (b.runs === 4) return "four";
+  if (b.runs === 6) return "six";
+  if (b.extra) return "extra";
+  return b.runs === 0 ? "dot" : "runs";
+}
+
 /** Short label used in ball bubbles: "4", "W", "W1", "Wd", "Wd2", "NB4", "B2", "RH". */
 export function ballLabel(b: BallLike): string {
   if (isRetirement(b)) return "RH";
