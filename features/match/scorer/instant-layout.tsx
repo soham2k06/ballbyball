@@ -4,7 +4,8 @@ import { Target, Undo2 } from "lucide-react";
 import { toast } from "sonner";
 
 import { deleteCookie, getCookie, setCookie } from "@/lib/cookies";
-import { currentOver, inningsTotals } from "@/lib/scoring";
+import { haptic, hapticForBall } from "@/lib/haptics";
+import { currentOver, inningsTotals, teamMilestones } from "@/lib/scoring";
 import { parseLegacyType } from "@/lib/scoring/legacy";
 
 import { Button } from "@/components/ui/button";
@@ -25,6 +26,7 @@ import FooterSummary from "../stats/footer-summary";
 
 import { type BallView } from "./ball-summary";
 import DangerActions from "./danger-actions";
+import { MILESTONE_TOAST_ID, showMilestones } from "./milestone-toasts";
 import ScoreDisplay, { ThisOver } from "./score-display";
 
 const STORAGE_KEY = "bbb:instant-balls";
@@ -90,15 +92,31 @@ function ScorerLayout() {
     saveBalls(next);
   }
 
+  /** Records a new ball, with a buzz and any milestone it brings up. */
+  function add(ball: BallView) {
+    const next = [...balls, ball];
+    update(next);
+    const events = teamMilestones(next, {
+      anonymous: true,
+      target: chaseMode ? target : null,
+      maxBalls: chaseMode ? totalOvers * 6 : null,
+    });
+    haptic(hapticForBall(ball, events.some((e) => e.tone === "celebrate" && e.priority >= 45)));
+    if (events.length) showMilestones(events);
+  }
+
   function handleScore({ runs, extra }: ScoreInput) {
-    update([...balls, { runs, extra: extra ?? null, wicket: null }]);
+    add({ runs, extra: extra ?? null, wicket: null });
   }
 
   function handleOut() {
-    update([...balls, { runs: 0, extra: null, wicket: { kind: "BOWLED", playerOutId: "-" } }]);
+    add({ runs: 0, extra: null, wicket: { kind: "BOWLED", playerOutId: "-" } });
   }
 
-  const handleUndo = () => update(balls.slice(0, -1));
+  const handleUndo = () => {
+    toast.dismiss(MILESTONE_TOAST_ID);
+    update(balls.slice(0, -1));
+  };
 
   const chaseValid = Number(targetInput) > 0 && Number(oversInput) > 0;
 
@@ -150,7 +168,16 @@ function ScorerLayout() {
               <Undo2 className="size-4" />
               Undo
             </Button>
-            <DangerActions handleRestart={() => update([])} backLink="/" backLabel="Back to home" handleUndo={handleUndo} />
+            <DangerActions
+              handleRestart={() => {
+                toast.dismiss(MILESTONE_TOAST_ID);
+                update([]);
+              }}
+              backLink="/"
+              backLabel="Back to home"
+              handleUndo={handleUndo}
+              showHaptics
+            />
           </div>
         </header>
 

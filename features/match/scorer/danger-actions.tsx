@@ -1,8 +1,10 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { Link } from "@tanstack/react-router";
 
-import { ChevronLeft, MoreVertical, RotateCcw, Undo2 } from "lucide-react";
+import { ChevronLeft, MoreVertical, RotateCcw, Smartphone, Undo2 } from "lucide-react";
+
+import { haptic, hapticsEnabled, setHapticsEnabled } from "@/lib/haptics";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -15,6 +17,7 @@ import {
 } from "@/components/ui/dialog";
 import {
   DropdownMenu,
+  DropdownMenuCheckboxItem,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuSeparator,
@@ -26,13 +29,18 @@ function DangerActions({
   handleUndo,
   backLink,
   backLabel = "Back to matches",
+  showHaptics,
 }: {
   handleRestart: () => void;
   handleUndo: () => void;
   backLink: "/" | "/matches";
   backLabel?: string;
+  /** Adds a haptics on/off switch (for scorers without a settings drawer). */
+  showHaptics?: boolean;
 }) {
   const [confirmRestart, setConfirmRestart] = useState(false);
+  const [haptics, setHaptics] = useState(true);
+  useEffect(() => setHaptics(hapticsEnabled()), []);
 
   return (
     <>
@@ -57,6 +65,18 @@ function DangerActions({
           <DropdownMenuItem onClick={handleUndo}>
             <Undo2 /> Undo last ball
           </DropdownMenuItem>
+          {showHaptics && (
+            <DropdownMenuCheckboxItem
+              checked={haptics}
+              onCheckedChange={(on) => {
+                setHapticsEnabled(on);
+                setHaptics(on);
+                if (on) haptic("tap");
+              }}
+            >
+              <Smartphone /> Haptics
+            </DropdownMenuCheckboxItem>
+          )}
           <DropdownMenuSeparator />
           <DropdownMenuItem variant="destructive" onClick={() => setConfirmRestart(true)}>
             <RotateCcw /> Restart match

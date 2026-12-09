@@ -18,7 +18,8 @@ import { cn } from "@/lib/utils";
 import type { MatchExtended } from "@/types";
 
 /** One shared id, so a new milestone replaces the one on screen instead of stacking. */
-const TOAST_ID = "milestone";
+export const MILESTONE_TOAST_ID = "milestone";
+const TOAST_ID = MILESTONE_TOAST_ID;
 /** Extra milestones listed under the headline when one ball triggers several. */
 const MAX_EXTRA = 2;
 
@@ -68,7 +69,8 @@ function MilestoneToast({ events, onDismiss }: { events: Milestone[]; onDismiss:
   );
 }
 
-function show(events: Milestone[]) {
+/** Shows one toast for a ball's milestones (headline first), replacing any on screen. */
+export function showMilestones(events: Milestone[]) {
   const big = events[0].priority >= 90;
   toast.custom((id) => <MilestoneToast events={events} onDismiss={() => toast.dismiss(id)} />, {
     id: TOAST_ID,
@@ -133,7 +135,7 @@ export function useMilestoneToasts({
     ].sort((a, b) => b.priority - a.priority);
     lastShown.current = { len, events };
     haptic(hapticForBall(ball, events.some((e) => e.tone === "celebrate" && e.priority >= 45)));
-    if (events.length) show(events);
+    if (events.length) showMilestones(events);
   }, [data.balls, enabled, ready, state, historyMap, caps]);
 
   // Rivalry call-out when a new striker/bowler pairing is set.
@@ -153,6 +155,6 @@ export function useMilestoneToasts({
     if (!fact) return;
     announced.current.add(pair);
     const same = lastShown.current.len === data.balls.length ? lastShown.current.events : [];
-    show([...same, fact]);
+    showMilestones([...same, fact]);
   }, [strikerId, bowlerId, enabled, ready, history, state.isOver, data.balls]);
 }

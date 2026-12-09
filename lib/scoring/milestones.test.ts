@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { addBall, replay, selectBatsmen, selectBowler, type ScorerData } from "./engine";
-import { detectMilestones, rivalryFact } from "./milestones";
+import { detectMilestones, rivalryFact, teamMilestones, type TeamContext } from "./milestones";
 import { keyBattles, matchupNote, pairKey, playerRivals, withMatch, type PairHistory } from "./rivalry";
 import { EMPTY_LINEUP, type BallInput, type MatchSetup } from "./types";
 
@@ -226,3 +226,46 @@ describe("rivalry helpers", () => {
     });
   });
 });
+
+describe("teamMilestones (instant scorer: balls only, no players)", () => {
+  type Step = number | "W" | "Wd";
+  const toBalls = (steps: Step[]) =>
+    steps.map((s) =>
+      s === "W"
+        ? { runs: 0, extra: null, wicket: { kind: "BOWLED" as const, playerOutId: "-" } }
+        : s === "Wd"
+          ? { runs: 0, extra: "WIDE" as const, wicket: null }
+          : { runs: s, extra: null, wicket: null },
+    );
+  const kinds = (steps: Step[], ctx: TeamContext = {}) =>
+    teamMilestones(toBalls(steps) as never, { anonymous: true, ...ctx }).map((m) => m.kind);
+
+  it("blitz, drought and team score work without players", () => {
+    expect(kinds([6, 6, 6])).toContain("blitz");
+    expect(kinds(Array(12).fill(0))).toContain("drought");
+    expect(kinds([6, 6, 6, 6, 6, 6, 6, 6, 2])).toContain("team-50");
+  });
+
+  it("streaks of boundaries, sixes and wickets", () => {
+    expect(kinds([4, 6, 4])).toContain("boundaries");
+    expect(kinds([6, 6, 6])).toContain("sixes");
+    expect(kinds([1, "W", "W"])).toContain("two-in-two");
+    expect(kinds(["W", "Wd", "W", "W"])).toContain("wicket-streak");
+    expect(kinds(["W", 0, "W"])).not.toContain("two-in-two");
+  });
+
+  it("calls the chase result", () => {
+    const chase = { target: 10, maxBalls: 6 };
+    expect(kinds([4, 6], chase)).toContain("chase-won");
+    expect(kinds([1, 1, 1, 1, 1, 1], chase)).toContain("chase-lost");
+    expect(kinds([1, 1, 1, 1, 1, 4], chase)).toContain("chase-tie");
+    expect(kinds([1, 1], chase)).not.toContain("chase-lost");
+  });
+
+  it("leaves player-specific streaks to the full scorer", () => {
+    const named = teamMilestones(toBalls([6, 6, 6]) as never, {}).map((m) => m.kind);
+    expect(named).not.toContain("sixes");
+    expect(named).toContain("blitz");
+  });
+});
+

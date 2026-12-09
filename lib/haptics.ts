@@ -67,7 +67,7 @@ export function haptic(kind: HapticKind) {
 }
 
 /** The feedback a freshly scored ball deserves. */
-export function hapticForBall(ball: Ball, isMilestone: boolean): HapticKind {
+export function hapticForBall(ball: Pick<Ball, "runs" | "extra" | "wicket">, isMilestone: boolean): HapticKind {
   if (isTeamWicket(ball)) return "wicket";
   if (isMilestone) return "milestone";
   if (isSix(ball)) return "six";

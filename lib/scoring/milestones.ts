@@ -15,8 +15,10 @@ import {
   isTeamWicket,
   teamRuns,
 } from "./rules";
-import { battingLine, fallOfWickets, splitOvers, sum } from "./stats";
+import { battingLine, fallOfWickets, inningsTotals, splitOvers, sum } from "./stats";
 import type { Ball } from "./types";
+
+type BallLike = Pick<Ball, "runs" | "extra" | "wicket">;
 
 export const BATTER_MILESTONES = [30, 50, 100];
 export const PARTNERSHIP_MILESTONES = [50, 100];
@@ -78,7 +80,7 @@ function standRuns(balls: Ball[]) {
 }
 
 /** Team runs off the last `legal` legal balls (with any extras among them), or null if too early. */
-function windowRuns(balls: Ball[], legal: number) {
+function windowRuns(balls: BallLike[], legal: number) {
   let runs = 0;
   let n = 0;
   for (let i = balls.length - 1; i >= 0; i--) {
@@ -96,7 +98,7 @@ interface Spell {
 }
 
 /** Longest drought window that `balls` currently ends in. */
-function droughtSpell(balls: Ball[]): Spell | null {
+function droughtSpell(balls: BallLike[]): Spell | null {
   let best: Spell | null = null;
   DROUGHT.forEach((rule, rank) => {
     const r = windowRuns(balls, rule.balls);
@@ -109,7 +111,7 @@ function droughtSpell(balls: Ball[]): Spell | null {
  * Biggest blitz `balls` currently ends in: the highest runs mark reached quickly enough,
  * counting back the fewest legal balls it took to get there.
  */
-function blitzSpell(balls: Ball[]): Spell | null {
+function blitzSpell(balls: BallLike[]): Spell | null {
   let best: Spell | null = null;
   let runs = 0;
   let legal = 0;
@@ -129,7 +131,7 @@ function blitzSpell(balls: Ball[]): Spell | null {
  * was already showing in the balls it covers (so a streak announces once, and again only
  * when it grows into a bigger spell).
  */
-function newSpell(balls: Ball[], spell: (balls: Ball[]) => Spell | null) {
+function newSpell(balls: BallLike[], spell: (balls: BallLike[]) => Spell | null) {
   const last = balls.at(-1);
   if (!last || !isLegal(last)) return null;
   const now = spell(balls);
@@ -283,109 +285,15 @@ export function detectMilestones(
       });
   }
 
-  // Collapse: the last n wickets fell for very few runs.
-  if (isTeamWicket(b)) {
-    const fow = fallOfWickets(balls);
-    const k = fow.length;
-    let n = 0;
-    let runs = 0;
-    for (let m = COLLAPSE_MIN_WICKETS; m <= k; m++) {
-      const r = fow[k - 1].score - (m === k ? 0 : fow[k - m - 1].score);
-      if (r <= COLLAPSE_MAX_RUNS) {
-        n = m;
-        runs = r;
-      }
-    }
-    if (n)
-      out.push({
-        kind: "collapse",
-        priority: 80,
-        emoji: "📉",
-        title: `Collapse! ${n} wickets for ${runs} run${runs === 1 ? "" : "s"}`,
-        description: `${innings.battingTeam.name} ${innings.runs}/${innings.wickets}`,
-        tone: "wicket",
-      });
-  }
-
-  const overs = splitOvers(balls);
-  const over = overs.at(-1)!;
-
-  // Wides in one over: tease the bowler.
-  if (b.extra === "WIDE") {
-    const wides = over.filter((x) => x.extra === "WIDE").length;
-    if (WIDE_TEASES.includes(wides))
-      out.push({
-        kind: `wides-${wides}`,
-        priority: 35,
-        emoji: wides >= 10 ? "🤡" : "🙈",
-        title: `${wides} wides this over!`,
-        description:
-          wides >= 10 ? `${bowler}, the stumps are the other way` : `${bowler} has lost the radar`,
-        tone: "tease",
-      });
-  }
-
-  const overDone = isLegal(b) && over.filter(isLegal).length === 6;
-
-  // Maidens (bowler conceded nothing; byes don't count against them).
-  if (overDone && sum(over, bowlerRuns) === 0) {
-    const wicketMaiden = over.some(isBowlerWicket);
-    out.push({
-      kind: wicketMaiden ? "wicket-maiden" : "maiden",
-      priority: wicketMaiden ? 50 : 30,
-      emoji: wicketMaiden ? "🧱" : "🔒",
-      title: wicketMaiden ? `Wicket maiden for ${bowler}!` : `Maiden over by ${bowler}`,
-      description: sum(over, extraRuns) ? "Only byes off it" : undefined,
-      tone: "celebrate",
-    });
-  }
-
-  // Team score (50, 100, 150, ...).
-  const teamMark = Math.floor(innings.runs / TEAM_MILESTONE_STEP) * TEAM_MILESTONE_STEP;
-  if (teamMark > 0 && innings.runs - teamRuns(b) < teamMark)
-    out.push({
-      kind: `team-${teamMark}`,
-      priority: 60,
-      emoji: "📈",
-      title: `${innings.battingTeam.name} ${teamMark} up`,
-      description: `${innings.runs}/${innings.wickets} in ${Math.floor(innings.legalBalls / 6)}.${innings.legalBalls % 6} overs`,
-      tone: "info",
-    });
-
-  // Team scoring bursts and dry spells.
-  const blitz = newSpell(balls, blitzSpell);
-  if (blitz)
-    out.push({
-      kind: "blitz",
-      priority: 58,
-      emoji: "⚡",
-      title: `${innings.battingTeam.name} are flying`,
-      description: `${blitz.runs} runs off ${plural(blitz.balls, "ball")}`,
-      tone: "celebrate",
-    });
-  const drought = newSpell(balls, droughtSpell);
-  if (drought)
-    out.push({
-      kind: "drought",
-      priority: 38,
-      emoji: "🥶",
-      title: "Runs have dried up",
-      description: `Only ${plural(drought.runs, "run")} off the last ${drought.balls} balls`,
-      tone: "tease",
-    });
-
-  // Last over coming up.
-  if (overDone && !innings.isComplete && innings.maxBalls > 6 && innings.legalBalls === innings.maxBalls - 6) {
-    const need = target !== null && innings.index === 1 ? target - innings.runs : null;
-    out.push({
-      kind: "last-over",
-      priority: 20,
-      emoji: "⏳",
-      title: "Last over",
-      description: need !== null ? `Need ${need} off 6` : `${innings.battingTeam.name} ${innings.runs}/${innings.wickets}`,
-      tone: "info",
-    });
-  }
+  out.push(
+    ...teamMilestones(balls, {
+      teamName: innings.battingTeam.name,
+      maxBalls: innings.maxBalls,
+      target: innings.index === 1 ? target : null,
+      bowler,
+      isComplete: innings.isComplete,
+    }),
+  );
 
   return out.sort((a, b) => b.priority - a.priority);
 }
@@ -442,4 +350,228 @@ export function rivalryFact(
     };
 
   return null;
+}
+
+export interface TeamContext {
+  /** Batting side, for titles like "Tigers 50 up"; generic wording when omitted. */
+  teamName?: string;
+  /** Innings length; omit for open-ended scoring. */
+  maxBalls?: number | null;
+  /** Chase target, if the batting side is chasing. */
+  target?: number | null;
+  /** Bowler of the last ball, to tease by name. */
+  bowler?: string;
+  /** The innings has ended (e.g. all out), so there's no "last over" to come. */
+  isComplete?: boolean;
+  /**
+   * No player details (the instant scorer): adds the team-level versions of the
+   * streaks the full scorer tracks per batter and per bowler, and the chase result.
+   */
+  anonymous?: boolean;
+}
+
+/** Milestones reached by the last ball that only need the team's balls, not who bowled or faced them. */
+export function teamMilestones(balls: BallLike[], ctx: TeamContext = {}): Milestone[] {
+  const b = balls.at(-1);
+  if (!b || isRetirement(b)) return [];
+  const out: Milestone[] = [];
+  const { runs, wickets, legalBalls } = inningsTotals(balls);
+  const score = `${ctx.teamName ? `${ctx.teamName} ` : ""}${runs}/${wickets}`;
+  const oversText = `${Math.floor(legalBalls / 6)}.${legalBalls % 6} overs`;
+  const target = ctx.target ?? null;
+
+  if (ctx.anonymous) {
+    // Chase won.
+    if (target !== null && runs >= target && runs - teamRuns(b) < target)
+      out.push({
+        kind: "chase-won",
+        priority: 110,
+        emoji: "🏆",
+        title: "Target reached!",
+        description: `${score} in ${oversText}`,
+        tone: "celebrate",
+      });
+
+    // Chase over: out of balls short of the target.
+    const lastLegal = isLegal(b) && ctx.maxBalls != null && legalBalls === ctx.maxBalls;
+    if (target !== null && lastLegal && runs < target)
+      out.push(
+        runs === target - 1
+          ? { kind: "chase-tie", priority: 110, emoji: "🤝", title: "It's a tie!", description: score, tone: "info" }
+          : {
+              kind: "chase-lost",
+              priority: 110,
+              emoji: "😔",
+              title: `Fell short by ${plural(target - 1 - runs, "run")}`,
+              description: score,
+              tone: "wicket",
+            },
+      );
+
+    // Consecutive sixes / boundaries off the bat.
+    if (isFour(b) || isSix(b)) {
+      const faced = balls.filter(isFacedByBatsman);
+      const sixes = trailing(faced, isSix);
+      const streak = trailing(faced, (x) => isFour(x) || isSix(x));
+      if (sixes >= 3)
+        out.push({
+          kind: "sixes",
+          priority: 85,
+          emoji: "🚀",
+          title: sixes === 3 ? "Hat-trick of sixes!" : `${sixes} sixes in a row!`,
+          tone: "celebrate",
+        });
+      else if (streak >= 3)
+        out.push({
+          kind: "boundaries",
+          priority: 55,
+          emoji: "🔥",
+          title: streak === 3 ? "Hat-trick of boundaries!" : `${streak} boundaries in a row!`,
+          tone: "celebrate",
+        });
+    }
+
+    // Wickets on consecutive deliveries (wides / no-balls in between don't break it).
+    if (isTeamWicket(b)) {
+      const seq = balls.filter((x) => !isRetirement(x) && (isLegal(x) || !!x.wicket));
+      const streak = trailing(seq, isTeamWicket);
+      if (streak >= 3)
+        out.push({
+          kind: "wicket-streak",
+          priority: 100,
+          emoji: "🎩",
+          title: `${streak} wickets in ${streak} balls!`,
+          tone: "wicket",
+        });
+      else if (streak === 2)
+        out.push({
+          kind: "two-in-two",
+          priority: 90,
+          emoji: "🎯",
+          title: "Two in two!",
+          description: "Hat-trick ball next",
+          tone: "wicket",
+        });
+    }
+  }
+
+  // Collapse: the last n wickets fell for very few runs.
+  if (isTeamWicket(b)) {
+    const fow = fallOfWickets(balls);
+    const k = fow.length;
+    let n = 0;
+    let collapseRuns = 0;
+    for (let m = COLLAPSE_MIN_WICKETS; m <= k; m++) {
+      const r = fow[k - 1].score - (m === k ? 0 : fow[k - m - 1].score);
+      if (r <= COLLAPSE_MAX_RUNS) {
+        n = m;
+        collapseRuns = r;
+      }
+    }
+    if (n)
+      out.push({
+        kind: "collapse",
+        priority: 80,
+        emoji: "📉",
+        title: `Collapse! ${n} wickets for ${plural(collapseRuns, "run")}`,
+        description: score,
+        tone: "wicket",
+      });
+  }
+
+  const overs = splitOvers(balls);
+  const over = overs.at(-1)!;
+
+  // Wides in one over: tease the bowler.
+  if (b.extra === "WIDE") {
+    const wides = over.filter((x) => x.extra === "WIDE").length;
+    if (WIDE_TEASES.includes(wides))
+      out.push({
+        kind: `wides-${wides}`,
+        priority: 35,
+        emoji: wides >= 10 ? "🤡" : "🙈",
+        title: `${wides} wides this over!`,
+        description: ctx.bowler
+          ? wides >= 10
+            ? `${ctx.bowler}, the stumps are the other way`
+            : `${ctx.bowler} has lost the radar`
+          : wides >= 10
+            ? "The stumps are the other way"
+            : "Someone has lost the radar",
+        tone: "tease",
+      });
+  }
+
+  const overDone = isLegal(b) && over.filter(isLegal).length === 6;
+
+  // Maidens (bowler conceded nothing; byes don't count against them).
+  if (overDone && sum(over, bowlerRuns) === 0) {
+    const wicketMaiden = over.some(isBowlerWicket);
+    out.push({
+      kind: wicketMaiden ? "wicket-maiden" : "maiden",
+      priority: wicketMaiden ? 50 : 30,
+      emoji: wicketMaiden ? "🧱" : "🔒",
+      title: wicketMaiden
+        ? `Wicket maiden${ctx.bowler ? ` for ${ctx.bowler}` : ""}!`
+        : `Maiden over${ctx.bowler ? ` by ${ctx.bowler}` : ""}`,
+      description: sum(over, extraRuns) ? "Only byes off it" : undefined,
+      tone: "celebrate",
+    });
+  }
+
+  // Team score (50, 100, 150, ...).
+  const teamMark = Math.floor(runs / TEAM_MILESTONE_STEP) * TEAM_MILESTONE_STEP;
+  if (teamMark > 0 && runs - teamRuns(b) < teamMark)
+    out.push({
+      kind: `team-${teamMark}`,
+      priority: 60,
+      emoji: "📈",
+      title: ctx.teamName ? `${ctx.teamName} ${teamMark} up` : `${teamMark} up!`,
+      description: `${runs}/${wickets} in ${oversText}`,
+      tone: "info",
+    });
+
+  // Team scoring bursts and dry spells.
+  const blitz = newSpell(balls, blitzSpell);
+  if (blitz)
+    out.push({
+      kind: "blitz",
+      priority: 58,
+      emoji: "⚡",
+      title: ctx.teamName ? `${ctx.teamName} are flying` : "On fire!",
+      description: `${blitz.runs} runs off ${plural(blitz.balls, "ball")}`,
+      tone: "celebrate",
+    });
+  const drought = newSpell(balls, droughtSpell);
+  if (drought)
+    out.push({
+      kind: "drought",
+      priority: 38,
+      emoji: "🥶",
+      title: "Runs have dried up",
+      description: `Only ${plural(drought.runs, "run")} off the last ${drought.balls} balls`,
+      tone: "tease",
+    });
+
+  // Last over coming up.
+  const maxBalls = ctx.maxBalls ?? null;
+  const need = target !== null ? target - runs : null;
+  if (
+    overDone &&
+    !ctx.isComplete &&
+    maxBalls !== null &&
+    maxBalls > 6 &&
+    legalBalls === maxBalls - 6 &&
+    (need === null || need > 0)
+  )
+    out.push({
+      kind: "last-over",
+      priority: 20,
+      emoji: "⏳",
+      title: "Last over",
+      description: need !== null ? `Need ${need} off 6` : score,
+      tone: "info",
+    });
+
+  return out.sort((a, b) => b.priority - a.priority);
 }
