@@ -17,6 +17,8 @@ interface PickerDialogProps {
   onUndo?: () => void;
   /** When set the dialog can be dismissed (manual changes from settings). */
   onClose?: () => void;
+  /** Shown between the header and the list, e.g. the current score. */
+  summary?: ReactNode;
   children: ReactNode;
 }
 
@@ -30,6 +32,7 @@ function PickerDialog({
   onSubmit,
   onUndo,
   onClose,
+  summary,
   children,
 }: PickerDialogProps) {
   return (
@@ -59,6 +62,7 @@ function PickerDialog({
             )
           )}
         </div>
+        {summary}
         <ul className="min-h-0 flex-1 space-y-1.5 overflow-y-auto p-3">{children}</ul>
         <div className="border-t p-3">
           <Button className="h-11 w-full rounded-xl text-base" onClick={() => (error ? toast.error(error) : onSubmit())}>

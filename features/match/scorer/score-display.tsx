@@ -28,22 +28,31 @@ interface ScoreDisplayProps {
   className?: string;
 }
 
-function ChaseLine({ target, runsNeeded, ballsRemaining }: ChaseInfo) {
+function chaseText({ target, runsNeeded, ballsRemaining }: ChaseInfo) {
   const done = runsNeeded <= 0 || ballsRemaining <= 0;
   const rrr = ballsRemaining > 0 ? ((Math.max(runsNeeded, 0) / ballsRemaining) * 6).toFixed(2) : "-";
+  return {
+    status:
+      runsNeeded <= 0
+        ? "Target reached"
+        : ballsRemaining <= 0
+          ? `Fell short by ${runsNeeded}`
+          : `Need ${runsNeeded} off ${ballsRemaining} ball${ballsRemaining === 1 ? "" : "s"}`,
+    detail: `Target ${target}${done ? "" : ` · RRR ${rrr}`}`,
+  };
+}
+
+function ChaseLine({ className, ...chase }: ChaseInfo & { className?: string }) {
+  const { status, detail } = chaseText(chase);
   return (
-    <div className="mt-3 flex items-center justify-between gap-2 rounded-lg bg-primary/10 px-3 py-1.5 text-sm">
-      <span className="font-semibold text-primary">
-        {runsNeeded <= 0
-          ? "Target reached"
-          : ballsRemaining <= 0
-            ? `Fell short by ${runsNeeded}`
-            : `Need ${runsNeeded} off ${ballsRemaining} ball${ballsRemaining === 1 ? "" : "s"}`}
-      </span>
-      <span className="shrink-0 tabular-nums text-muted-foreground">
-        Target {target}
-        {!done && ` · RRR ${rrr}`}
-      </span>
+    <div
+      className={cn(
+        "mt-3 flex items-center justify-between gap-2 rounded-lg bg-primary/10 px-3 py-1.5 text-sm",
+        className,
+      )}
+    >
+      <span className="font-semibold text-primary">{status}</span>
+      <span className="shrink-0 tabular-nums text-muted-foreground">{detail}</span>
     </div>
   );
 }
@@ -127,6 +136,56 @@ export function ThisOver({ balls }: { balls: BallView[] }) {
         this over
       </span>
     </div>
+  );
+}
+
+/** Compact score for dialogs that cover the main score (e.g. the batter/bowler pickers). */
+export function ScoreStrip({
+  runs,
+  wickets,
+  totalBalls,
+  maxBalls,
+  runRate,
+  chase,
+  lastOver,
+}: Pick<ScoreDisplayProps, "runs" | "wickets" | "totalBalls" | "maxBalls" | "runRate" | "chase"> & {
+  /** Balls of the latest over, finished or in progress. */
+  lastOver: BallView[];
+}) {
+  const complete = lastOver.filter(isLegal).length === 6;
+  const overRuns = lastOver.reduce((a, b) => a + teamRuns(b), 0);
+  const overWickets = lastOver.filter(isTeamWicket).length;
+  return (
+    <section className="space-y-2 border-b bg-muted/40 px-4 py-2.5" aria-label="Score">
+      <div className="flex items-baseline justify-between gap-3 tabular-nums">
+        <p className="text-2xl font-bold leading-none tracking-tight">
+          {runs}
+          <span className="text-muted-foreground">/{wickets}</span>
+          <span className="ml-2 text-sm font-medium text-muted-foreground">
+            {oversStr(totalBalls)}
+            {maxBalls ? `/${oversStr(maxBalls)}` : ""} ov
+          </span>
+        </p>
+        <span className="shrink-0 text-xs font-medium text-muted-foreground">CRR {runRate.toFixed(2)}</span>
+      </div>
+      {chase && <ChaseLine {...chase} className="mt-0 px-2.5 py-1 text-xs" />}
+      {lastOver.length > 0 && (
+        <div className="flex items-center gap-2">
+          <span className="shrink-0 text-[11px] font-bold uppercase tracking-wide text-muted-foreground">
+            {complete ? "Last over" : "This over"}
+          </span>
+          <ul className="flex min-w-0 flex-1 gap-1 overflow-x-auto">
+            {lastOver.map((b, i) => (
+              <BallSummary key={i} ball={b} size="xs" />
+            ))}
+          </ul>
+          <span className="shrink-0 text-xs font-semibold tabular-nums">
+            {overRuns}
+            {overWickets > 0 && `/${overWickets}`}
+          </span>
+        </div>
+      )}
+    </section>
   );
 }
 

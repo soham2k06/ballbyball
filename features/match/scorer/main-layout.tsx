@@ -15,6 +15,7 @@ import {
   lastOverBowler,
   matchupNote,
   oversStr,
+  splitOvers,
   WICKET_KINDS,
   WICKET_META,
   withMatch,
@@ -37,7 +38,7 @@ import DangerActions from "./danger-actions";
 import KeyBattles from "./key-battles";
 import MatchSummary from "./match-summary";
 import { useMilestoneToasts } from "./milestone-toasts";
-import ScoreDisplay, { ThisOver } from "./score-display";
+import ScoreDisplay, { ScoreStrip, ThisOver } from "./score-display";
 import { SyncConflictDialog, SyncStatus } from "./sync-status";
 import WicketDialog from "./wicket-dialog";
 import { CapsProvider, useCapHolders } from "@/contexts/caps-context";
@@ -135,6 +136,27 @@ function ScorerLayout({ match, userRef }: { match: MatchExtended; userRef: strin
       : !lineup.strikerId
         ? ["Striker"]
         : ["Non-striker"];
+  const chase =
+    state.current === 1 && state.target !== null && !state.isOver
+      ? {
+          target: state.target,
+          runsNeeded: state.target - inn.runs,
+          ballsRemaining: inn.maxBalls - inn.legalBalls,
+        }
+      : null;
+  // The pickers cover the score, which is what people want to see after an over or a wicket.
+  const pickerSummary =
+    inn.balls.length > 0 || chase ? (
+      <ScoreStrip
+        runs={inn.runs}
+        wickets={inn.wickets}
+        totalBalls={inn.legalBalls}
+        maxBalls={inn.maxBalls}
+        runRate={inn.runRate}
+        chase={chase}
+        lastOver={splitOvers(inn.balls).at(-1) ?? []}
+      />
+    ) : null;
   const undoFromDialog = balls.length ? () => actions.undo() : undefined;
 
   // ---------------------------------------------------------------- handlers
@@ -191,15 +213,7 @@ function ScorerLayout({ match, userRef }: { match: MatchExtended; userRef: strin
             totalBalls={inn.legalBalls}
             maxBalls={inn.maxBalls}
             runRate={inn.runRate}
-            chase={
-              state.current === 1 && state.target !== null && !state.isOver
-                ? {
-                    target: state.target,
-                    runsNeeded: state.target - inn.runs,
-                    ballsRemaining: inn.maxBalls - inn.legalBalls,
-                  }
-                : null
-            }
+            chase={chase}
           >
             <ThisOver balls={overBalls} />
           </ScoreDisplay>
@@ -248,6 +262,7 @@ function ScorerLayout({ match, userRef }: { match: MatchExtended; userRef: strin
               positions={positions}
               onSubmit={(ids) => actions.selectBatsmen(ids)}
               onUndo={undoFromDialog}
+              summary={pickerSummary}
             />
           )}
           {needBowler && (
@@ -259,6 +274,7 @@ function ScorerLayout({ match, userRef }: { match: MatchExtended; userRef: strin
               players={bowlerOptions}
               onSubmit={(id) => actions.selectBowler(id)}
               onUndo={undoFromDialog}
+              summary={pickerSummary}
             />
           )}
           {wicketKind && lineup.strikerId && (

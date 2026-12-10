@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 
 import PickerDialog from "./picker-dialog";
 import PlayerRow from "./player-row";
@@ -15,10 +15,12 @@ interface SelectBowlerProps {
   onSubmit: (playerId: string) => void;
   onUndo?: () => void;
   onClose?: () => void;
+  /** Passed through to the dialog, e.g. the current score. */
+  summary?: ReactNode;
 }
 
 /** Mount it fresh for every use so its state starts clean. */
-function SelectBowler({ open, teamName, players, initial, subtitle, onSubmit, onUndo, onClose }: SelectBowlerProps) {
+function SelectBowler({ open, teamName, players, initial, subtitle, onSubmit, onUndo, onClose, summary }: SelectBowlerProps) {
   const [selected, setSelected] = useState<string | null>(initial ?? null);
 
   return (
@@ -36,6 +38,7 @@ function SelectBowler({ open, teamName, players, initial, subtitle, onSubmit, on
       onSubmit={() => selected && onSubmit(selected)}
       onUndo={onUndo}
       onClose={onClose}
+      summary={summary}
     >
       {byAvailability(players).map((p) => (
         <li key={p.id}>
