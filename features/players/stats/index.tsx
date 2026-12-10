@@ -153,6 +153,39 @@ function Rivals({ rivals }: { rivals: NonNullable<PlayerStats["rivals"]> }) {
   );
 }
 
+/** Same box model as RivalCard: each bar sits in a line of the real text's height. */
+function RivalsSkeleton() {
+  return (
+    <section>
+      <h4 className="mb-1.5 flex items-center gap-1.5 text-sm font-semibold">
+        <HeartHandshake className="size-4 text-primary" /> Rivalries
+      </h4>
+      <div className="grid grid-cols-2 gap-1.5">
+        {Array.from({ length: 4 }, (_, i) => (
+          <div key={i} className="rounded-lg bg-muted/60 px-3 py-2.5">
+            <p className="flex h-[1.5em] items-center text-[11px]">
+              <Skeleton className="h-2.5 w-16" />
+            </p>
+            <p className="mt-1 flex h-6 items-center">
+              <Skeleton className="h-4 w-20" />
+            </p>
+            <p className="mt-0.5 flex h-4 items-center">
+              <Skeleton className="h-3 w-24" />
+            </p>
+            {/* The hint wraps to two lines in the narrow mobile cards. */}
+            <p className="mt-1.5 flex h-[1.5em] items-center text-[11px]">
+              <Skeleton className="h-2.5 w-full" />
+            </p>
+            <p className="flex h-[1.5em] items-center text-[11px] sm:hidden">
+              <Skeleton className="h-2.5 w-2/3" />
+            </p>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
 function Content({
   playerId,
   data,
@@ -240,7 +273,7 @@ function Content({
           s("Stumpings", data?.fielding.stumpings ?? 0),
         ]}
       />
-      {data?.rivals && <Rivals rivals={data.rivals} />}
+      {isLoading ? <RivalsSkeleton /> : data?.rivals && <Rivals rivals={data.rivals} />}
     </div>
   );
 }
