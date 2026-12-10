@@ -17,6 +17,8 @@ import {
 import { Input } from "@/components/ui/input";
 import LoadingButton from "@/components/ui/loading-button";
 
+import OverPresets from "@/features/matches/over-presets";
+
 const MAX_OVERS = 50;
 
 interface ChangeOversDialogProps {
@@ -32,16 +34,17 @@ function ChangeOversDialog({ matchId, overs, minOvers, onClose }: ChangeOversDia
   const [value, setValue] = useState(overs);
   const { mutate, isPending } = useUpdateMatch();
 
-  const valid = Number.isInteger(value) && value >= minOvers && value <= MAX_OVERS;
+  const isValid = (n: number) => Number.isInteger(n) && n >= minOvers && n <= MAX_OVERS;
+  const valid = isValid(value);
 
-  function save() {
-    if (!valid) return;
-    if (value === overs) return onClose();
+  function save(next = value) {
+    if (!isValid(next)) return;
+    if (next === overs) return onClose();
     mutate(
-      { id: matchId, overs: value },
+      { id: matchId, overs: next },
       {
         onSuccess: () => {
-          toast.success(`Overs changed to ${value}`);
+          toast.success(`Overs changed to ${next}`);
           onClose();
         },
         onError: () => toast.error("Couldn't change the overs. Try again."),
@@ -67,6 +70,18 @@ function ChangeOversDialog({ matchId, overs, minOvers, onClose }: ChangeOversDia
             save();
           }}
         >
+          <div className="space-y-2">
+            <OverPresets
+              value={value}
+              min={minOvers}
+              disabled={isPending}
+              onPick={(n) => {
+                setValue(n);
+                save(n);
+              }}
+            />
+            <p className="pt-2 text-xs text-muted-foreground">Or set your own</p>
+          </div>
           <div className="flex items-center gap-2">
             <Button
               type="button"
