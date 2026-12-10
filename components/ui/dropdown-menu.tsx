@@ -9,7 +9,15 @@ import {
 
 import { cn } from "@/lib/utils";
 
-const DropdownMenu = DropdownMenuPrimitive.Root;
+// Non-modal by default: a modal menu sets `pointer-events: none` on <body>, and
+// when a menu item opens a Dialog/Drawer the two layers race on cleanup and the
+// style can get stuck, leaving the page scrollable but unclickable.
+const DropdownMenu = ({
+  modal = false,
+  ...props
+}: React.ComponentProps<typeof DropdownMenuPrimitive.Root>) => (
+  <DropdownMenuPrimitive.Root modal={modal} {...props} />
+);
 
 const DropdownMenuTrigger = DropdownMenuPrimitive.Trigger;
 
