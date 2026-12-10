@@ -139,6 +139,15 @@ export function replay(setup: MatchSetup, balls: Ball[]): MatchState {
 export const currentInnings = (s: MatchState) => s.innings[s.current];
 
 /**
+ * The fewest overs a match can be changed to without cutting off balls that
+ * have already been bowled in either innings.
+ */
+export function minOversFor(balls: Ball[]): number {
+  const legal = (i: 0 | 1) => balls.filter((b) => b.innings === i && isLegal(b)).length;
+  return Math.max(1, Math.ceil(Math.max(legal(0), legal(1)) / 6));
+}
+
+/**
  * Result for display: the engine's result when the match is over, or — for a
  * match marked ended without a natural finish (legacy data) — the result
  * computed from the scores as they stand.

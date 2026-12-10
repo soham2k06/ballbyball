@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 
 import { Link } from "@tanstack/react-router";
 
-import { ChevronLeft, MoreVertical, RotateCcw, Smartphone, Undo2 } from "lucide-react";
+import { ChevronLeft, Clock, MoreVertical, RotateCcw, Smartphone, Undo2 } from "lucide-react";
 
 import { haptic, hapticsEnabled, setHapticsEnabled } from "@/lib/haptics";
 
@@ -27,12 +27,15 @@ import {
 function DangerActions({
   handleRestart,
   handleUndo,
+  onChangeOvers,
   backLink,
   backLabel = "Back to matches",
   showHaptics,
 }: {
   handleRestart: () => void;
   handleUndo: () => void;
+  /** Adds a "Change overs" item. */
+  onChangeOvers?: () => void;
   backLink: "/" | "/matches";
   backLabel?: string;
   /** Adds a haptics on/off switch (for scorers without a settings drawer). */
@@ -65,6 +68,11 @@ function DangerActions({
           <DropdownMenuItem onClick={handleUndo}>
             <Undo2 /> Undo last ball
           </DropdownMenuItem>
+          {onChangeOvers && (
+            <DropdownMenuItem onClick={onChangeOvers}>
+              <Clock /> Change overs
+            </DropdownMenuItem>
+          )}
           {showHaptics && (
             <DropdownMenuCheckboxItem
               checked={haptics}

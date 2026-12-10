@@ -14,6 +14,7 @@ import {
   keyBattles,
   lastOverBowler,
   matchupNote,
+  minOversFor,
   oversStr,
   splitOvers,
   WICKET_KINDS,
@@ -34,6 +35,7 @@ import ScoreButtons from "../score-buttons";
 import LineupDialogs, { type LineupEdit } from "../stats/lineup-dialogs";
 import Tools from "../stats/tools";
 
+import ChangeOversDialog from "./change-overs-dialog";
 import DangerActions from "./danger-actions";
 import KeyBattles from "./key-battles";
 import MatchSummary from "./match-summary";
@@ -55,6 +57,7 @@ function ScorerLayout({ match, userRef }: { match: MatchExtended; userRef: strin
   const ended = state.isOver || legacyEnded;
   const [wicketKind, setWicketKind] = useState<WicketKind | null>(null);
   const [lineupEdit, setLineupEdit] = useState<LineupEdit | null>(null);
+  const [changingOvers, setChangingOvers] = useState(false);
 
   const players = useMemo(
     () => new Map<string, PlayerSimplified>(match.teams.flatMap((t) => t.players).map((p) => [p.id, p])),
@@ -201,7 +204,12 @@ function ScorerLayout({ match, userRef }: { match: MatchExtended; userRef: strin
                 <Undo2 className="size-4" />
                 Undo
               </Button>
-              <DangerActions backLink="/matches" handleRestart={handleRestart} handleUndo={actions.undo} />
+              <DangerActions
+                backLink="/matches"
+                handleRestart={handleRestart}
+                handleUndo={actions.undo}
+                onChangeOvers={scorer.ready && sync.status !== "conflict" ? () => setChangingOvers(true) : undefined}
+              />
             </div>
           </header>
 
@@ -295,6 +303,14 @@ function ScorerLayout({ match, userRef }: { match: MatchExtended; userRef: strin
               scorer={scorer}
               nameOf={(id) => named(id).name}
               onClose={() => setLineupEdit(null)}
+            />
+          )}
+          {changingOvers && (
+            <ChangeOversDialog
+              matchId={match.id}
+              overs={match.overs}
+              minOvers={minOversFor(balls)}
+              onClose={() => setChangingOvers(false)}
             />
           )}
           <SyncConflictDialog

@@ -5,6 +5,7 @@ import {
   availableBatsmen,
   currentInnings,
   lastOverBowler,
+  minOversFor,
   pending,
   replay,
   retire,
@@ -420,5 +421,25 @@ describe("stats helpers", () => {
     expect(inningsTotals(inn.balls)).toMatchObject({ runs: 1, wickets: 3, legalBalls: 9 });
     expect(oversStr(9)).toBe("1.3");
     expect(oversStr(12, true)).toBe("1.6");
+  });
+});
+
+describe("changing overs mid-match", () => {
+  const s = setupOf({ overs: 5 });
+  const base = start(s, empty, "a1", "a2", "b1");
+  // One full over, then a wide and a legal ball into the second.
+  const d = play(s, base, Array(6).fill(runs(0)));
+  const after = play(s, selectBowler(s, d, "b2"), [{ runs: 0, extra: "WIDE" }, runs(1)]);
+
+  it("can't go below the overs already started", () => {
+    expect(minOversFor([])).toBe(1);
+    expect(minOversFor(d.balls)).toBe(1);
+    expect(minOversFor(after.balls)).toBe(2);
+  });
+
+  it("ends the innings when overs are cut to what's been bowled", () => {
+    expect(replay(s, d.balls).current).toBe(0);
+    expect(replay({ ...s, overs: 1 }, d.balls).current).toBe(1);
+    expect(replay({ ...s, overs: 1 }, d.balls).target).toBe(1);
   });
 });

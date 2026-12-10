@@ -2,7 +2,8 @@ import { createFileRoute } from "@tanstack/react-router";
 
 import prisma from "@/lib/db/prisma";
 import { errorResponse, HttpError } from "@/lib/server/http";
-import { findMatch } from "@/lib/server/match";
+import { findMatch, setupOf } from "@/lib/server/match";
+import { minOversFor, replay } from "@/lib/scoring";
 import {
   createOrUpdateWithUniqueName,
   getValidatedUser,
@@ -44,6 +45,25 @@ export const Route = createFileRoute("/api/matches/$id/")({
 
           const { name, overs, batFirst, allowSinglePlayer } = parsed.data;
 
+          // Changing overs mid-match can't cut off balls already bowled, and
+          // may finish or reopen the match.
+          let hasEnded: boolean | undefined;
+          if (overs !== undefined && overs !== match.overs) {
+            const full = await findMatch(id, userId);
+            if (full && full.teams.length === 2) {
+              const min = minOversFor(full.ballEvents);
+              if (overs < min)
+                throw new HttpError(
+                  400,
+                  `Overs can't be less than ${min}: that many have been bowled`,
+                );
+              hasEnded = replay(
+                setupOf({ ...full, overs, allowSinglePlayer: allowSinglePlayer ?? full.allowSinglePlayer }),
+                full.ballEvents,
+              ).isOver;
+            }
+          }
+
           if (batFirst) {
             await prisma.$transaction([
               prisma.matchTeam.updateMany({
@@ -69,6 +89,7 @@ export const Route = createFileRoute("/api/matches/$id/")({
               }),
               overs,
               allowSinglePlayer,
+              ...(hasEnded !== undefined && { hasEnded }),
             },
           });
           return Response.json({ ok: true });
