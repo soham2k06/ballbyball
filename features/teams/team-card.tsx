@@ -136,15 +136,17 @@ function TeamCard({
 
       {!userRef && (
         <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button
-              size="icon"
-              variant="ghost"
-              className="absolute right-1.5 top-1.5 size-8"
-              aria-label={`More actions for ${team.name}`}
-            >
-              <MoreVertical size={16} />
-            </Button>
+          <DropdownMenuTrigger
+            render={
+              <Button
+                size="icon"
+                variant="ghost"
+                className="absolute right-1.5 top-1.5 size-8"
+                aria-label={`More actions for ${team.name}`}
+              />
+            }
+          >
+            <MoreVertical size={16} />
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
             <DropdownMenuItem onClick={() => handleUpdateClick(team)}>

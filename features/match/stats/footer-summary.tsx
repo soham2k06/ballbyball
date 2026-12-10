@@ -23,11 +23,9 @@ function FooterSummary({ extras, runRate, balls }: { extras: number; runRate: nu
 
       <div className="flex gap-1">
         <Drawer>
-          <DrawerTrigger asChild>
-            <Button variant="ghost" size="sm" className="gap-1.5">
-              <BarChart3 className="size-4" />
-              Run rate
-            </Button>
+          <DrawerTrigger render={<Button variant="ghost" size="sm" className="gap-1.5" />}>
+            <BarChart3 className="size-4" />
+            Run rate
           </DrawerTrigger>
           <DrawerContent>
             <DrawerHeader className="mx-auto w-full max-w-3xl px-4 pb-3 pt-4 text-left">
@@ -40,11 +38,9 @@ function FooterSummary({ extras, runRate, balls }: { extras: number; runRate: nu
           </DrawerContent>
         </Drawer>
         <Drawer>
-          <DrawerTrigger asChild>
-            <Button variant="ghost" size="sm" className="gap-1.5">
-              <ListOrdered className="size-4" />
-              Overs
-            </Button>
+          <DrawerTrigger render={<Button variant="ghost" size="sm" className="gap-1.5" />}>
+            <ListOrdered className="size-4" />
+            Overs
           </DrawerTrigger>
           <DrawerContent className="max-h-[92dvh]">
             <DrawerHeader className="mx-auto w-full max-w-3xl px-4 pb-3 pt-4 text-left">

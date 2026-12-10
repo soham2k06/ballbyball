@@ -2,7 +2,7 @@ import { Link } from "@tanstack/react-router";
 
 import { FileSearch } from "lucide-react";
 
-import { Button } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button";
 
 function NoMatchFound() {
   return (
@@ -19,9 +19,9 @@ function NoMatchFound() {
             Try searching for another match
           </p>
         </div>
-        <Button asChild>
-          <Link to="/matches">Back to matches</Link>
-        </Button>
+        <Link to="/matches" className={buttonVariants()}>
+          Back to matches
+        </Link>
       </div>
     </div>
   );

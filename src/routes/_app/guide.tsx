@@ -47,7 +47,7 @@ function Guide() {
 
       <section className="mt-8 md:mt-16">
         <TypographyH3>FAQs</TypographyH3>
-        <Accordion type="single" collapsible>
+        <Accordion>
           {faqs.map((faq, i) => (
             <AccordionItem key={i} value={`item-${i}`}>
               <AccordionTrigger>{faq.question}</AccordionTrigger>

@@ -27,14 +27,16 @@ function ExtraPopover({ label, title, hint, extra, runOptions, align, disabled, 
   const [open, setOpen] = useState(false);
   return (
     <Popover open={open} modal onOpenChange={setOpen}>
-      <PopoverTrigger asChild>
-        <Button
-          variant="secondary"
-          disabled={disabled}
-          className={cn(keyClass, "text-sm text-muted-foreground", open && "ring-2 ring-primary")}
-        >
-          {label}
-        </Button>
+      <PopoverTrigger
+        render={
+          <Button
+            variant="secondary"
+            disabled={disabled}
+            className={cn(keyClass, "text-sm text-muted-foreground", open && "ring-2 ring-primary")}
+          />
+        }
+      >
+        {label}
       </PopoverTrigger>
       <PopoverContent className="w-64 space-y-3 rounded-xl p-3" align={align}>
         <div>

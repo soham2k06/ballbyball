@@ -16,7 +16,7 @@ import { getSiteStats } from "@/lib/server-data.functions";
 import BannerImage from "@/components/banner-image";
 import Footer from "@/components/footer";
 import Nav from "@/components/nav";
-import { Button } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
 const steps = [
@@ -119,16 +119,20 @@ function HomePage() {
             </span>
 
             <div className="flex w-full items-center gap-3 md:pb-10">
-              <Button size="lg" asChild>
-                <Link to="/players" search={{ user }}>
-                  Start with players
-                </Link>
-              </Button>
-              <Button size="lg" asChild variant="outline">
-                <Link to="/scorer" search={{ user }}>
-                  Instant scoring
-                </Link>
-              </Button>
+              <Link
+                to="/players"
+                search={{ user }}
+                className={buttonVariants({ size: "lg" })}
+              >
+                Start with players
+              </Link>
+              <Link
+                to="/scorer"
+                search={{ user }}
+                className={buttonVariants({ variant: "outline", size: "lg" })}
+              >
+                Instant scoring
+              </Link>
             </div>
           </div>
 
@@ -366,16 +370,20 @@ function HomePage() {
               their games. It&apos;s free, fast, and easy to use.
             </p>
             <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
-              <Button size="lg" asChild>
-                <Link to="/players" search={{ user }}>
-                  Get started free
-                </Link>
-              </Button>
-              <Button size="lg" variant="outline" asChild>
-                <Link to="/scorer" search={{ user }}>
-                  Try instant scoring
-                </Link>
-              </Button>
+              <Link
+                to="/players"
+                search={{ user }}
+                className={buttonVariants({ size: "lg" })}
+              >
+                Get started free
+              </Link>
+              <Link
+                to="/scorer"
+                search={{ user }}
+                className={buttonVariants({ variant: "outline", size: "lg" })}
+              >
+                Try instant scoring
+              </Link>
             </div>
           </div>
         </section>

@@ -5,7 +5,7 @@ import { Eye, Search, X, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 import PaginationNav from "@/components/pagination-nav";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -48,9 +48,9 @@ export function SharedViewBanner({ name }: { name?: string | null }) {
         </span>
         <span className="text-muted-foreground"> · read only</span>
       </p>
-      <Button asChild size="sm" variant="ghost" className="shrink-0 text-primary">
-        <Link to="/matches">My matches</Link>
-      </Button>
+      <Link to="/matches" className={buttonVariants({ variant: "ghost", size: "sm", className: "shrink-0 text-primary" })}>
+        My matches
+      </Link>
     </div>
   );
 }

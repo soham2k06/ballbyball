@@ -27,7 +27,7 @@ import {
   SortSelect,
   SharedViewBanner,
 } from "@/components/list-page";
-import { Button } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button";
 
 import Match from "./match-card";
 import Start from "./start";
@@ -182,9 +182,9 @@ function MatchList({ sharedName }: { sharedName?: string | null }) {
             !userRef &&
             !isTeamsLoading &&
             teams.length < 2 && (
-              <Button asChild variant="outline">
-                <Link to="/teams">Create teams</Link>
-              </Button>
+              <Link to="/teams" className={buttonVariants({ variant: "outline" })}>
+                Create teams
+              </Link>
             )
           }
         />

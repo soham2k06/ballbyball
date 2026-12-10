@@ -45,22 +45,22 @@ function DangerActions({
   return (
     <>
       <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <Button
-            name="danger-actions"
-            title="danger-actions"
-            aria-label="Match actions"
-            size="icon"
-            variant="secondary"
-          >
-            <MoreVertical size={20} />
-          </Button>
+        <DropdownMenuTrigger
+          render={
+            <Button
+              name="danger-actions"
+              title="danger-actions"
+              aria-label="Match actions"
+              size="icon"
+              variant="secondary"
+            />
+          }
+        >
+          <MoreVertical size={20} />
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-48">
-          <DropdownMenuItem asChild>
-            <Link to={backLink}>
-              <ChevronLeft /> {backLabel}
-            </Link>
+          <DropdownMenuItem render={<Link to={backLink} />}>
+            <ChevronLeft /> {backLabel}
           </DropdownMenuItem>
           <DropdownMenuItem onClick={handleUndo}>
             <Undo2 /> Undo last ball

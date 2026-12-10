@@ -29,14 +29,16 @@ function WicketPopover({
 
   return (
     <Popover open={open} modal onOpenChange={setOpen}>
-      <PopoverTrigger asChild>
-        <Button
-          variant="destructive"
-          disabled={disabled}
-          className={cn(keyClass, "text-lg font-bold", open && "ring-2 ring-destructive ring-offset-2 ring-offset-background")}
-        >
-          Out
-        </Button>
+      <PopoverTrigger
+        render={
+          <Button
+            variant="destructive"
+            disabled={disabled}
+            className={cn(keyClass, "text-lg font-bold", open && "ring-2 ring-destructive ring-offset-2 ring-offset-background")}
+          />
+        }
+      >
+        Out
       </PopoverTrigger>
       <PopoverContent align="end" className="w-72 space-y-3 rounded-xl p-3">
         <p className="text-sm font-semibold">How was the batter out?</p>

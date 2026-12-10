@@ -4,7 +4,7 @@ import { Link } from "@tanstack/react-router";
 
 import { TeamWithPlayers } from "@/types";
 
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import {
   Dialog,
   DialogContent,
@@ -63,9 +63,9 @@ function StartMatchButton({
             <Button variant="ghost" onClick={() => setShowCreateTeam(false)}>
               Close
             </Button>
-            <Button asChild>
-              <Link to="/teams">Create team</Link>
-            </Button>
+            <Link to="/teams" className={buttonVariants()}>
+              Create team
+            </Link>
           </DialogFooter>
         </DialogContent>
       </Dialog>

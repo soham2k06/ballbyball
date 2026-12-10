@@ -36,12 +36,18 @@ function PickerDialog({
   children,
 }: PickerDialogProps) {
   return (
-    <Dialog open={open} onOpenChange={(o) => !o && onClose?.()}>
+    <Dialog
+      open={open}
+      // Without onClose the pick is mandatory: Escape and outside taps do nothing.
+      onOpenChange={(o, details) => {
+        if (o) return;
+        if (onClose) onClose();
+        else details.cancel();
+      }}
+    >
       <DialogContent
         removeCloseButton
-        onOpenAutoFocus={(e) => e.preventDefault()}
-        onEscapeKeyDown={(e) => !onClose && e.preventDefault()}
-        onInteractOutside={(e) => !onClose && e.preventDefault()}
+        initialFocus={false}
         className="flex flex-col gap-0 overflow-hidden p-0 sm:p-0"
       >
         <div className="flex items-start justify-between gap-3 border-b px-4 py-3">

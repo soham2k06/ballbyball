@@ -44,16 +44,18 @@ function ManualScorePopover({
         setError(null);
       }}
     >
-      <PopoverTrigger asChild>
-        <Button
-          variant="secondary"
-          disabled={disabled}
-          aria-label="More: other runs, swap strike"
-          title="More"
-          className={cn(keyClass, open && "ring-2 ring-primary")}
-        >
-          <Menu className="size-6" strokeWidth={2.5} />
-        </Button>
+      <PopoverTrigger
+        render={
+          <Button
+            variant="secondary"
+            disabled={disabled}
+            aria-label="More: other runs, swap strike"
+            title="More"
+            className={cn(keyClass, open && "ring-2 ring-primary")}
+          />
+        }
+      >
+        <Menu className="size-6" strokeWidth={2.5} />
       </PopoverTrigger>
       <PopoverContent className="w-72 space-y-3 rounded-xl p-3" align="end">
         <div className="space-y-2">

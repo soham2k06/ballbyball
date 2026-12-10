@@ -126,7 +126,7 @@ function WicketDialog({ kind, striker, nonStriker, fielders, onScore, onRetire, 
     <Dialog open onOpenChange={(o) => !o && onClose()}>
       <DialogContent
         removeCloseButton
-        onOpenAutoFocus={(e) => e.preventDefault()}
+        initialFocus={false}
         className="flex flex-col gap-0 overflow-hidden p-0 sm:p-0"
       >
         <DialogHeader className="space-y-0.5 border-b px-4 py-3 text-left">

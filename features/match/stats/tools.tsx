@@ -33,11 +33,11 @@ function Tools({ match, scorer, readOnly }: ToolsProps) {
     <div className="grid w-full grid-cols-2 gap-2">
       <StatsAndSettings match={match} scorer={scorer} readOnly={readOnly} />
       <Drawer open={showScorecard} onOpenChange={handleShowScorecard}>
-        <DrawerTrigger asChild>
-          <Button variant="outline" className="h-10 w-full gap-2 rounded-xl">
-            <ClipboardList className="size-4" />
-            Scorecard
-          </Button>
+        <DrawerTrigger
+          render={<Button variant="outline" className="h-10 w-full gap-2 rounded-xl" />}
+        >
+          <ClipboardList className="size-4" />
+          Scorecard
         </DrawerTrigger>
         <DrawerContent className="h-[92dvh] overflow-y-hidden">
           <DrawerHeader className="pb-2 sm:py-3">

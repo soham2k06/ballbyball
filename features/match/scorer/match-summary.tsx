@@ -21,7 +21,7 @@ import type { MatchExtended } from "@/types";
 
 import { isNotOut, matchPerformances } from "@/features/match/stats/performance";
 
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
 import ShareCardButton from "./share-card-button";
@@ -240,11 +240,9 @@ function MatchSummary({ open, match, state, hasEnded, onUndo, undoLabel = "Undo"
         </div>
 
         <div className="sticky bottom-0 grid grid-cols-2 gap-2 border-t bg-background p-4">
-          <Button asChild variant="secondary">
-            <Link to="/matches" search={{ user: userRef ?? undefined }}>
-              <ArrowLeft className="mr-2 size-4" /> Matches
-            </Link>
-          </Button>
+          <Link to="/matches" search={{ user: userRef ?? undefined }} className={buttonVariants({ variant: "secondary" })}>
+            <ArrowLeft className="mr-2 size-4" /> Matches
+          </Link>
           <ShareCardButton
             matchId={match.id}
             matchName={match.name}

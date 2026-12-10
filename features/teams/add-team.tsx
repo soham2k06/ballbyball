@@ -6,7 +6,7 @@ import { Plus } from "lucide-react";
 
 import { usePlayers } from "@/api-hooks/use-players";
 
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import {
   Dialog,
   DialogContent,
@@ -50,9 +50,9 @@ function AddTeamButton() {
             <Button variant="ghost" onClick={() => setShowCreatePlayer(false)}>
               Close
             </Button>
-            <Button asChild>
-              <Link to="/players">Add players</Link>
-            </Button>
+            <Link to="/players" className={buttonVariants()}>
+              Add players
+            </Link>
           </DialogFooter>
         </DialogContent>
       </Dialog>

@@ -66,17 +66,19 @@ export default function DatePicker({ date, setDate }: DatePickerProps) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <div className="relative w-full min-w-0 sm:w-auto">
-        <DialogTrigger asChild>
-          <Button
-            variant="outline"
-            className={cn(
+        <DialogTrigger
+          render={
+            <Button
+              variant="outline"
+              className={cn(
               "h-9 w-full justify-start px-3 text-left font-normal sm:w-[210px]",
               text ? "pr-8" : "text-muted-foreground",
-            )}
-          >
-            <CalendarIcon className="mr-2 size-4 shrink-0" />
-            <span className="truncate">{text ?? "Any date"}</span>
-          </Button>
+              )}
+            />
+          }
+        >
+          <CalendarIcon className="mr-2 size-4 shrink-0" />
+          <span className="truncate">{text ?? "Any date"}</span>
         </DialogTrigger>
         {text && (
           <button
@@ -122,7 +124,8 @@ export default function DatePicker({ date, setDate }: DatePickerProps) {
           onSelect={setDraft}
           month={month}
           onMonthChange={setMonth}
-          toDate={new Date()}
+          endMonth={new Date()}
+          disabled={{ after: new Date() }}
         />
 
         <DialogFooter className="flex-row gap-2 [&>*]:flex-1 sm:[&>*]:flex-none">

@@ -9,7 +9,7 @@ import { UpdateMatchSchema } from "@/lib/validation/match";
 import { useUserRef } from "@/lib/hooks/use-user-ref";
 import { MatchExtended } from "@/types";
 
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -103,15 +103,17 @@ function MatchCard({ match, setMatchToDelete, setMatchToUpdate }: MatchProps) {
 
         {!userRef && (
           <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button
-                size="icon"
-                variant="ghost"
-                className="-mr-2 ml-auto size-8 shrink-0"
-                aria-label={`More actions for ${match.name}`}
-              >
-                <MoreVertical size={16} />
-              </Button>
+            <DropdownMenuTrigger
+              render={
+                <Button
+                  size="icon"
+                  variant="ghost"
+                  className="-mr-2 ml-auto size-8 shrink-0"
+                  aria-label={`More actions for ${match.name}`}
+                />
+              }
+            >
+              <MoreVertical size={16} />
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
               <DropdownMenuItem
@@ -209,25 +211,25 @@ function MatchCard({ match, setMatchToDelete, setMatchToUpdate }: MatchProps) {
       </Link>
 
       <div className="px-4 pb-4">
-        <Button
-          asChild
-          size="sm"
-          variant={canScore ? "default" : "outline"}
-          className="w-full"
+        <Link
+          {...linkProps}
+          className={buttonVariants({
+            variant: canScore ? "default" : "outline",
+            size: "sm",
+            className: "w-full",
+          })}
         >
-          <Link {...linkProps}>
-            {canScore ? (
-              <>
-                <Play className="mr-1.5 size-4" />{" "}
-                {notStarted ? "Start scoring" : "Continue scoring"}
-              </>
-            ) : (
-              <>
-                <Eye className="mr-1.5 size-4" /> View scorecard
-              </>
-            )}
-          </Link>
-        </Button>
+          {canScore ? (
+            <>
+              <Play className="mr-1.5 size-4" />{" "}
+              {notStarted ? "Start scoring" : "Continue scoring"}
+            </>
+          ) : (
+            <>
+              <Eye className="mr-1.5 size-4" /> View scorecard
+            </>
+          )}
+        </Link>
       </div>
     </li>
   );

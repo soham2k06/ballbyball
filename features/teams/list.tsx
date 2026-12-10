@@ -26,7 +26,7 @@ import {
   SharedViewBanner,
   SortSelect,
 } from "@/components/list-page";
-import { Button } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button";
 
 import AddUpdateTeamDialog from "./add-update-team-dialog";
 import TeamBuilder from "./team-builder";
@@ -194,9 +194,9 @@ function TeamList({
             !userRef &&
             !playersLoading &&
             !playersCount && (
-              <Button asChild variant="outline">
-                <Link to="/players">Add players</Link>
-              </Button>
+              <Link to="/players" className={buttonVariants({ variant: "outline" })}>
+                Add players
+              </Link>
             )
           }
         />

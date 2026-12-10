@@ -2,7 +2,7 @@ import { useState } from "react";
 
 import { Link, type ErrorComponentProps } from "@tanstack/react-router";
 
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import {
   Card,
   CardContent,
@@ -58,9 +58,12 @@ export default function ErrorPage({
           <Button size="lg" onClick={reset}>
             Try again
           </Button>
-          <Button size="lg" variant="secondary" asChild>
-            <Link to="/">Go to Home</Link>
-          </Button>
+          <Link
+            to="/"
+            className={buttonVariants({ variant: "secondary", size: "lg" })}
+          >
+            Go to Home
+          </Link>
         </CardFooter>
       </Card>
     </main>

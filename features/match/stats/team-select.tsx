@@ -19,7 +19,7 @@ function TeamSelect({ value, onChange, options, className, stretch }: TeamSelect
     <div
       role="tablist"
       // A tap with a little finger movement shouldn't start dragging the drawer.
-      data-vaul-no-drag=""
+      data-base-ui-swipe-ignore=""
       className={cn("inline-flex shrink-0 rounded-lg bg-muted p-1", stretch && "flex w-full", className)}
     >
       {options.map((o) => (

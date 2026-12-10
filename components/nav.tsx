@@ -84,7 +84,7 @@ function Nav() {
         <Drawer
           open={isDrawerOpen}
           onOpenChange={setIsDrawerOpen}
-          direction="right"
+          swipeDirection="right"
         >
           <div className="flex items-center gap-3">
             <DarkModeToggle />
@@ -142,7 +142,7 @@ function Nav() {
               <Menu />
             </DrawerTrigger>
           </div>
-          <DrawerContent direction="right">
+          <DrawerContent>
             <Button
               variant="ghost"
               size="icon"

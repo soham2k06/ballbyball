@@ -103,15 +103,17 @@ function PlayerCard({
       </button>
 
       <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <Button
-            size="icon"
-            variant="ghost"
-            className="absolute right-0.5 size-8"
-            aria-label={`More actions for ${player.name}`}
-          >
-            <MoreVertical size={16} />
-          </Button>
+        <DropdownMenuTrigger
+          render={
+            <Button
+              size="icon"
+              variant="ghost"
+              className="absolute right-0.5 size-8"
+              aria-label={`More actions for ${player.name}`}
+            />
+          }
+        >
+          <MoreVertical size={16} />
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
           <DropdownMenuItem onClick={() => setPlayerMatchesOpen(player.id)}>

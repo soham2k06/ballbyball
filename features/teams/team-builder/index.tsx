@@ -150,10 +150,8 @@ function TeamBuilder() {
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild>
-        <Button>
-          <Wand2 className="mr-1.5 size-4" /> Build teams
-        </Button>
+      <DialogTrigger render={<Button />}>
+        <Wand2 className="mr-1.5 size-4" /> Build teams
       </DialogTrigger>
       <DialogContent className="gap-0 p-0 sm:max-w-2xl sm:p-0">
         <DialogHeader className="border-b p-4">

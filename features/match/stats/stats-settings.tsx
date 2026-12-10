@@ -191,15 +191,15 @@ function StatsAndSettings({ match, scorer, readOnly }: StatsAndSettingsProps) {
       <Drawer
         open={isDrawerOpen}
         onOpenChange={setIsDrawerOpen}
-        direction="right"
+        swipeDirection="right"
       >
-        <DrawerTrigger asChild>
-          <Button variant="outline" className="h-10 w-full gap-2 rounded-xl">
-            <Settings2 className="size-4" />
-            Stats & Settings
-          </Button>
+        <DrawerTrigger
+          render={<Button variant="outline" className="h-10 w-full gap-2 rounded-xl" />}
+        >
+          <Settings2 className="size-4" />
+          Stats & Settings
         </DrawerTrigger>
-        <DrawerContent direction="right" className="w-80 max-w-[88vw]">
+        <DrawerContent className="w-80 max-w-[88vw]">
           <div className="flex min-h-0 flex-1 flex-col overflow-y-auto overflow-x-hidden">
             <DrawerHeader className="flex shrink-0 flex-row items-start justify-between gap-2 space-y-0 border-b p-4 text-left">
               <div className="min-w-0 space-y-0.5">
