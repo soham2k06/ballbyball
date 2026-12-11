@@ -3,7 +3,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import prisma from "@/lib/db/prisma";
 import { errorResponse, HttpError } from "@/lib/server/http";
 import { findMatch, setupOf } from "@/lib/server/match";
-import { minOversFor, replay } from "@/lib/scoring";
+import { minOversFor, replay, sharedPlayerIds } from "@/lib/scoring";
 import {
   createOrUpdateWithUniqueName,
   getValidatedUser,
@@ -43,7 +43,14 @@ export const Route = createFileRoute("/api/matches/$id/")({
           const match = await prisma.match.findFirst({ where: { id, userId } });
           if (!match) throw new HttpError(404, "Not found");
 
-          const { name, overs, batFirst, allowSinglePlayer } = parsed.data;
+          const { name, overs, batFirst, allowSinglePlayer, allowSharedPlayers } = parsed.data;
+
+          // Turning shared players off is only allowed once the teams no longer share anyone.
+          if (allowSharedPlayers === false && match.allowSharedPlayers) {
+            const full = await findMatch(id, userId);
+            if (full && sharedPlayerIds(full.teams).length)
+              throw new HttpError(400, "The teams still share players");
+          }
 
           // Changing overs mid-match can't cut off balls already bowled, and
           // may finish or reopen the match.
@@ -89,6 +96,7 @@ export const Route = createFileRoute("/api/matches/$id/")({
               }),
               overs,
               allowSinglePlayer,
+              allowSharedPlayers,
               ...(hasEnded !== undefined && { hasEnded }),
             },
           });

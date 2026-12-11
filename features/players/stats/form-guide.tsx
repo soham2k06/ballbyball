@@ -87,12 +87,12 @@ export function FormGuide({
                 m.batScore.totalBalls > 0 || m.batScore.wickets > 0;
               const bowled = m.bowlScore.totalBalls > 0;
               return (
-                <li key={m.id} className="min-w-0">
+                <li key={`${m.id}-${m.team ?? ""}`} className="min-w-0">
                   <Link
                     to="/match/$matchId"
                 params={{ matchId: m.id }}
                 search={{ user: userRef ?? undefined }}
-                    title={`${m.name} · ${m.winInfo}`}
+                    title={`${m.name}${m.team ? ` (for ${m.team})` : ""} · ${m.winInfo}`}
                     aria-label={`${m.name}: ${m.winInfo}`}
                     className={cn(
                       "relative flex h-full flex-col items-center justify-center overflow-hidden rounded-lg px-1 pb-2.5 pt-2 text-center tabular-nums transition-opacity active:opacity-70",

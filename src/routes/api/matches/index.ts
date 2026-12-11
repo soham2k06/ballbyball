@@ -1,12 +1,13 @@
 import { createFileRoute } from "@tanstack/react-router";
 
 import prisma from "@/lib/db/prisma";
-import { errorResponse } from "@/lib/server/http";
+import { errorResponse, HttpError } from "@/lib/server/http";
 import { ballSelect, matchTeamsInclude } from "@/lib/server/match";
 import {
   createOrUpdateWithUniqueName,
   getValidatedUser,
 } from "@/lib/server/auth";
+import { sharedPlayerIds } from "@/lib/scoring";
 import { createMatchSchema } from "@/lib/validation/match";
 import { MatchExtended } from "@/types";
 import { getOwnerId } from "@/lib/server/user-ref";
@@ -47,6 +48,7 @@ export const Route = createFileRoute("/api/matches/")({
                 createdAt: true,
                 curTeam: true,
                 allowSinglePlayer: true,
+                allowSharedPlayers: true,
                 userId: true,
                 updatedAt: true,
                 revision: true,
@@ -88,6 +90,18 @@ export const Route = createFileRoute("/api/matches/")({
 
           const { name, teamIds, batFirst, overs, allowSinglePlayer } =
             parsed.data;
+          // Teams may share players only when the scorer said so.
+          const rosters = await prisma.teamPlayer.findMany({
+            where: { teamId: { in: teamIds } },
+            select: { teamId: true, playerId: true },
+          });
+          const shared = sharedPlayerIds(
+            teamIds.map((teamId) => ({
+              playerIds: rosters.filter((r) => r.teamId === teamId).map((r) => r.playerId),
+            })),
+          );
+          if (shared.length && !parsed.data.allowSharedPlayers)
+            throw new HttpError(400, "The teams share players: turn on shared players to continue");
           const newName = await createOrUpdateWithUniqueName(
             name,
             prisma.match,
@@ -107,6 +121,7 @@ export const Route = createFileRoute("/api/matches/")({
               },
               overs,
               allowSinglePlayer,
+              allowSharedPlayers: shared.length > 0,
             },
           });
           await prisma.team.updateMany({

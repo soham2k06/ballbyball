@@ -8,3 +8,4 @@ export * from "./rivalry";
 export * from "./milestones";
 export * from "./win-probability";
 export * from "./caps";
+export * from "./shared";

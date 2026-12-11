@@ -74,8 +74,9 @@ export function careerBowling(playerId: string, balls: RecordBall[]) {
   const spells = Array.from(groupBy(balls, byMatchInnings).values()).map((inn) =>
     bowlingLine(inn, playerId),
   );
-  // Haul / best-figure stats are per match (both innings combined).
-  const matchFigures = Array.from(groupBy(balls, (b) => b.matchId).values()).map((m) => ({
+  // Haul / best-figure stats are per innings: a player on both teams bowls in
+  // both, and those are two spells for two sides, not one haul.
+  const matchFigures = Array.from(groupBy(balls, byMatchInnings).values()).map((m) => ({
     ...bowlingLine(m, playerId),
     hatTricks: hatTricks([...m].sort((a, b) => a.seq - b.seq)),
   }));

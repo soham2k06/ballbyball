@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 
-import { battingLine, bowlingLine, inningsTotals } from "@/lib/scoring";
+import { battingLine, bowlingLine, inningsTotals, sharedPlayerIds } from "@/lib/scoring";
 import { errorResponse } from "@/lib/server/http";
 import { loadMatchesWithBalls } from "@/lib/server/records";
 import type { PlayerMatches } from "@/types";
@@ -17,37 +17,48 @@ export const Route = createFileRoute("/api/players/matches/$id")({
             },
           });
 
-          const result: PlayerMatches[] = matches.map((m) => {
-            const bat = battingLine(m.balls, id);
-            const bowled = m.balls.filter((b) => b.bowlerId === id);
-            const bowl = bowlingLine(m.balls, id);
+          // A player on both teams gets one row per side: batting from that side's
+          // innings, bowling from the other, and that side's result.
+          const result: PlayerMatches[] = matches.flatMap((m) => {
+            const shared = sharedPlayerIds(m.setup.teams).includes(id);
+            const sides: (0 | 1 | null)[] = shared ? [0, 1] : [null];
             const winnerIndex = m.result?.winner;
-            return {
-              id: m.id,
-              name: m.name,
-              createdAt: m.createdAt,
-              winInfo: m.hasEnded && m.result ? m.result.text : "Not ended yet",
-              // undefined = no result yet (or a tie), so it isn't counted as a loss.
-              hasPlayerWon:
-                m.hasEnded && (winnerIndex === 0 || winnerIndex === 1)
-                  ? m.setup.teams[winnerIndex].playerIds.includes(id)
+            return sides.map((side) => {
+              const batBalls = side === null ? m.balls : m.balls.filter((b) => b.innings === side);
+              const bowlBalls = side === null ? m.balls : m.balls.filter((b) => b.innings !== side);
+              const bat = battingLine(batBalls, id);
+              const bowled = bowlBalls.filter((b) => b.bowlerId === id);
+              const bowl = bowlingLine(bowlBalls, id);
+              const decided = m.hasEnded && (winnerIndex === 0 || winnerIndex === 1);
+              return {
+                id: m.id,
+                name: m.name,
+                createdAt: m.createdAt,
+                ...(side !== null && { team: m.setup.teams[side].name }),
+                winInfo: m.hasEnded && m.result ? m.result.text : "Not ended yet",
+                // undefined = no result yet (or a tie), so it isn't counted as a loss.
+                hasPlayerWon: decided
+                  ? side === null
+                    ? m.setup.teams[winnerIndex].playerIds.includes(id)
+                    : winnerIndex === side
                   : undefined,
-              batScore: {
-                runs: bat.runs,
-                totalBalls: bat.balls,
-                wickets: Number(bat.isOut),
-                runRate: bat.balls ? (bat.runs / bat.balls) * 6 : 0,
-                extras: 0,
-                isNotout: !bat.isOut,
-              },
-              bowlScore: {
-                runs: bowl.runs,
-                totalBalls: bowl.balls,
-                wickets: bowl.wickets,
-                runRate: bowl.economy,
-                extras: inningsTotals(bowled).extras.total,
-              },
-            };
+                batScore: {
+                  runs: bat.runs,
+                  totalBalls: bat.balls,
+                  wickets: Number(bat.isOut),
+                  runRate: bat.balls ? (bat.runs / bat.balls) * 6 : 0,
+                  extras: 0,
+                  isNotout: !bat.isOut,
+                },
+                bowlScore: {
+                  runs: bowl.runs,
+                  totalBalls: bowl.balls,
+                  wickets: bowl.wickets,
+                  runRate: bowl.economy,
+                  extras: inningsTotals(bowled).extras.total,
+                },
+              };
+            });
           });
 
           return Response.json(result);

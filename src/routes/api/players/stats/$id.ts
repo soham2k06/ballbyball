@@ -29,7 +29,7 @@ export const Route = createFileRoute("/api/players/stats/$id")({
           if (!player) throw new HttpError(404, "No data found");
 
           const select = { ...ballSelect, matchId: true };
-          const [batBalls, bowlBalls, fieldBalls, matchesPlayed, endedMatches] =
+          const [batBalls, bowlBalls, fieldBalls, rosterMatches, sharedMatches, endedMatches] =
             await Promise.all([
               prisma.ballEvent.findMany({
                 where: {
@@ -65,6 +65,15 @@ export const Route = createFileRoute("/api/players/stats/$id")({
                   },
                 },
               }),
+              // On both rosters: one appearance per side.
+              prisma.match.count({
+                where: {
+                  matchTeams: {
+                    some: {},
+                    every: { team: { teamPlayers: { some: { playerId: id } } } },
+                  },
+                },
+              }),
               loadMatchesWithBalls({
                 hasEnded: true,
                 matchTeams: {
@@ -73,6 +82,8 @@ export const Route = createFileRoute("/api/players/stats/$id")({
               }),
             ]);
           const potm = endedMatches.filter((m) => potmOf(m) === id).length;
+          const matchesPlayed = rosterMatches + sharedMatches;
+          // A player on both sides wins with one of them (and loses with the other).
           const matchesWon = endedMatches.filter((m) => {
             const w = m.result?.winner;
             return (w === 0 || w === 1) && m.setup.teams[w].playerIds.includes(id);

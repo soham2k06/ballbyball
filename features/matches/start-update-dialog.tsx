@@ -46,6 +46,10 @@ const STEPS = [
 ] as const;
 const LAST_STEP = STEPS.length - 1;
 
+/** "A", "A and B", "A, B and C". */
+const listNames = (names: string[]) =>
+  names.length <= 1 ? (names[0] ?? "") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
+
 interface StartUpdateMatchDialogProps extends OverlayStateProps {
   matchToUpdate?: UpdateMatchSchema & {
     teams: { id: string; batFirst?: boolean }[];
@@ -71,6 +75,7 @@ function StartUpdateMatchDialog({
       teamIds: [],
       overs: 0,
       allowSinglePlayer: true,
+      allowSharedPlayers: false,
     },
   });
 
@@ -94,12 +99,14 @@ function StartUpdateMatchDialog({
       )
     : null;
 
-  const { containsSamePlayer, isDifferentPlayerLengthTeams } =
+  const { sharedPlayers, containsSamePlayer, isDifferentPlayerLengthTeams } =
     useValidateMatchData(selectedTeams ?? []);
 
   const isPending = isCreating || isUpdating;
 
-  async function onSubmit(data: CreateMatchSchema) {
+  async function onSubmit(formData: CreateMatchSchema) {
+    // The setting only means something while the teams actually share someone.
+    const data = { ...formData, allowSharedPlayers: containsSamePlayer && !!formData.allowSharedPlayers };
     if (matchToUpdate) {
       if (!isDirty) {
         setOpen(false);
@@ -130,7 +137,7 @@ function StartUpdateMatchDialog({
   useEffect(() => {
     if (open && matchToUpdate) {
       matchToUpdate.batFirst = defBatFirstTeam?.id;
-      reset(matchToUpdate);
+      reset({ ...matchToUpdate, allowSharedPlayers: !!matchToUpdate.allowSharedPlayers });
     }
   }, [open, matchToUpdate, defBatFirstTeam?.id, reset]);
 
@@ -176,7 +183,14 @@ function StartUpdateMatchDialog({
 
   async function goNext() {
     const fields = step === 0 ? (["teamIds", "name"] as const) : (["batFirst"] as const);
-    if (await form.trigger(fields)) setStep((s) => Math.min(LAST_STEP, s + 1));
+    if (!(await form.trigger(fields))) return;
+    if (step === 0 && containsSamePlayer && !form.getValues("allowSharedPlayers")) {
+      form.setError("allowSharedPlayers", {
+        message: "Turn this on, or pick teams that don't share players.",
+      });
+      return;
+    }
+    setStep((s) => Math.min(LAST_STEP, s + 1));
   }
 
   const stepMeta = STEPS[step];
@@ -343,13 +357,42 @@ function StartUpdateMatchDialog({
                     )}
                   />
 
-                  {watchedTeamIds.length >= 2 && (containsSamePlayer || isDifferentPlayerLengthTeams) && (
+                  {watchedTeamIds.length >= 2 && containsSamePlayer && (
+                    <FormField
+                      control={form.control}
+                      name="allowSharedPlayers"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel className="flex cursor-pointer flex-row items-start gap-3 space-y-0 rounded-lg border p-3 font-normal">
+                            <FormControl>
+                              <Checkbox
+                                checked={!!field.value}
+                                onCheckedChange={(checked) => {
+                                  field.onChange(checked);
+                                  form.clearErrors("allowSharedPlayers");
+                                }}
+                                className="mt-0.5"
+                              />
+                            </FormControl>
+                            <div className="space-y-1 leading-none">
+                              <p className="font-medium">Shared players</p>
+                              <FormDescription>
+                                {listNames(sharedPlayers.map((p) => p.name))}{" "}
+                                {sharedPlayers.length === 1 ? "plays" : "play"} for both teams. They
+                                can bat for one side and bowl for the other, never both at once.
+                              </FormDescription>
+                            </div>
+                          </FormLabel>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  )}
+
+                  {watchedTeamIds.length >= 2 && isDifferentPlayerLengthTeams && (
                     <div className="flex gap-2 rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-sm">
                       <AlertTriangle className="mt-0.5 size-4 shrink-0 text-amber-600" />
-                      <div className="space-y-1">
-                        {containsSamePlayer && <p>The same player is in both teams.</p>}
-                        {isDifferentPlayerLengthTeams && <p>The teams have a different number of players.</p>}
-                      </div>
+                      <p>The teams have a different number of players.</p>
                     </div>
                   )}
                 </>

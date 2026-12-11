@@ -268,6 +268,16 @@ function assertPlayer(team: TeamSetup, id: string, role: string) {
     throw new ScoringError(`${role} is not part of ${team.name}`);
 }
 
+/**
+ * A player shared by both teams can't bowl while batting. Putting the current
+ * bowler in to bat takes them off, so the scorer picks who finishes the over.
+ */
+function offBowlingIfBatting(lineup: Lineup): Lineup {
+  return lineup.bowlerId && atCrease(lineup).includes(lineup.bowlerId)
+    ? { ...lineup, bowlerId: null }
+    : lineup;
+}
+
 export function addBall(
   setup: MatchSetup,
   data: ScorerData,
@@ -287,6 +297,8 @@ export function addBall(
 
   const striker = lineup.strikerId!;
   const inn = currentInnings(state);
+  if (atCrease(lineup).includes(lineup.bowlerId!))
+    throw new ScoringError("The bowler is batting: pick another bowler");
 
   let wicket: Ball["wicket"] = null;
   if (input.wicket) {
@@ -299,6 +311,8 @@ export function addBall(
     if (meta.needsFielder) {
       if (!input.wicket.fielderId) throw new ScoringError("Select a fielder");
       assertPlayer(inn.bowlingTeam, input.wicket.fielderId, "Fielder");
+      if (atCrease(lineup).includes(input.wicket.fielderId))
+        throw new ScoringError("A batter can't be the fielder");
     }
     wicket = {
       kind: input.wicket.kind,
@@ -411,7 +425,7 @@ export function selectBatsmen(
   if (!lineup.strikerId) lineup.strikerId = queue.shift() ?? null;
   if (!lineup.nonStrikerId) lineup.nonStrikerId = queue.shift() ?? null;
   if (queue.length) throw new ScoringError("Too many batsmen selected");
-  return { ...data, lineup: normalizeLineup(state, lineup) };
+  return { ...data, lineup: normalizeLineup(state, offBowlingIfBatting(lineup)) };
 }
 
 export function selectBowler(
@@ -421,6 +435,8 @@ export function selectBowler(
 ): ScorerData {
   const state = replay(setup, data.balls);
   assertPlayer(currentInnings(state).bowlingTeam, bowlerId, "Bowler");
+  if (atCrease(data.lineup).includes(bowlerId))
+    throw new ScoringError("Player is batting");
   return { ...data, lineup: { ...data.lineup, bowlerId } };
 }
 
@@ -442,7 +458,10 @@ export function setBatsmen(
     throw new ScoringError("Select different players");
   return {
     ...data,
-    lineup: normalizeLineup(state, { ...data.lineup, strikerId, nonStrikerId }),
+    lineup: normalizeLineup(
+      state,
+      offBowlingIfBatting({ ...data.lineup, strikerId, nonStrikerId }),
+    ),
   };
 }
 

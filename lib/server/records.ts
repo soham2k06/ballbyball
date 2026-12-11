@@ -5,6 +5,7 @@ import {
   hasBatted,
   replay,
   resultOf,
+  sharedPlayerIds,
   type Ball,
   type MatchSetup,
   type RecordBall,
@@ -155,14 +156,18 @@ export function buildRecords(matches: LoadedMatchWithBalls[]): RecordType[] {
       }
     }
 
-    // Matches played / won count everyone in the rosters, like before.
+    // Matches played / won count everyone in the rosters, like before. A player
+    // on both teams makes one appearance per side (batting in that side's
+    // innings), so they play 2 and win 1; player of the match is still one award.
+    const shared = new Set(sharedPlayerIds(m.setup.teams));
     m.teams.forEach((team, i) => {
+      const sideBalls = m.balls.filter((b) => b.innings === i);
       for (const p of team.players) {
         const r = get(p.id, p.name);
         r.matchesPlayed++;
-        if (hasBatted(p.id, m.balls)) r.inningsPlayed++;
+        if (hasBatted(p.id, shared.has(p.id) ? sideBalls : m.balls)) r.inningsPlayed++;
         if (m.hasEnded && m.result?.winner === i) r.matchesWon++;
-        if (p.id === potmId) r.potm++;
+        if (p.id === potmId && (!shared.has(p.id) || i === 0)) r.potm++;
       }
     });
   }

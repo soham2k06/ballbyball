@@ -97,17 +97,21 @@ function ScorerLayout({ match, userRef }: { match: MatchExtended; userRef: strin
   const batsmanOptions: PlayerOption[] = inn.battingTeam.playerIds.map((id) => {
     const out = inn.outIds.includes(id);
     const batting = id === lineup.strikerId || id === lineup.nonStrikerId;
+    // A player on both teams who is bowling right now; picking them ends their spell.
+    const bowling = !out && !batting && id === lineup.bowlerId;
     const line = battingLine(inn.balls, id);
     return {
       ...named(id),
       disabled: out || batting,
-      note: out ? "Out" : batting ? "Batting" : retiredIds.has(id) ? "Retired" : undefined,
+      note: out ? "Out" : batting ? "Batting" : bowling ? "Bowling" : retiredIds.has(id) ? "Retired" : undefined,
+      warn: bowling,
       detail: line.balls || line.runs || out ? `${line.runs} (${line.balls})` : undefined,
     };
   });
   const lastBowler = lastOverBowler(state);
   const bowlerOptions: PlayerOption[] = inn.bowlingTeam.playerIds.map((id) => {
     const line = bowlingLine(inn.balls, id);
+    const batting = id === lineup.strikerId || id === lineup.nonStrikerId;
     const matchup = matchupNote(
       id,
       [lineup.strikerId, lineup.nonStrikerId].filter((x): x is string => !!x),
@@ -117,8 +121,9 @@ function ScorerLayout({ match, userRef }: { match: MatchExtended; userRef: strin
     return {
       ...named(id),
       insight: matchup ? { text: matchup.text, tone: matchup.tone === "bowler" ? "good" : "bad" } : undefined,
-      note: id === lastBowler ? "Bowled last over" : undefined,
-      warn: id === lastBowler,
+      disabled: batting,
+      note: batting ? "Batting" : id === lastBowler ? "Bowled last over" : undefined,
+      warn: !batting && id === lastBowler,
       detail: line.balls
         ? `${oversStr(line.balls)} ov · ${line.runs} runs · ${line.wickets} wkt${line.wickets === 1 ? "" : "s"}`
         : undefined,
@@ -291,7 +296,9 @@ function ScorerLayout({ match, userRef }: { match: MatchExtended; userRef: strin
               kind={wicketKind}
               striker={named(lineup.strikerId)}
               nonStriker={lineup.nonStrikerId ? named(lineup.nonStrikerId) : null}
-              fielders={inn.bowlingTeam.playerIds.map(named)}
+              fielders={inn.bowlingTeam.playerIds
+                .filter((id) => id !== lineup.strikerId && id !== lineup.nonStrikerId)
+                .map(named)}
               onScore={(input) => actions.score(input) && setWicketKind(null)}
               onRetire={(id) => actions.retire(id) && setWicketKind(null)}
               onClose={() => setWicketKind(null)}

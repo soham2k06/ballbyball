@@ -128,7 +128,7 @@ function MatchList({
                 ? "W"
                 : "L";
           return (
-            <li key={match.id}>
+            <li key={`${match.id}-${match.team ?? ""}`}>
               <Link
                 to="/match/$matchId"
                 params={{ matchId: match.id }}
@@ -157,6 +157,9 @@ function MatchList({
                   <div className="flex items-baseline justify-between gap-2">
                     <p className="truncate text-sm font-semibold">
                       {match.name}
+                      {match.team && (
+                        <span className="font-normal text-muted-foreground"> · for {match.team}</span>
+                      )}
                     </p>
                     <span className="shrink-0 text-[11px] text-muted-foreground">
                       {dateFmt.format(new Date(match.createdAt))}

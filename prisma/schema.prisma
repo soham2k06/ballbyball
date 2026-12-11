@@ -104,6 +104,8 @@ model Match {
   name              String
   overs             Int
   allowSinglePlayer Boolean     @default(false)
+  /// Set when the two teams knowingly share players (one player plays for both sides).
+  allowSharedPlayers Boolean?
   /// Derived from the ball log on every sync; kept for list queries.
   curTeam           Int         @default(0)
   hasEnded          Boolean     @default(false)

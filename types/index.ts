@@ -114,6 +114,8 @@ type PlayerMatches = {
   hasPlayerWon?: boolean;
   winInfo: string;
   createdAt: Date;
+  /** Set when the player was on both teams: the side this row is for (one row each). */
+  team?: string;
 };
 
 type TopPerformant = PlayerPerformance & {

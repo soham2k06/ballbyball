@@ -3,6 +3,7 @@ import {
   bowlingLine,
   fieldingLine,
   hasBatted,
+  sharedPlayerIds,
   type MatchResult,
   type MatchState,
 } from "@/lib/scoring";
@@ -14,21 +15,30 @@ export function matchPerformances(
   state: MatchState,
   result: MatchResult | null,
 ): PlayerPerformance[] {
-  const all = [...state.innings[0].balls, ...state.innings[1].balls];
   const out: PlayerPerformance[] = [];
+  const shared = new Set(
+    sharedPlayerIds(match.teams.map((t) => ({ playerIds: t.players.map((p) => p.id) }))),
+  );
 
   match.teams.forEach((team, teamIndex) => {
+    // teams[i] bats in innings i. A player on both sides gets one line per side,
+    // each from only that side's innings; everyone else is counted across the
+    // whole match (their roster may have changed since).
+    const own = (id: string, batting: boolean) =>
+      shared.has(id) ? [state.innings[batting ? teamIndex : 1 - teamIndex]] : state.innings;
     for (const p of team.players) {
-      const bat = battingLine(all, p.id);
-      const spells = state.innings.map((inn) => bowlingLine(inn.balls, p.id));
+      const batBalls = own(p.id, true).flatMap((inn) => inn.balls);
+      const fieldBalls = own(p.id, false).flatMap((inn) => inn.balls);
+      const bat = battingLine(batBalls, p.id);
+      const spells = own(p.id, false).map((inn) => bowlingLine(inn.balls, p.id));
       const bowl = {
         balls: spells.reduce((a, s) => a + s.balls, 0),
         runs: spells.reduce((a, s) => a + s.runs, 0),
         wickets: spells.reduce((a, s) => a + s.wickets, 0),
         maidens: spells.reduce((a, s) => a + s.maidens, 0),
       };
-      const field = fieldingLine(all, p.id);
-      const batted = hasBatted(p.id, all);
+      const field = fieldingLine(fieldBalls, p.id);
+      const batted = hasBatted(p.id, batBalls);
       if (!batted && !bowl.balls && !bowl.wickets && !field.catches && !field.runOuts && !field.stumpings)
         continue;
 

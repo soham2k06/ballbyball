@@ -30,12 +30,14 @@ function LineupDialogs({
         title="Change batters"
         players={inn.battingTeam.playerIds.map((id) => {
           const out = inn.outIds.includes(id);
+          const bowling = !out && id === data.lineup.bowlerId;
           const line = battingLine(inn.balls, id);
           return {
             id,
             name: nameOf(id),
             disabled: out,
-            note: out ? "Out" : undefined,
+            note: out ? "Out" : bowling ? "Bowling" : undefined,
+            warn: bowling,
             detail: line.balls || line.runs || out ? `${line.runs} (${line.balls})` : undefined,
           };
         })}
@@ -56,9 +58,12 @@ function LineupDialogs({
         teamName={inn.bowlingTeam.name}
         players={inn.bowlingTeam.playerIds.map((id) => {
           const line = bowlingLine(inn.balls, id);
+          const batting = id === data.lineup.strikerId || id === data.lineup.nonStrikerId;
           return {
             id,
             name: nameOf(id),
+            disabled: batting,
+            note: batting ? "Batting" : undefined,
             detail: line.balls
               ? `${oversStr(line.balls)} ov · ${line.runs} runs · ${line.wickets} wkt${line.wickets === 1 ? "" : "s"}`
               : undefined,

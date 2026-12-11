@@ -16,6 +16,7 @@ export const createMatchSchema = z.object({
     .max(50),
   batFirst: z.string(),
   allowSinglePlayer: z.boolean().optional(),
+  allowSharedPlayers: z.boolean().nullish(),
 });
 
 export type CreateMatchSchema = z.infer<typeof createMatchSchema>;
@@ -27,6 +28,7 @@ export const updateMatchSchema = z.object({
   teamIds: z.array(z.string()).optional(),
   batFirst: z.string().optional(),
   allowSinglePlayer: z.boolean().optional(),
+  allowSharedPlayers: z.boolean().nullish(),
 });
 
 export type UpdateMatchSchema = z.infer<typeof updateMatchSchema>;
