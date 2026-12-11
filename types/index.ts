@@ -102,6 +102,8 @@ type PlayerStats = {
     toughestBatter: RivalStat | null;
   };
   matchesPlayed: number;
+  /** Distinct matches; less than matchesPlayed when they played for both sides. */
+  distinctMatches: number;
 };
 
 type RivalStat = { id: string; name: string; runs: number; balls: number; wickets?: number };

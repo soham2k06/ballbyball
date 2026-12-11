@@ -115,6 +115,7 @@ export const Route = createFileRoute("/api/players/stats/$id")({
 
           const stats: PlayerStats = {
             matchesPlayed,
+            distinctMatches: rosterMatches,
             batting: {
               runs: bat.runs,
               balls: bat.balls,

@@ -27,6 +27,15 @@ import { FormGuide } from "./form-guide";
 import { Stat } from "./stat";
 import CapBadge from "@/components/cap-badge";
 
+/** A player who played for both sides counts one appearance per side; show the real match count too. */
+const playedStr = (d: PlayerStats) =>
+  d.distinctMatches < d.matchesPlayed ? `${d.matchesPlayed} (${d.distinctMatches})` : d.matchesPlayed;
+
+const playedLine = (d: PlayerStats) =>
+  d.distinctMatches < d.matchesPlayed
+    ? `${d.matchesPlayed} appearances (${d.distinctMatches} match${d.distinctMatches === 1 ? "" : "es"})`
+    : `${d.matchesPlayed} match${d.matchesPlayed === 1 ? "" : "es"} played`;
+
 function Section({
   title,
   icon: Icon,
@@ -217,7 +226,7 @@ function Content({
         title="Matches"
         icon={Award}
         main={[
-          s("Played", data?.matchesPlayed),
+          s("Played", data && playedStr(data)),
           s("Won", data?.matchesWon),
           s("POTM", data?.potm),
         ]}
@@ -309,7 +318,6 @@ function PlayerStats({
   const playerId = openedPlayer?.id;
   const playerName = openedPlayer?.name;
   const { data, isLoading } = usePlayerStats(playerId);
-  const matchesPlayed = data?.matchesPlayed;
   const showMatches =
     onShowMatches && playerId
       ? () => {
@@ -336,7 +344,7 @@ function PlayerStats({
                 <DrawerDescription className="sr-only"></DrawerDescription>
               </Skeleton>
             ) : (
-              <DrawerDescription>{matchesPlayed} match{matchesPlayed === 1 ? "" : "es"} played</DrawerDescription>
+              <DrawerDescription>{data && playedLine(data)}</DrawerDescription>
             )}
           </DrawerHeader>
           <div className="overflow-y-auto overscroll-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
@@ -363,7 +371,7 @@ function PlayerStats({
               <DialogDescription className="sr-only"></DialogDescription>
             </Skeleton>
           ) : (
-            <DialogDescription>{matchesPlayed} match{matchesPlayed === 1 ? "" : "es"} played</DialogDescription>
+            <DialogDescription>{data && playedLine(data)}</DialogDescription>
           )}
         </DialogHeader>
         <Content playerId={playerId} data={data} isLoading={isLoading} onShowMatches={showMatches} />
