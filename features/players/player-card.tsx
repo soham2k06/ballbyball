@@ -57,6 +57,7 @@ function PlayerCard({
     attributes,
     listeners,
     setNodeRef,
+    setActivatorNodeRef,
     transform,
     transition,
     isDragging,
@@ -69,15 +70,23 @@ function PlayerCard({
       <li
         ref={setNodeRef}
         style={{ transform: CSS.Transform.toString(transform), transition }}
-        {...attributes}
-        {...listeners}
         className={cn(
-          "flex cursor-grab touch-none select-none items-center gap-2 rounded-lg border border-dashed border-primary/50 bg-card px-2.5 py-2 shadow-sm active:cursor-grabbing",
+          "flex select-none items-center gap-1 rounded-lg border border-dashed border-primary/50 bg-card py-0.5 pl-0.5 pr-2.5 shadow-sm",
           isDragging &&
             "relative z-10 border-solid border-primary shadow-lg ring-2 ring-primary/30",
         )}
       >
-        <GripVertical className="size-4 shrink-0 text-muted-foreground" />
+        {/* Only the handle drags, so swiping the rest of the row scrolls the page. */}
+        <button
+          type="button"
+          ref={setActivatorNodeRef}
+          {...attributes}
+          {...listeners}
+          aria-label={`Drag to move ${player.name}`}
+          className="flex size-10 shrink-0 cursor-grab touch-none items-center justify-center rounded-md text-muted-foreground hover:bg-muted active:cursor-grabbing active:text-primary"
+        >
+          <GripVertical className="size-5" />
+        </button>
         <span className="w-5 shrink-0 text-right text-xs font-semibold tabular-nums text-muted-foreground">
           {position}
         </span>
