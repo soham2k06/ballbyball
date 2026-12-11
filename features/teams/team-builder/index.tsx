@@ -348,11 +348,6 @@ function TeamBuilder() {
                   />
                 ))}
               </ul>
-              {teams.every((t) => t.players.length > 0) && (
-                <p className="-mt-2 text-center text-[11px] text-muted-foreground">
-                  Tap a name to have them play for both teams
-                </p>
-              )}
 
               <section>
                 <div className="mb-2 flex items-center justify-between gap-2">
@@ -507,7 +502,7 @@ function TeamPickButton({
       onClick={onClick}
       aria-label={ariaLabel}
       className={cn(
-        "flex w-[72px] shrink-0 items-center justify-center gap-1 px-1.5 text-xs font-medium transition-colors sm:w-20",
+        "flex w-[78px] shrink-0 items-center justify-center gap-1 px-1.5 text-xs font-medium transition-colors sm:w-20",
         side === "left"
           ? "border-r border-primary/20 bg-primary/5 text-primary hover:bg-primary/15"
           : "border-l border-amber-500/25 bg-amber-500/5 text-amber-600 hover:bg-amber-500/15 dark:text-amber-400",
