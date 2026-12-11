@@ -6,7 +6,7 @@ import type { MatchExtended } from "@/types";
 
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
-import { BattingCard, BowlingCard, InningsHeader } from "./score";
+import { BattingCard, BowlingCard, InningsHeader, PartnershipsCard } from "./score";
 
 interface ScorecardProps {
   match: MatchExtended;
@@ -28,6 +28,7 @@ function Scorecard({ match, state }: ScorecardProps) {
           <InningsHeader innings={inn} />
           <BattingCard innings={inn} nameOf={nameOf} players={roster} />
           <BowlingCard innings={inn} nameOf={nameOf} />
+          <PartnershipsCard innings={inn} nameOf={nameOf} />
         </div>
       ) : (
         <p className="py-12 text-center text-sm text-muted-foreground">

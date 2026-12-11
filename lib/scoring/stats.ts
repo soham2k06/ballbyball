@@ -215,3 +215,57 @@ export function rivalryLine<T extends BP>(pairBalls: T[]) {
     strikeRate: balls ? (runs / balls) * 100 : 0,
   };
 }
+
+export type Partnership = {
+  /** The wicket this stand was for: 1 = opening stand. */
+  wicketNo: number;
+  /** Each batter's share, in the order they came in. */
+  batters: { id: string; runs: number; balls: number }[];
+  runs: number;
+  /** Legal balls. */
+  balls: number;
+  extras: number;
+  /** Still going: no wicket or retirement has ended it. */
+  unbroken: boolean;
+};
+
+/**
+ * Partnerships of one innings. A stand ends on any wicket or retirement; runs on
+ * that ball still count towards it. Legacy balls without a non-striker add each
+ * batter to the stand when they first face.
+ */
+export function partnerships<T extends B & Pick<Ball, "batsmanId" | "nonStrikerId">>(
+  inningsBalls: T[],
+) {
+  const result: Partnership[] = [];
+  let cur: Partnership | null = null;
+  let wickets = 0;
+  const arrived = new Map<string, number>();
+
+  for (const b of inningsBalls) {
+    const ids = [b.batsmanId, b.nonStrikerId].filter((id): id is string => !!id);
+    for (const id of ids) if (!arrived.has(id)) arrived.set(id, arrived.size);
+    const fresh = cur ? ids.filter((id) => !cur!.batters.some((x) => x.id === id)) : ids;
+    if (!cur || cur.batters.length + fresh.length > 2) {
+      cur = { wicketNo: wickets + 1, batters: [], runs: 0, balls: 0, extras: 0, unbroken: true };
+      result.push(cur);
+      cur.batters.push(...ids.map((id) => ({ id, runs: 0, balls: 0 })));
+    } else cur.batters.push(...fresh.map((id) => ({ id, runs: 0, balls: 0 })));
+
+    const striker = cur.batters.find((x) => x.id === b.batsmanId)!;
+    striker.runs += batsmanRuns(b);
+    if (isFacedByBatsman(b)) striker.balls++;
+    cur.runs += teamRuns(b);
+    cur.extras += extraRuns(b);
+    if (isLegal(b)) cur.balls++;
+
+    if (b.wicket) {
+      cur.unbroken = false;
+      if (isTeamWicket(b)) wickets++;
+      cur = null;
+    }
+  }
+  for (const p of result) p.batters.sort((a, b) => arrived.get(a.id)! - arrived.get(b.id)!);
+  // A stand that was only a retirement entry never faced a ball.
+  return result.filter((p) => p.balls || p.runs || p.batters.some((x) => x.balls));
+}

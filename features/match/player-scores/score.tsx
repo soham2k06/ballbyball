@@ -7,7 +7,9 @@ import {
   fallOfWickets,
   isRetirement,
   oversStr,
+  partnerships,
   type InningsState,
+  type Partnership,
 } from "@/lib/scoring";
 import { cn } from "@/lib/utils";
 import type { PlayerSimplified } from "@/types";
@@ -216,6 +218,73 @@ export function BowlingCard({ innings, nameOf }: { innings: InningsState; nameOf
           </ul>
         </>
       )}
+    </section>
+  );
+}
+
+const ordinal = (n: number) => {
+  const s = ["th", "st", "nd", "rd"];
+  const v = n % 100;
+  return n + (s[(v - 20) % 10] ?? s[v] ?? s[0]);
+};
+
+function PartnerShare({
+  batter,
+  nameOf,
+  align,
+}: {
+  batter: Partnership["batters"][number] | undefined;
+  nameOf: NameOf;
+  align: "left" | "right";
+}) {
+  if (!batter) return <div />;
+  return (
+    <div className={cn("min-w-0", align === "right" && "text-right")}>
+      <p className="truncate font-medium">{nameOf(batter.id)}</p>
+      <p className="text-xs tabular-nums text-muted-foreground">
+        <span className="font-semibold text-foreground">{batter.runs}</span> ({batter.balls})
+      </p>
+    </div>
+  );
+}
+
+export function PartnershipsCard({ innings, nameOf }: { innings: InningsState; nameOf: NameOf }) {
+  const stands = partnerships(innings.balls);
+  if (!stands.length) return null;
+
+  return (
+    <section>
+      <SectionHead>Partnerships</SectionHead>
+      <ul className="divide-y border-y text-sm">
+        {stands.map((p, i) => {
+          const [left, right] = p.batters;
+          const pct = (n: number) => (p.runs ? (n / p.runs) * 100 : 0);
+          return (
+            <li key={i} className="px-3 py-2.5">
+              <p className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+                {ordinal(p.wicketNo)} wicket
+                {p.unbroken && <span className="ml-1.5 normal-case text-primary">unbroken</span>}
+              </p>
+              <div className="grid grid-cols-[1fr_auto_1fr] items-end gap-2">
+                <PartnerShare batter={left} nameOf={nameOf} align="left" />
+                <div className="text-center tabular-nums">
+                  <p>
+                    <span className="font-bold">{p.runs}</span>{" "}
+                    <span className="text-xs text-muted-foreground">({p.balls})</span>
+                  </p>
+                  <p className="text-[11px] text-muted-foreground">Extras {p.extras}</p>
+                </div>
+                <PartnerShare batter={right} nameOf={nameOf} align="right" />
+              </div>
+              <div className="mt-1.5 flex h-1.5 overflow-hidden rounded-full bg-muted">
+                <div className="bg-primary" style={{ width: `${pct(left?.runs ?? 0)}%` }} />
+                <div className="bg-muted-foreground/40" style={{ width: `${pct(p.extras)}%` }} />
+                <div className="bg-primary/45" style={{ width: `${pct(right?.runs ?? 0)}%` }} />
+              </div>
+            </li>
+          );
+        })}
+      </ul>
     </section>
   );
 }
