@@ -13,6 +13,8 @@ interface TeamProps {
   index: number;
   team: { name: string; players: BuilderPlayer[] };
   showPoints: boolean;
+  /** Players on both teams, tagged "Both". */
+  sharedIds: Set<string>;
   /** Win chance in %, shown next to the name once players are sorted by form. */
   winChance?: number;
   // eslint-disable-next-line no-unused-vars
@@ -21,16 +23,23 @@ interface TeamProps {
   onRemove: (playerId: string) => void;
   // eslint-disable-next-line no-unused-vars
   onMakeCaptain: (playerId: string) => void;
+  otherTeamName: string;
+  /** Tap a name: also play for the other team (or stop). */
+  // eslint-disable-next-line no-unused-vars
+  onToggleBoth: (player: BuilderPlayer) => void;
 }
 
 export const TeamContainer = memo(function Team({
   index,
   team,
   showPoints,
+  sharedIds,
   winChance,
   onRename,
   onRemove,
   onMakeCaptain,
+  otherTeamName,
+  onToggleBoth,
 }: TeamProps) {
   const accent = index === 0 ? "bg-primary" : "bg-amber-500";
   return (
@@ -93,10 +102,26 @@ export const TeamContainer = memo(function Team({
             >
               <Crown className="size-3.5" />
             </button>
-            <span className="flex min-w-0 flex-1 items-center gap-1 text-sm">
+            <button
+              type="button"
+              onClick={() => onToggleBoth(player)}
+              className="flex min-w-0 flex-1 items-center gap-1 self-stretch text-left text-sm"
+              aria-pressed={sharedIds.has(player.id)}
+              aria-label={
+                sharedIds.has(player.id)
+                  ? `${player.name} plays for both teams: tap to remove from ${otherTeamName}`
+                  : `Also add ${player.name} to ${otherTeamName}`
+              }
+              title={sharedIds.has(player.id) ? `Remove from ${otherTeamName}` : `Also play for ${otherTeamName}`}
+            >
               <span className="truncate">{player.name}</span>
               <CapBadge playerId={player.id} />
-            </span>
+              {sharedIds.has(player.id) && (
+                <span className="shrink-0 rounded bg-foreground px-1 text-[10px] font-semibold text-background">
+                  Both
+                </span>
+              )}
+            </button>
             {showPoints && (
               <span className="shrink-0 text-[11px] tabular-nums text-muted-foreground">
                 {Math.round(player.points ?? 0)}
