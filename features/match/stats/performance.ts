@@ -6,11 +6,11 @@ import {
   type MatchResult,
   type MatchState,
 } from "@/lib/scoring";
-import type { MatchExtended, PlayerPerformance } from "@/types";
+import type { PlayerPerformance } from "@/types";
 
 /** Per-player performance in one match (used for top performers and player of the match). */
 export function matchPerformances(
-  match: Pick<MatchExtended, "teams">,
+  match: { teams: { name: string; players: { id: string; name: string }[] }[] },
   state: MatchState,
   result: MatchResult | null,
 ): PlayerPerformance[] {

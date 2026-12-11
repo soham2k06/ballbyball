@@ -63,6 +63,7 @@ function getMVP(records: RecordType[]): PlayerPerformance[] {
       matchesPlayed: player.matchesPlayed,
       inningsPlayed: player.inningsPlayed,
       matchesWon: player.matchesWon,
+      potm: player.potm,
       points: 0,
     };
   });
@@ -122,6 +123,9 @@ function calcBestPerformance({
 
     // Winner points
     curPlayerPoints += 25 * player.matchesWon;
+
+    // Player of the match awards (career totals only)
+    curPlayerPoints += 30 * (player.potm ?? 0);
 
     player.points = round(curPlayerPoints, 0);
   });

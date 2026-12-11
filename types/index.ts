@@ -22,6 +22,8 @@ type PlayerPerformance = {
   matchesPlayed: number;
   inningsPlayed: number;
   matchesWon: number;
+  /** Player of the match awards (career tables only; per-match scoring leaves it out). */
+  potm?: number;
   playerId: string;
   runsScored: number;
   ballsFaced: number;
@@ -88,6 +90,10 @@ type PlayerStats = {
     hattricks: number;
   };
   fielding: { catches: number; runOuts: number; stumpings: number };
+  /** Finished matches their team won. */
+  matchesWon: number;
+  /** Player of the match awards. */
+  potm: number;
   /** Career head-to-head highlights; each is null when nothing stands out yet. */
   rivals?: {
     nemesis: RivalStat | null;
@@ -168,6 +174,8 @@ type RecordType = {
   matchesPlayed: number;
   inningsPlayed: number;
   matchesWon: number;
+  /** Finished matches where they were player of the match. */
+  potm: number;
   /** Balls the player faced or was dismissed on. */
   batBalls: RecordBall[];
   /** Balls the player bowled. */

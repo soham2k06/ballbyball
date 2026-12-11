@@ -45,6 +45,7 @@ function MVP({ date, matches }: RecordsProps) {
         columns={[
           { key: "m", label: "M", title: "matches", value: (r) => r.matchesPlayed },
           { key: "win", label: "Win%", title: "matches won", value: (r) => `${round(r.winRate, 0)}%` },
+          { key: "potm", label: "POTM", title: "player of the match awards", value: (r) => r.potm ?? 0 },
           { key: "ppm", label: "Pts/M", title: "points per match", value: (r) => (r.ppm ? round(r.ppm) : 0) },
           { key: "runs", label: "Runs", value: (r) => r.runsScored },
           { key: "wkts", label: "Wkts", title: "wickets", value: (r) => r.wicketsTaken },

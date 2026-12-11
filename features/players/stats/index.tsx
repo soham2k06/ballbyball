@@ -1,6 +1,6 @@
 import { useState } from "react";
 
-import { ChevronDown, CircleDot, Hand, HeartHandshake, Swords, type LucideIcon } from "lucide-react";
+import { Award, ChevronDown, CircleDot, Hand, HeartHandshake, Swords, type LucideIcon } from "lucide-react";
 
 import { usePlayerStats } from "@/api-hooks/use-player-stats";
 import { useMediaQuery } from "@/lib/hooks/use-media-query";
@@ -213,6 +213,15 @@ function Content({
   return (
     <div className="space-y-4">
       {playerId && <FormGuide playerId={playerId} onShowAll={onShowMatches} />}
+      <Section
+        title="Matches"
+        icon={Award}
+        main={[
+          s("Played", data?.matchesPlayed),
+          s("Won", data?.matchesWon),
+          s("POTM", data?.potm),
+        ]}
+      />
       <Section
         title="Batting"
         icon={Swords}

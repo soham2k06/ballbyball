@@ -10,7 +10,10 @@ import {
   type RecordBall,
 } from "@/lib/scoring";
 import { fielderOf } from "@/lib/scoring/rules";
+import { calcBestPerformance } from "@/lib/utils";
 import type { RecordType } from "@/types";
+
+import { matchPerformances } from "@/features/match/stats/performance";
 
 import { ballSelect } from "./match";
 
@@ -92,6 +95,13 @@ export type LoadedMatchWithBalls = Awaited<
   ReturnType<typeof loadMatchesWithBalls>
 >[number];
 
+/** The player of the match's id, for a finished match (same pick as the match summary). */
+export function potmOf(m: LoadedMatchWithBalls): string | null {
+  if (!m.hasEnded || !m.result) return null;
+  const performances = matchPerformances(m, m.state, m.result);
+  return calcBestPerformance({ playersPerformance: performances })[0]?.playerId ?? null;
+}
+
 /** Per-player record data across matches, used by the records pages. */
 export function buildRecords(matches: LoadedMatchWithBalls[]): RecordType[] {
   const players = new Map<string, RecordType>();
@@ -103,6 +113,7 @@ export function buildRecords(matches: LoadedMatchWithBalls[]): RecordType[] {
         matchesPlayed: 0,
         inningsPlayed: 0,
         matchesWon: 0,
+        potm: 0,
         batBalls: [],
         bowlBalls: [],
         fieldBalls: [],
@@ -115,6 +126,7 @@ export function buildRecords(matches: LoadedMatchWithBalls[]): RecordType[] {
       m.teams.flatMap((t) => t.players.map((p) => [p.id, p.name] as const)),
     );
     const involved = new Set<string>();
+    const potmId = potmOf(m);
 
     for (const b of m.balls) {
       const rb: RecordBall = {
@@ -150,6 +162,7 @@ export function buildRecords(matches: LoadedMatchWithBalls[]): RecordType[] {
         r.matchesPlayed++;
         if (hasBatted(p.id, m.balls)) r.inningsPlayed++;
         if (m.hasEnded && m.result?.winner === i) r.matchesWon++;
+        if (p.id === potmId) r.potm++;
       }
     });
   }

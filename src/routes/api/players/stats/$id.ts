@@ -10,6 +10,7 @@ import {
 } from "@/lib/scoring";
 import { errorResponse, HttpError } from "@/lib/server/http";
 import { ballSelect } from "@/lib/server/match";
+import { loadMatchesWithBalls, potmOf } from "@/lib/server/records";
 import type { PlayerStats } from "@/types";
 import { getOwnerId } from "@/lib/server/user-ref";
 
@@ -28,7 +29,7 @@ export const Route = createFileRoute("/api/players/stats/$id")({
           if (!player) throw new HttpError(404, "No data found");
 
           const select = { ...ballSelect, matchId: true };
-          const [batBalls, bowlBalls, fieldBalls, matchesPlayed] =
+          const [batBalls, bowlBalls, fieldBalls, matchesPlayed, endedMatches] =
             await Promise.all([
               prisma.ballEvent.findMany({
                 where: {
@@ -64,7 +65,18 @@ export const Route = createFileRoute("/api/players/stats/$id")({
                   },
                 },
               }),
+              loadMatchesWithBalls({
+                hasEnded: true,
+                matchTeams: {
+                  some: { team: { teamPlayers: { some: { playerId: id } } } },
+                },
+              }),
             ]);
+          const potm = endedMatches.filter((m) => potmOf(m) === id).length;
+          const matchesWon = endedMatches.filter((m) => {
+            const w = m.result?.winner;
+            return (w === 0 || w === 1) && m.setup.teams[w].playerIds.includes(id);
+          }).length;
 
           const bat = careerBatting(id, batBalls as RecordBall[]);
           const bowl = careerBowling(id, bowlBalls as RecordBall[]);
@@ -122,6 +134,8 @@ export const Route = createFileRoute("/api/players/stats/$id")({
               hattricks: bowl.hatTricks,
             },
             fielding: field,
+            matchesWon,
+            potm,
             rivals: {
               nemesis: named(rivals.nemesis),
               favouriteBowler: named(rivals.favouriteBowler),
