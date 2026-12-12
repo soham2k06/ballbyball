@@ -69,7 +69,7 @@ describe("capHolders", () => {
     const events = capChanges(before, after, name);
     expect(events).toHaveLength(1);
     expect(events[0]).toMatchObject({ kind: "orange-cap", title: "PRIYA takes the orange cap" });
-    expect(events[0].description).toBe("12 career runs, past RAHUL");
+    expect(events[0].description).toBe("Most runs ever: 12, passing RAHUL");
     expect(capChanges(after, after, name)).toEqual([]);
   });
 });

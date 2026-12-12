@@ -2,7 +2,7 @@ import { Dispatch, SetStateAction } from "react";
 
 import { Match, Player, Team } from "@prisma/client";
 
-import type { Ball, Lineup, RecordBall, Rivalry } from "@/lib/scoring";
+import type { Ball, Lineup, RecordBall, Rivalry, WicketKind } from "@/lib/scoring";
 
 type OverlayStateProps = {
   open: boolean;
@@ -90,6 +90,8 @@ type PlayerStats = {
     hattricks: number;
   };
   fielding: { catches: number; runOuts: number; stumpings: number };
+  /** Times out, by kind of dismissal. */
+  dismissals?: Partial<Record<WicketKind, number>>;
   /** Finished matches their team won. */
   matchesWon: number;
   /** Player of the match awards. */

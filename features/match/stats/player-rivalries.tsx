@@ -74,7 +74,7 @@ function PlayerRivalries({ balls, nameOf, shareUrl }: PlayerRivalriesProps) {
                       r.wickets ? "text-destructive" : "text-muted-foreground",
                     )}
                   >
-                    {r.wickets ? "OUT" : `SR ${Math.round(r.strikeRate)}`}
+                    {r.wickets ? "OUT" : `Strike rate ${Math.round(r.strikeRate)}`}
                   </p>
                 </div>
                 <ChevronRight className="size-4 shrink-0 text-muted-foreground" />

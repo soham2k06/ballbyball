@@ -16,7 +16,7 @@ import { useStatsOpenContext } from "@/contexts/stats-open-context";
 import { haptic, hapticsEnabled, setHapticsEnabled } from "@/lib/haptics";
 import { useSwipeSelect } from "@/lib/hooks/use-swipe";
 import type { Scorer } from "@/lib/hooks/use-scorer";
-import { oversStr } from "@/lib/scoring";
+import { oversStr, round } from "@/lib/scoring";
 import { useOwnerRef } from "@/lib/hooks/use-owner-ref";
 import { shareUrl } from "@/lib/share";
 import { cn } from "@/lib/utils";
@@ -323,7 +323,7 @@ function StatsAndSettings({ match, scorer, readOnly }: StatsAndSettingsProps) {
               title="Run rate"
               description={
                 selectedInnings.balls.length
-                  ? `CRR ${selectedInnings.runRate.toFixed(2)} · dashed line`
+                  ? `CRR ${round(selectedInnings.runRate)} · dashed line`
                   : "No balls yet"
               }
               value={selected}
@@ -346,7 +346,7 @@ function StatsAndSettings({ match, scorer, readOnly }: StatsAndSettingsProps) {
             title="Over summaries"
             description={
               selectedInnings.balls.length
-                ? `${selectedInnings.runs}/${selectedInnings.wickets} (${oversStr(selectedInnings.legalBalls)}) · CRR ${selectedInnings.runRate.toFixed(2)}`
+                ? `${selectedInnings.runs}/${selectedInnings.wickets} (${oversStr(selectedInnings.legalBalls)}) · CRR ${round(selectedInnings.runRate)}`
                 : "No balls yet"
             }
             value={selected}

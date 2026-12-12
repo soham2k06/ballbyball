@@ -51,10 +51,10 @@ function KeyBattles({
                 <span className="font-semibold text-foreground">{b.runs}</span> runs off {b.balls}
               </span>
               <span>
-                SR <span className="font-semibold text-foreground">{Math.round(b.strikeRate)}</span>
+                Strike rate <span className="font-semibold text-foreground">{Math.round(b.strikeRate)}</span>
               </span>
               <span>
-                <span className="font-semibold text-foreground">{b.wickets}</span> out{b.wickets === 1 ? "" : "s"}
+                out <span className="font-semibold text-foreground">{b.wickets}</span> time{b.wickets === 1 ? "" : "s"}
               </span>
             </p>
             <ProgressSplit points={b.dominance} title="On top" labels={[b.batsman, b.bowler]} />

@@ -57,13 +57,13 @@ function BattingRecords({ date, matches }: RecordsProps) {
         isLoading={isFetching}
         primary={{ key: "runs", label: "Runs", value: (r) => r.runs }}
         columns={[
-          { key: "m", label: "M", title: "matches", value: (r) => r.matchesPlayed },
-          { key: "inn", label: "Inn", title: "innings", value: (r) => r.innings },
-          { key: "hs", label: "HS", title: "highest score", value: (r) => `${r.milestones.highestScore.runs}${r.milestones.highestScore.isNotout ? "*" : ""}` },
-          { key: "avg", label: "Avg", title: "average", value: (r) => (r.innings ? (r.average === Infinity ? "-" : dash(r.average)) : "-") },
-          { key: "sr", label: "SR", title: "strike rate", value: (r) => dash(r.strikeRate, 0) },
-          { key: "no", label: "NO", title: "not outs", value: (r) => r.notOuts },
-          { key: "bf", label: "BF", title: "balls faced", value: (r) => r.ballsFaced },
+          { key: "m", label: "M", value: (r) => r.matchesPlayed },
+          { key: "inn", label: "Inn", title: "times batted", value: (r) => r.innings },
+          { key: "hs", label: "Highest", value: (r) => `${r.milestones.highestScore.runs}${r.milestones.highestScore.isNotout ? "*" : ""}` },
+          { key: "avg", label: "Avg", title: "runs per time out", value: (r) => (r.innings ? (r.average === Infinity ? "-" : dash(r.average)) : "-") },
+          { key: "sr", label: "SR", title: "runs per 100 balls", value: (r) => dash(r.strikeRate, 0) },
+          { key: "no", label: "NO", value: (r) => r.notOuts },
+          { key: "bf", label: "BF", value: (r) => r.ballsFaced },
           { key: "4s", label: "4s", value: (r) => r.fours },
           { key: "6s", label: "6s", value: (r) => r.sixes },
           { key: "30", label: "30s", value: (r) => r.milestones.thirties },

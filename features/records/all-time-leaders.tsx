@@ -1,7 +1,7 @@
 import { Crown } from "lucide-react";
 
 import { useRecords } from "@/api-hooks/use-records";
-import { capHolders, careerBatting, careerBowling, careerFielding } from "@/lib/scoring";
+import { capHolders, careerBatting, careerBowling, careerFielding, superStriker } from "@/lib/scoring";
 import { calcBestPerformance, cn, getMVP, getOverStr } from "@/lib/utils";
 import type { RecordType } from "@/types";
 
@@ -50,7 +50,7 @@ function leaders(records: RecordType[]): Leader[] {
     key: "wkts",
     label: "Purple cap",
     tone: "text-purple-600 dark:text-purple-400",
-    value: `${wkts?.bowl.wickets} wkts`,
+    value: `${wkts?.bowl.wickets} wickets`,
     detail: wkts && `Econ ${wkts.bowl.economy.toFixed(1)}`,
   });
 
@@ -63,12 +63,22 @@ function leaders(records: RecordType[]): Leader[] {
     detail: hs && `${hs.bat.highest.balls} balls`,
   });
 
+  // Fastest scorer among batters who've faced enough balls (20+, and a quarter of the busiest batter's).
+  const striker = superStriker(rows.map((x) => ({ ...x, runs: x.bat.runs, balls: x.bat.balls })));
+  add(striker ?? undefined, {
+    key: "sr",
+    label: "Super striker",
+    tone: "text-primary",
+    value: striker ? `SR ${Math.round(striker.bat.strikeRate)}` : "",
+    detail: striker ? `${striker.bat.balls} balls` : undefined,
+  });
+
   const best = rows
     .filter((x) => x.bowl.bestSpell && x.bowl.bestSpell.wickets > 0)
     .sort((a, b) => b.bowl.bestSpell!.wickets - a.bowl.bestSpell!.wickets || a.bowl.bestSpell!.runs - b.bowl.bestSpell!.runs)[0];
   add(best, {
     key: "best",
-    label: "Best figures",
+    label: "Best bowling",
     tone: "text-primary",
     value: best ? `${best.bowl.bestSpell!.wickets}/${best.bowl.bestSpell!.runs}` : "",
     detail: best && `${getOverStr(best.bowl.bestSpell!.balls)} overs`,
@@ -78,7 +88,7 @@ function leaders(records: RecordType[]): Leader[] {
   add(sixes, { key: "6s", label: "Most sixes", tone: "text-primary", value: `${sixes?.bat.sixes} sixes` });
 
   const catches = top((x) => x.field.catches);
-  add(catches, { key: "ct", label: "Safe hands", tone: "text-primary", value: `${catches?.field.catches} catches` });
+  add(catches, { key: "ct", label: "Most catches", tone: "text-primary", value: `${catches?.field.catches} catches` });
 
   return out;
 }

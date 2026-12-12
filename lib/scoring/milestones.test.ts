@@ -205,7 +205,7 @@ describe("rivalry helpers", () => {
     const pairs = [p("a1", "b1", 5, 24, 4), p("a2", "b1", 2, 3, 1), p("b1", "a1", 50, 20, 0)];
     const battles = keyBattles(["a1", "a2"], ["b1"], pairs, name);
     expect(battles).toHaveLength(1);
-    expect(battles[0].headline).toBe("b1 has dismissed a1 4X");
+    expect(battles[0].headline).toBe("b1 has dismissed a1 4 times");
   });
 
   it("playerRivals finds nemesis, favourite bowler, bunny and toughest batter", () => {

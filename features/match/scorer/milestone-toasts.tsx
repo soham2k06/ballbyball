@@ -6,10 +6,12 @@ import { useMatchRivalries } from "@/api-hooks/use-match-rivalries";
 import { haptic, hapticForBall } from "@/lib/haptics";
 import type { Scorer } from "@/lib/hooks/use-scorer";
 import {
+  allTimeMilestones,
   capChanges,
   detectMilestones,
   pairKey,
   rivalryFact,
+  type AllTimeBests,
   type CapHolders,
   type Milestone,
   type MilestoneTone,
@@ -88,6 +90,7 @@ export function useMilestoneToasts({
   match,
   scorer,
   caps,
+  bests,
   enabled,
   nameOf,
 }: {
@@ -95,6 +98,8 @@ export function useMilestoneToasts({
   scorer: Scorer;
   /** Current orange / purple cap holders (null while loading), to announce a change of hands. */
   caps: CapHolders | null;
+  /** All-time bests from before this match (null while loading), to announce records as they fall. */
+  bests: AllTimeBests | null;
   enabled: boolean;
   nameOf: (id: string) => string;
 }) {
@@ -132,11 +137,12 @@ export function useMilestoneToasts({
     const events = [
       ...detectMilestones(inn, state.target, nameRef.current, historyMap),
       ...(capsBefore && caps ? capChanges(capsBefore, caps, nameRef.current) : []),
+      ...(bests ? allTimeMilestones(bests, data.balls, nameRef.current) : []),
     ].sort((a, b) => b.priority - a.priority);
     lastShown.current = { len, events };
     haptic(hapticForBall(ball, events.some((e) => e.tone === "celebrate" && e.priority >= 45)));
     if (events.length) showMilestones(events);
-  }, [data.balls, enabled, ready, state, historyMap, caps]);
+  }, [data.balls, enabled, ready, state, historyMap, caps, bests]);
 
   // Rivalry call-out when a new striker/bowler pairing is set.
   const { strikerId, bowlerId } = data.lineup;

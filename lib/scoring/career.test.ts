@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { careerBatting, careerBowling, careerFielding, hasBatted, type RecordBall } from "./career";
+import { superStriker, careerBatting, careerBowling, careerFielding, hasBatted, type RecordBall } from "./career";
 import { dismissalText, battingOrder } from "./format";
 import { buildRivalries, dominance } from "./rivalry";
 
@@ -19,6 +19,18 @@ const out = (matchId: string, playerOutId: string, kind: NonNullable<RecordBall[
   ball({ matchId, batsmanId: playerOutId, wicket: { kind, playerOutId, fielderId: null }, ...extra });
 
 describe("careerBatting", () => {
+  it("picks the faster innings when two highest scores tie", () => {
+    const balls: RecordBall[] = [
+      // m1: 12 off 4
+      ...[1, 1, 4, 6].map((r) => ball({ matchId: "m1", runs: r })),
+      // m2: 12 off 2
+      ...[6, 6].map((r) => ball({ matchId: "m2", runs: r })),
+      // m3: 12 off 3
+      ...[6, 0, 6].map((r) => ball({ matchId: "m3", runs: r })),
+    ];
+    expect(careerBatting("x", balls).highest).toEqual({ runs: 12, balls: 2, isNotout: true });
+  });
+
   it("aggregates innings, outs, milestones and highest score", () => {
     const balls: RecordBall[] = [
       // m1: 32 off 6, out
@@ -154,5 +166,22 @@ describe("rivalries", () => {
 
   it("dominance never divides by zero", () => {
     expect(dominance({ runs: 0, balls: 1, wickets: 0, dots: 0, boundaries: 0, strikeRate: 0 })).toEqual([50, 50]);
+  });
+});
+
+describe("superStriker", () => {
+  it("needs 20 balls and a quarter of the busiest batter's balls", () => {
+    const cameo = { id: "cameo", runs: 12, balls: 2 };
+    const fast = { id: "fast", runs: 60, balls: 30 };
+    const steady = { id: "steady", runs: 150, balls: 120 };
+    // 25% of 120 is 30: fast just qualifies, the cameo doesn't.
+    expect(superStriker([cameo, fast, steady])?.id).toBe("fast");
+    // Now 25% of 200 is 50, so fast drops out.
+    expect(superStriker([cameo, fast, { ...steady, balls: 200 }])?.id).toBe("steady");
+  });
+
+  it("uses the 20-ball floor early on, and returns null when nobody qualifies", () => {
+    expect(superStriker([{ runs: 30, balls: 19 }, { runs: 10, balls: 12 }])).toBeNull();
+    expect(superStriker([{ runs: 30, balls: 20 }, { runs: 10, balls: 12 }])).toEqual({ runs: 30, balls: 20 });
   });
 });

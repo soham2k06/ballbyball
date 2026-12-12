@@ -75,7 +75,7 @@ export function capChanges(before: CapHolders, after: CapHolders, nameOf: (id: s
       priority: 70,
       emoji: "🧢",
       title: `${nameOf(orange.id)} takes the orange cap`,
-      description: `${orange.runs} career runs${before.orange ? `, past ${nameOf(before.orange.id)}` : ""}`,
+      description: `Most runs ever: ${orange.runs}${before.orange ? `, passing ${nameOf(before.orange.id)}` : ""}`,
       tone: "celebrate",
     });
   if (purple && purple.id !== before.purple?.id)
@@ -84,7 +84,7 @@ export function capChanges(before: CapHolders, after: CapHolders, nameOf: (id: s
       priority: 70,
       emoji: "🧢",
       title: `${nameOf(purple.id)} takes the purple cap`,
-      description: `${purple.wickets} career wickets${before.purple ? `, past ${nameOf(before.purple.id)}` : ""}`,
+      description: `Most wickets ever: ${purple.wickets}${before.purple ? `, passing ${nameOf(before.purple.id)}` : ""}`,
       tone: "celebrate",
     });
   return out;

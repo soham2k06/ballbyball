@@ -23,6 +23,7 @@ import {
 } from "@/components/ui/drawer";
 import { Skeleton } from "@/components/ui/skeleton";
 
+import { Dismissals } from "./dismissals";
 import { FormGuide } from "./form-guide";
 import { Stat } from "./stat";
 import CapBadge from "@/components/cap-badge";
@@ -252,7 +253,7 @@ function Content({
             s("Fours", data.batting.fours),
             s("Sixes", data.batting.sixes),
             s("Boundary %", round(data.batting.boundaryRate) + "%"),
-            s("Dots", data.batting.dotsPlayed),
+            s("Dot balls", data.batting.dotsPlayed),
             s("Singles", data.batting.singles),
             s("20s", data.batting.twenties),
             s("30s", data.batting.thirties),
@@ -273,11 +274,11 @@ function Content({
         ]}
         more={
           data && [
-            s("Balls/wkt", bowlStrikeRate ? round(bowlStrikeRate) : "-"),
-            s("Dots", data.bowling.dotBalls),
+            s("Balls/wicket", bowlStrikeRate ? round(bowlStrikeRate) : "-"),
+            s("Dot balls", data.bowling.dotBalls),
             s("Extras", data.bowling.extras),
-            s("3 wkts", data.bowling.threeHauls),
-            s("5 wkts", data.bowling.fiveHauls),
+            s("3-fers", data.bowling.threeHauls),
+            s("5-fers", data.bowling.fiveHauls),
             s("Hat-tricks", round(data.bowling.hattricks)),
           ]
         }
@@ -291,6 +292,7 @@ function Content({
           s("Stumpings", data?.fielding.stumpings ?? 0),
         ]}
       />
+      {data?.dismissals && <Dismissals dismissals={data.dismissals} />}
       {isLoading ? <RivalsSkeleton /> : data?.rivals && <Rivals rivals={data.rivals} />}
     </div>
   );

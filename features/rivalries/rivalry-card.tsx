@@ -28,11 +28,11 @@ function Figure({ label, value, accent }: { label: string; value: React.ReactNod
 
 const plural = (n: number, word: string, many = `${word}s`) => `${n} ${n === 1 ? word : many}`;
 
-/** One-line summary for sharing, e.g. "Rahul vs Amit: 45 runs off 30 balls (SR 150), out twice across 4 matches." */
+/** One-line summary for sharing, e.g. "Rahul vs Amit: 45 runs off 30 balls (strike rate 150), out twice across 4 matches." */
 export function rivalryText(r: RivalriesResult, inMatch?: boolean) {
   const outs = r.wickets === 0 ? "not out yet" : r.wickets === 1 ? "out once" : r.wickets === 2 ? "out twice" : `out ${r.wickets} times`;
   const scope = inMatch ? " in this innings" : r.matches ? ` across ${plural(r.matches, "match", "matches")}` : "";
-  return `${r.batsman} vs ${r.bowler}: ${plural(r.runs, "run")} off ${plural(r.balls, "ball")} (SR ${round(r.strikeRate, 0)}), ${outs}${scope}.`;
+  return `${r.batsman} vs ${r.bowler}: ${plural(r.runs, "run")} off ${plural(r.balls, "ball")} (strike rate ${round(r.strikeRate, 0)}), ${outs}${scope}.`;
 }
 
 function RivalryCard({
@@ -113,7 +113,7 @@ function RivalryCard({
       <div className="mt-3 grid grid-cols-4 gap-1 rounded-lg bg-muted/50 py-2">
         <Figure label="Runs" value={rivalry.runs} />
         <Figure label="Balls" value={rivalry.balls} />
-        <Figure label="SR" value={round(rivalry.strikeRate, 0)} />
+        <Figure label="Strike rate" value={round(rivalry.strikeRate, 0)} />
         <Figure label={rivalry.wickets === 1 ? "Out" : "Outs"} value={rivalry.wickets} accent={rivalry.wickets > 0} />
       </div>
 

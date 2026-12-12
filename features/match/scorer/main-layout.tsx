@@ -4,9 +4,11 @@ import { Undo2 } from "lucide-react";
 import { toast } from "sonner";
 
 import { useMatchRivalries } from "@/api-hooks/use-match-rivalries";
+import { useRecords } from "@/api-hooks/use-records";
 import { StatsOpenProvider } from "@/contexts/stats-open-context";
 import { useScorer } from "@/lib/hooks/use-scorer";
 import {
+  allTimeBests,
   battingLine,
   bowlingLine,
   currentOver,
@@ -16,6 +18,8 @@ import {
   matchupNote,
   minOversFor,
   oversStr,
+  projectedScores,
+  scoreAtStage,
   splitOvers,
   WICKET_KINDS,
   WICKET_META,
@@ -40,7 +44,7 @@ import DangerActions from "./danger-actions";
 import KeyBattles from "./key-battles";
 import MatchSummary from "./match-summary";
 import { useMilestoneToasts } from "./milestone-toasts";
-import ScoreDisplay, { ScoreStrip, ThisOver } from "./score-display";
+import ScoreDisplay, { ProjectionNote, ScoreStrip, StageNote, ThisOver } from "./score-display";
 import { SyncConflictDialog, SyncStatus } from "./sync-status";
 import WicketDialog from "./wicket-dialog";
 import { CapsProvider, useCapHolders } from "@/contexts/caps-context";
@@ -67,7 +71,9 @@ function ScorerLayout({ match, userRef }: { match: MatchExtended; userRef: strin
 
   // Worked out once here: the badges show them and the toasts announce changes.
   const caps = useCapHolders({ matchId: match.id, balls });
-  useMilestoneToasts({ match, scorer, caps, enabled: !readOnly, nameOf: (id) => named(id).name });
+  const { records } = useRecords({ matches: "all", date: null });
+  const bests = useMemo(() => (records ? allTimeBests(records, match.id) : null), [records, match.id]);
+  useMilestoneToasts({ match, scorer, caps, bests, enabled: !readOnly, nameOf: (id) => named(id).name });
 
   // All-time head-to-heads, topped up with this match's balls.
   const history = useMatchRivalries(match, !readOnly);
@@ -80,7 +86,7 @@ function ScorerLayout({ match, userRef }: { match: MatchExtended; userRef: strin
     const p = prev.current;
     if (p.ready && scorer.ready && !readOnly) {
       if (state.isOver && !p.isOver) toast.info("Match finished!");
-      else if (state.current === 1 && p.current === 0) toast.info(`Innings break · Target ${state.target}`);
+      else if (state.current === 1 && p.current === 0) toast.info(`Innings over! ${state.innings[1].battingTeam.name} need ${state.target} to win`);
     }
     prev.current = { current: state.current, isOver: state.isOver, ready: scorer.ready };
   }, [state.current, state.isOver, state.target, scorer.ready, readOnly]);
@@ -125,7 +131,7 @@ function ScorerLayout({ match, userRef }: { match: MatchExtended; userRef: strin
       note: batting ? "Batting" : id === lastBowler ? "Bowled last over" : undefined,
       warn: !batting && id === lastBowler,
       detail: line.balls
-        ? `${oversStr(line.balls)} ov · ${line.runs} runs · ${line.wickets} wkt${line.wickets === 1 ? "" : "s"}`
+        ? `${oversStr(line.balls)} overs · ${line.runs} runs · ${line.wickets} wicket${line.wickets === 1 ? "" : "s"}`
         : undefined,
     };
   });
@@ -152,6 +158,13 @@ function ScorerLayout({ match, userRef }: { match: MatchExtended; userRef: strin
           ballsRemaining: inn.maxBalls - inn.legalBalls,
         }
       : null;
+  const projections = state.current === 0 && !ended ? projectedScores(inn) : null;
+  const stage = chase ? scoreAtStage(state.innings[0].balls, inn.legalBalls) : null;
+  const scoreNote = projections ? (
+    <ProjectionNote projections={projections} />
+  ) : stage ? (
+    <StageNote team={state.innings[0].battingTeam.name} runs={stage.runs} wickets={stage.wickets} current={inn.runs} />
+  ) : null;
   // The pickers cover the score, which is what people want to see after an over or a wicket.
   const pickerSummary =
     inn.balls.length > 0 || chase ? (
@@ -227,6 +240,7 @@ function ScorerLayout({ match, userRef }: { match: MatchExtended; userRef: strin
             maxBalls={inn.maxBalls}
             runRate={inn.runRate}
             chase={chase}
+            note={scoreNote}
           >
             <ThisOver balls={overBalls} />
           </ScoreDisplay>

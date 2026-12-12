@@ -65,7 +65,7 @@ function LineupDialogs({
             disabled: batting,
             note: batting ? "Batting" : undefined,
             detail: line.balls
-              ? `${oversStr(line.balls)} ov · ${line.runs} runs · ${line.wickets} wkt${line.wickets === 1 ? "" : "s"}`
+              ? `${oversStr(line.balls)} overs · ${line.runs} runs · ${line.wickets} wicket${line.wickets === 1 ? "" : "s"}`
               : undefined,
           };
         })}

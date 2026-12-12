@@ -41,19 +41,19 @@ function MVP({ date, matches }: RecordsProps) {
         rowKey={(r) => r.playerId}
         name={(r) => r.name}
         isLoading={isFetching}
-        primary={{ key: "pts", label: "Pts", title: "points", value: (r) => Math.round(r.points ?? 0) }}
+        primary={{ key: "pts", label: "Pts", value: (r) => Math.round(r.points ?? 0) }}
         columns={[
-          { key: "m", label: "M", title: "matches", value: (r) => r.matchesPlayed },
-          { key: "win", label: "Win%", title: "matches won", value: (r) => `${round(r.winRate, 0)}%` },
+          { key: "m", label: "Matches", value: (r) => r.matchesPlayed },
+          { key: "win", label: "Win %", value: (r) => `${round(r.winRate, 0)}%` },
           { key: "potm", label: "POTM", title: "player of the match awards", value: (r) => r.potm ?? 0 },
-          { key: "ppm", label: "Pts/M", title: "points per match", value: (r) => (r.ppm ? round(r.ppm) : 0) },
+          { key: "ppm", label: "Pts/match", value: (r) => (r.ppm ? round(r.ppm) : 0) },
           { key: "runs", label: "Runs", value: (r) => r.runsScored },
-          { key: "wkts", label: "Wkts", title: "wickets", value: (r) => r.wicketsTaken },
+          { key: "wkts", label: "Wickets", value: (r) => r.wicketsTaken },
           { key: "50", label: "50s", value: (r) => r.fifties },
           { key: "100", label: "100s", value: (r) => r.centuries },
-          { key: "ct", label: "Ct", title: "catches", value: (r) => r.catches },
-          { key: "ro", label: "RO", title: "run outs", value: (r) => r.runOuts },
-          { key: "st", label: "St", title: "stumpings", value: (r) => r.stumpings },
+          { key: "ct", label: "Catches", value: (r) => r.catches },
+          { key: "ro", label: "Run outs", value: (r) => r.runOuts },
+          { key: "st", label: "Stumpings", value: (r) => r.stumpings },
         ]}
       />
       <OverallMVPRecords mvp={mvp} isFetching={isFetching} />

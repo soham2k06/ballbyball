@@ -1,4 +1,4 @@
-import { battingLine, type Ball, type Lineup } from "@/lib/scoring";
+import { battingLine, partnerships, type Ball, type Lineup } from "@/lib/scoring";
 import { cn } from "@/lib/utils";
 import type { PlayerSimplified } from "@/types";
 import CapBadge from "@/components/cap-badge";
@@ -59,6 +59,12 @@ export function PlayerRow({
 
 function BatsmanScores({ players, lineup, balls, onSelect }: BatsmanScoresProps) {
   const ids = [lineup.strikerId, lineup.nonStrikerId].filter((id): id is string => !!id);
+  // The stand in progress; a new pair (or one not yet faced a ball together) starts at 0 (0).
+  const last = partnerships(balls).at(-1);
+  const stand =
+    ids.length === 2 && last?.unbroken && ids.every((id) => last.batters.some((b) => b.id === id))
+      ? last
+      : null;
 
   return (
     <div className="py-1.5">
@@ -88,6 +94,12 @@ function BatsmanScores({ players, lineup, balls, onSelect }: BatsmanScoresProps)
           </PlayerRow>
         );
       })}
+      {ids.length === 2 && (
+        <p className="px-3 pt-1 text-xs tabular-nums text-muted-foreground">
+          Partnership{" "}
+          <span className="font-semibold text-foreground">{stand?.runs ?? 0}</span> ({stand?.balls ?? 0})
+        </p>
+      )}
     </div>
   );
 }

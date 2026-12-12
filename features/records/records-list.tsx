@@ -3,6 +3,7 @@ import { useQueryState } from "nuqs";
 import BattingRecords from "@/features/records/batting-records";
 import BowlingRecords from "@/features/records/bowling-records";
 import DatePicker from "@/features/records/date-picker";
+import Highlights from "@/features/records/highlights";
 import MVP from "@/features/records/mvp";
 
 import { Select } from "@/components/ui/select";
@@ -20,7 +21,7 @@ function RecordsList() {
       onValueChange={(val) => setTab(val)}
     >
       <div className="mb-4 space-y-2 sm:flex sm:items-center sm:justify-between sm:gap-2 sm:space-y-0">
-        <TabsList className="grid h-auto w-full grid-cols-3 sm:inline-grid sm:w-auto">
+        <TabsList className="grid h-auto w-full grid-cols-4 sm:inline-grid sm:w-auto">
           <TabsTrigger value="runs" className="px-4 py-1.5">
             Runs
           </TabsTrigger>
@@ -29,6 +30,9 @@ function RecordsList() {
           </TabsTrigger>
           <TabsTrigger value="mvp" className="px-4 py-1.5">
             MVP
+          </TabsTrigger>
+          <TabsTrigger value="highlights" className="px-2 py-1.5 sm:px-4">
+            Highlights
           </TabsTrigger>
         </TabsList>
         <div className="grid grid-cols-2 gap-2 sm:flex">
@@ -49,6 +53,7 @@ function RecordsList() {
       <BattingRecords matches={matches} date={date} />
       <BowlingRecords matches={matches} date={date} />
       <MVP matches={matches} date={date} />
+      <Highlights matches={matches} date={date} />
     </Tabs>
   );
 }

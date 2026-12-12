@@ -53,20 +53,20 @@ function BowlingRecords({ date, matches }: RecordsProps) {
         rowKey={(r) => r.player.id}
         name={(r) => r.player.name}
         isLoading={isFetching}
-        primary={{ key: "w", label: "Wkts", title: "wickets", value: (r) => r.wickets }}
+        primary={{ key: "w", label: "Wickets", value: (r) => r.wickets }}
         columns={[
-          { key: "m", label: "M", title: "matches", value: (r) => r.matchesPlayed },
-          { key: "o", label: "O", title: "overs", value: (r) => getOverStr(r.totalBalls) },
-          { key: "r", label: "R", title: "runs conceded", value: (r) => r.runsConceded },
-          { key: "bb", label: "BB", title: "best bowling", value: (r) => getBowlerBestSpellStr(r.bestSpell) },
-          { key: "econ", label: "Econ", title: "economy", value: (r) => (r.economy ? round(r.economy, 1) : "-") },
-          { key: "sr", label: "SR", title: "balls per wicket", value: (r) => (r.strikeRate ? round(r.strikeRate, 1) : "-") },
+          { key: "m", label: "M", value: (r) => r.matchesPlayed },
+          { key: "o", label: "Overs", value: (r) => getOverStr(r.totalBalls) },
+          { key: "r", label: "Runs", value: (r) => r.runsConceded },
+          { key: "bb", label: "Best", value: (r) => getBowlerBestSpellStr(r.bestSpell) },
+          { key: "econ", label: "Econ", title: "runs given per over", value: (r) => (r.economy ? round(r.economy, 1) : "-") },
+          { key: "sr", label: "SR", value: (r) => (r.strikeRate ? round(r.strikeRate, 1) : "-") },
           { key: "dots", label: "Dots", value: (r) => r.dots },
-          { key: "md", label: "Mdns", title: "maidens", value: (r) => r.maidens },
-          { key: "3w", label: "3W", title: "three-wicket hauls", value: (r) => r.threeHauls },
-          { key: "4w", label: "4W", value: (r) => r.fourHauls },
-          { key: "5w", label: "5W", value: (r) => r.fiveHauls },
-          { key: "ht", label: "HT", title: "hat-tricks", value: (r) => r.hattricks },
+          { key: "md", label: "Maidens", value: (r) => r.maidens },
+          { key: "3w", label: "3-fers", title: "3-wicket hauls", value: (r) => r.threeHauls },
+          { key: "4w", label: "4-fers", title: "4-wicket hauls", value: (r) => r.fourHauls },
+          { key: "5w", label: "5-fers", title: "5+ wicket hauls", value: (r) => r.fiveHauls },
+          { key: "ht", label: "Hat-tricks", value: (r) => r.hattricks },
         ]}
       />
       <OverallBowlingRecords bowlingRecords={bowlingRecords} isFetching={isFetching} />

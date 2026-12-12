@@ -1,7 +1,7 @@
 // Multi-match (career / records) aggregations for a single player.
 
 import { battingLine, bowlingLine, fieldingLine, hatTricks, round } from "./stats";
-import type { Ball } from "./types";
+import type { Ball, WicketKind } from "./types";
 
 export type RecordBall = Pick<
   Ball,
@@ -41,7 +41,9 @@ export function careerBatting(playerId: string, balls: RecordBall[]) {
     if (l.runs >= 30 && l.runs < 50) thirties++;
     if (l.runs >= 50 && l.runs < 100) fifties++;
     if (l.runs >= 100) centuries++;
-    if (l.runs > highest.runs) highest = { runs: l.runs, balls: l.balls, isNotout: !l.isOut };
+    // Same score off fewer balls is the better innings.
+    if (l.runs > highest.runs || (l.runs === highest.runs && l.runs > 0 && l.balls < highest.balls))
+      highest = { runs: l.runs, balls: l.balls, isNotout: !l.isOut };
   }
 
   const all = battingLine(balls, playerId);
@@ -115,3 +117,32 @@ export const hasBatted = (playerId: string, balls: Pick<Ball, "batsmanId" | "wic
       (b.batsmanId === playerId && b.wicket?.kind !== "RETIRED_HURT") ||
       (!!b.wicket && b.wicket.kind !== "RETIRED_HURT" && b.wicket.playerOutId === playerId),
   );
+
+/** How the player got out, by kind (retirements aren't dismissals). `balls` as for careerBatting. */
+export function careerDismissals(playerId: string, balls: RecordBall[]) {
+  const out: Partial<Record<WicketKind, number>> = {};
+  for (const b of balls)
+    if (b.wicket && b.wicket.playerOutId === playerId && b.wicket.kind !== "RETIRED_HURT")
+      out[b.wicket.kind] = (out[b.wicket.kind] ?? 0) + 1;
+  return out;
+}
+
+/** Super striker qualifying: at least this many balls faced... */
+export const SUPER_STRIKER_MIN_BALLS = 20;
+/** ...and at least this share of the balls faced by the busiest batter. */
+export const SUPER_STRIKER_SHARE = 0.25;
+
+/**
+ * Best career strike rate among batters who have faced enough balls, or null
+ * if nobody qualifies. Ties go to the one who faced more balls.
+ */
+export function superStriker<T extends { runs: number; balls: number }>(batters: T[]): T | null {
+  const most = Math.max(0, ...batters.map((b) => b.balls));
+  const min = Math.max(SUPER_STRIKER_MIN_BALLS, Math.ceil(most * SUPER_STRIKER_SHARE));
+  const sr = (b: T) => b.runs / b.balls;
+  return (
+    batters
+      .filter((b) => b.balls >= min && b.runs > 0)
+      .sort((a, b) => sr(b) - sr(a) || b.balls - a.balls)[0] ?? null
+  );
+}

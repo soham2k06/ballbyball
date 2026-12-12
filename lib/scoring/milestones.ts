@@ -207,7 +207,7 @@ export function detectMilestones(
         priority: 85,
         emoji: "🚀",
         title: sixes === 3 ? `Hat-trick of sixes!` : `${sixes} sixes in a row!`,
-        description: `${batter} is sending ${bowler} into orbit`,
+        description: `${batter} keeps hitting ${bowler} for six`,
         tone: "celebrate",
       });
     else if (streak >= 3)
@@ -216,7 +216,7 @@ export function detectMilestones(
         priority: 55,
         emoji: "🔥",
         title: streak === 3 ? `Hat-trick of boundaries!` : `${streak} boundaries in a row!`,
-        description: `${batter} is taking ${bowler} apart`,
+        description: `${batter} keeps hitting ${bowler} for boundaries`,
         tone: "celebrate",
       });
   }
@@ -257,7 +257,7 @@ export function detectMilestones(
         priority: 90,
         emoji: "🎯",
         title: `${bowler} is on a hat-trick!`,
-        description: "Two in two",
+        description: "2 wickets in 2 balls",
         tone: "wicket",
       });
     else if (streak >= 3)
@@ -334,7 +334,7 @@ export function rivalryFact(
       priority: 0,
       emoji: "😎",
       title: `${batter} vs ${bowler}`,
-      description: `${h.runs} runs off ${h.balls} balls (SR ${Math.round(sr)}), the most off any bowler`,
+      description: `${h.runs} runs off ${h.balls} balls (strike rate ${Math.round(sr)}), the most off any bowler`,
       tone: "info",
     };
 
@@ -448,8 +448,8 @@ export function teamMilestones(balls: BallLike[], ctx: TeamContext = {}): Milest
           kind: "two-in-two",
           priority: 90,
           emoji: "🎯",
-          title: "Two in two!",
-          description: "Hat-trick ball next",
+          title: "2 wickets in 2 balls!",
+          description: "One more for a hat-trick",
           tone: "wicket",
         });
     }
@@ -548,7 +548,7 @@ export function teamMilestones(balls: BallLike[], ctx: TeamContext = {}): Milest
       kind: "drought",
       priority: 38,
       emoji: "🥶",
-      title: "Runs have dried up",
+      title: "Scoring has slowed down",
       description: `Only ${plural(drought.runs, "run")} off the last ${drought.balls} balls`,
       tone: "tease",
     });

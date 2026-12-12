@@ -9,6 +9,7 @@ import {
   winPercent,
   WICKET_META,
   type Ball,
+  round,
 } from "@/lib/scoring";
 import { cn } from "@/lib/utils";
 
@@ -194,7 +195,7 @@ function ChaseStrip({
           <span className="flex shrink-0 items-center gap-1 text-muted-foreground">
             RRR{" "}
             <span className="font-semibold text-foreground">
-              {now.toFixed(2)}
+              {round(now)}
             </span>
             {Math.abs(delta) >= 0.01 && (
               <span
@@ -256,7 +257,7 @@ function ChaseStart({ chase }: { chase: ChaseContext }) {
         <span className="text-muted-foreground">
           Target{" "}
           <span className="font-semibold text-foreground">{chase.target}</span>{" "}
-          · RRR {rrr(chase.target, chase.maxBalls).toFixed(2)}
+          · RRR {round(rrr(chase.target, chase.maxBalls))}
         </span>
       </div>
       <WinBar score={START} chase={chase} />

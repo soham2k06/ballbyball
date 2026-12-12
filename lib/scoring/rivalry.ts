@@ -123,7 +123,7 @@ export function withMatch(history: PairHistory[], matchBalls: PairBall[]): PairH
 
 const strikeRate = (h: Pick<PairHistory, "runs" | "balls">) => (h.balls ? (h.runs / h.balls) * 100 : 0);
 const pairDominance = (h: PairHistory) => dominance({ ...h, strikeRate: strikeRate(h) });
-const times = (n: number) => `${n}X`;
+const times = (n: number) => (n === 1 ? "once" : n === 2 ? "twice" : `${n} times`);
 
 export type MatchupTone = "bowler" | "batter";
 
@@ -186,9 +186,9 @@ export function keyBattles(
         dom[1] >= 60
           ? p.wickets
             ? `${bowler} has dismissed ${batsman} ${times(p.wickets)}`
-            : `${bowler} keeps ${batsman} quiet`
+            : `${bowler} keeps ${batsman} from scoring`
           : dom[0] >= 60
-            ? `${batsman} scores freely off ${bowler}`
+            ? `${batsman} scores easily off ${bowler}`
             : "Evenly matched";
       // Lots of history and a clear winner make the best story.
       const weight = (p.wickets * 15 + p.runs + p.boundaries * 2) * (0.5 + Math.abs(dom[0] - dom[1]) / 100);

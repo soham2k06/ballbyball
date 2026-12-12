@@ -29,6 +29,7 @@ import { Route as ApiPlayersIdRouteImport } from './routes/api/players/$id'
 import { Route as ApiPlayersMultipleRouteImport } from './routes/api/players/multiple'
 import { Route as ApiPlayersRecordsRouteImport } from './routes/api/players/records'
 import { Route as ApiPlayersSortRouteImport } from './routes/api/players/sort'
+import { Route as ApiRecordsHighlightsRouteImport } from './routes/api/records/highlights'
 import { Route as ApiSuperAdminIndexRouteImport } from './routes/api/super-admin/index'
 import { Route as ApiSuperAdminMatchesRouteImport } from './routes/api/super-admin/matches'
 import { Route as ApiSuperAdminUsersRouteImport } from './routes/api/super-admin/users'
@@ -142,6 +143,11 @@ const ApiPlayersSortRoute = ApiPlayersSortRouteImport.update({
   path: '/api/players/sort',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiRecordsHighlightsRoute = ApiRecordsHighlightsRouteImport.update({
+  id: '/api/records/highlights',
+  path: '/api/records/highlights',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiSuperAdminIndexRoute = ApiSuperAdminIndexRouteImport.update({
   id: '/api/super-admin/',
   path: '/api/super-admin/',
@@ -226,6 +232,7 @@ export interface FileRoutesByFullPath {
   '/api/players/multiple': typeof ApiPlayersMultipleRoute
   '/api/players/records': typeof ApiPlayersRecordsRoute
   '/api/players/sort': typeof ApiPlayersSortRoute
+  '/api/records/highlights': typeof ApiRecordsHighlightsRoute
   '/api/super-admin/matches': typeof ApiSuperAdminMatchesRoute
   '/api/super-admin/users': typeof ApiSuperAdminUsersRoute
   '/api/teams/$id': typeof ApiTeamsIdRoute
@@ -260,6 +267,7 @@ export interface FileRoutesByTo {
   '/api/players/multiple': typeof ApiPlayersMultipleRoute
   '/api/players/records': typeof ApiPlayersRecordsRoute
   '/api/players/sort': typeof ApiPlayersSortRoute
+  '/api/records/highlights': typeof ApiRecordsHighlightsRoute
   '/api/super-admin/matches': typeof ApiSuperAdminMatchesRoute
   '/api/super-admin/users': typeof ApiSuperAdminUsersRoute
   '/api/teams/$id': typeof ApiTeamsIdRoute
@@ -296,6 +304,7 @@ export interface FileRoutesById {
   '/api/players/multiple': typeof ApiPlayersMultipleRoute
   '/api/players/records': typeof ApiPlayersRecordsRoute
   '/api/players/sort': typeof ApiPlayersSortRoute
+  '/api/records/highlights': typeof ApiRecordsHighlightsRoute
   '/api/super-admin/matches': typeof ApiSuperAdminMatchesRoute
   '/api/super-admin/users': typeof ApiSuperAdminUsersRoute
   '/api/teams/$id': typeof ApiTeamsIdRoute
@@ -332,6 +341,7 @@ export interface FileRouteTypes {
     | '/api/players/multiple'
     | '/api/players/records'
     | '/api/players/sort'
+    | '/api/records/highlights'
     | '/api/super-admin/matches'
     | '/api/super-admin/users'
     | '/api/teams/$id'
@@ -366,6 +376,7 @@ export interface FileRouteTypes {
     | '/api/players/multiple'
     | '/api/players/records'
     | '/api/players/sort'
+    | '/api/records/highlights'
     | '/api/super-admin/matches'
     | '/api/super-admin/users'
     | '/api/teams/$id'
@@ -401,6 +412,7 @@ export interface FileRouteTypes {
     | '/api/players/multiple'
     | '/api/players/records'
     | '/api/players/sort'
+    | '/api/records/highlights'
     | '/api/super-admin/matches'
     | '/api/super-admin/users'
     | '/api/teams/$id'
@@ -431,6 +443,7 @@ export interface RootRouteChildren {
   ApiPlayersMultipleRoute: typeof ApiPlayersMultipleRoute
   ApiPlayersRecordsRoute: typeof ApiPlayersRecordsRoute
   ApiPlayersSortRoute: typeof ApiPlayersSortRoute
+  ApiRecordsHighlightsRoute: typeof ApiRecordsHighlightsRoute
   ApiSuperAdminMatchesRoute: typeof ApiSuperAdminMatchesRoute
   ApiSuperAdminUsersRoute: typeof ApiSuperAdminUsersRoute
   ApiTeamsIdRoute: typeof ApiTeamsIdRoute
@@ -590,6 +603,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPlayersSortRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/records/highlights': {
+      id: '/api/records/highlights'
+      path: '/api/records/highlights'
+      fullPath: '/api/records/highlights'
+      preLoaderRoute: typeof ApiRecordsHighlightsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/super-admin/': {
       id: '/api/super-admin/'
       path: '/api/super-admin'
@@ -717,6 +737,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPlayersMultipleRoute: ApiPlayersMultipleRoute,
   ApiPlayersRecordsRoute: ApiPlayersRecordsRoute,
   ApiPlayersSortRoute: ApiPlayersSortRoute,
+  ApiRecordsHighlightsRoute: ApiRecordsHighlightsRoute,
   ApiSuperAdminMatchesRoute: ApiSuperAdminMatchesRoute,
   ApiSuperAdminUsersRoute: ApiSuperAdminUsersRoute,
   ApiTeamsIdRoute: ApiTeamsIdRoute,

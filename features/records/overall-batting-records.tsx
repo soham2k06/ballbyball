@@ -11,12 +11,8 @@ function OverallBattingRecords({
   isFetching: boolean;
 }) {
   const allRecords = battingRecords.reduce(
-    (
-      acc,
-      { runs, ballsFaced, fours, sixes, milestones, player, innings, notOuts },
-    ) => {
+    (acc, { runs, ballsFaced, fours, sixes, milestones, innings, notOuts }) => {
       const outs = innings - notOuts;
-      const highestScore = milestones.highestScore;
 
       acc.runs += runs;
       acc.balls += ballsFaced;
@@ -26,14 +22,6 @@ function OverallBattingRecords({
       acc.thirties += milestones.thirties;
       acc.fifties += milestones.fifties;
       acc.hundreds += milestones.centuries;
-
-      if (highestScore.runs > acc.highestScore.runs) {
-        acc.highestScore = {
-          runs: highestScore.runs,
-          isNotOut: highestScore.isNotout,
-          playerName: player.name,
-        };
-      }
       return acc;
     },
     {
@@ -45,23 +33,15 @@ function OverallBattingRecords({
       thirties: 0,
       fifties: 0,
       hundreds: 0,
-      highestScore: { runs: 0, isNotOut: false, playerName: "" },
       strikeRate: 0,
     },
   );
-
-  const highestScore = allRecords.highestScore;
 
   return (
     <StatGrid
       isLoading={isFetching}
       items={[
         { label: "Runs", value: allRecords.runs },
-        {
-          label: "Highest score",
-          value: highestScore.runs ? `${highestScore.runs}${highestScore.isNotOut ? "*" : ""}` : "-",
-          by: highestScore.playerName || undefined,
-        },
         { label: "Strike rate", value: allRecords.balls ? round((allRecords.runs / allRecords.balls) * 100) : "-" },
         { label: "Average", value: allRecords.outs ? round(allRecords.runs / allRecords.outs) : "-" },
         { label: "Fours", value: allRecords.fours },

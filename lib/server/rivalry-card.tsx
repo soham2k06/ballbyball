@@ -161,7 +161,7 @@ export async function rivalryCardResponse(r: RivalryCardInput) {
       >
         <Stat label="RUNS" value={r.runs} />
         <Stat label="BALLS" value={r.balls} />
-        <Stat label="SR" value={Math.round(r.strikeRate)} />
+        <Stat label="STRIKE RATE" value={Math.round(r.strikeRate)} />
         <Stat label={outs} value={r.wickets} accent={r.wickets ? "#f87171" : undefined} />
       </div>
 

@@ -9,3 +9,6 @@ export * from "./milestones";
 export * from "./win-probability";
 export * from "./caps";
 export * from "./shared";
+export * from "./highlights";
+export * from "./all-time";
+export * from "./projection";

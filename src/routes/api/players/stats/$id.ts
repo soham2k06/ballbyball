@@ -4,6 +4,7 @@ import prisma from "@/lib/db/prisma";
 import {
   careerBatting,
   careerBowling,
+  careerDismissals,
   careerFielding,
   playerRivals,
   type RecordBall,
@@ -146,6 +147,7 @@ export const Route = createFileRoute("/api/players/stats/$id")({
               hattricks: bowl.hatTricks,
             },
             fielding: field,
+            dismissals: careerDismissals(id, batBalls as RecordBall[]),
             matchesWon,
             potm,
             rivals: {

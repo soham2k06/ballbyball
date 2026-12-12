@@ -114,6 +114,9 @@ function ScorerSkeleton({ instant }: { instant?: boolean }) {
             <BattingHead />
             <PlayerRowSkeleton name="Batter name" />
             <PlayerRowSkeleton name="Batter" />
+            <p className="px-3 pt-1 text-xs">
+              <Text>Partnership 00 (00)</Text>
+            </p>
           </div>
           <div className="py-1.5">
             <BowlingHead />
