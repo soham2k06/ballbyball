@@ -84,7 +84,7 @@ export async function matchCardResponse(match: CardMatch) {
   const batLine = (p: (typeof performances)[number]) =>
     `${p.runsScored}${isNotOut(state, p.playerId) ? "*" : ""} (${p.ballsFaced})`;
   const bowlLine = (p: (typeof performances)[number]) =>
-    `${p.wicketsTaken}/${p.runConceded} (${oversStr(p.ballsBowled)})`;
+    `${p.runConceded}/${p.wicketsTaken} (${oversStr(p.ballsBowled)})`;
 
   const topFor = state.innings
     .filter((inn) => inn.balls.length)

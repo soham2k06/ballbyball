@@ -162,7 +162,7 @@ function MatchSummary({ open, match, state, hasEnded, onUndo, undoLabel = "Undo"
                   {!!potm.ballsBowled && !!potm.ballsFaced && " & "}
                   {!!potm.ballsBowled && (
                     <>
-                      {potm.wicketsTaken}/{potm.runConceded} ({oversStr(potm.ballsBowled)})
+                      {potm.runConceded}/{potm.wicketsTaken} ({oversStr(potm.ballsBowled)})
                     </>
                   )}
                 </p>
@@ -211,7 +211,7 @@ function MatchSummary({ open, match, state, hasEnded, onUndo, undoLabel = "Undo"
                         </span>
                         <span className="shrink-0 tabular-nums">
                           <span className="font-semibold">
-                            {p.wicketsTaken}/{p.runConceded}
+                            {p.runConceded}/{p.wicketsTaken}
                           </span>
                           <span className="text-xs text-muted-foreground"> ({oversStr(p.ballsBowled)})</span>
                         </span>
