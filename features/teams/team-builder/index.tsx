@@ -18,7 +18,7 @@ import {
   useSortedPlayersByPerformance,
 } from "@/api-hooks/use-players";
 import { useCreateMultipleTeams } from "@/lib/hooks";
-import { abbreviateEntity, cn, toastError, toPercentage } from "@/lib/utils";
+import { abbreviateEntity, cn, toastError, toastIfRenamed, toPercentage } from "@/lib/utils";
 import { PlayerSimplified } from "@/types";
 
 import { Button } from "@/components/ui/button";
@@ -200,8 +200,9 @@ function TeamBuilder() {
 
     mutate(payload, {
       onError: (error) => toastError(error),
-      onSuccess: () => {
+      onSuccess: ({ names }) => {
         toast.success("Teams created");
+        payload.forEach((t, i) => toastIfRenamed(t.name, names[i]));
         setOpen(false);
         setTeams(EMPTY_TEAMS);
         setQuery("");

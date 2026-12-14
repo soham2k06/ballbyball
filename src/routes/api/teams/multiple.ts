@@ -18,27 +18,29 @@ export const Route = createFileRoute("/api/teams/multiple")({
           if (!Array.isArray(teams) || !teams.length)
             return Response.json({ error: "Invalid input" }, { status: 400 });
 
-          await Promise.all(
-            teams.map(async ({ name, playerIds, captain }) => {
-              const newName = await createOrUpdateWithUniqueName(
-                name,
-                prisma.team,
-              );
-              return prisma.team.create({
-                data: {
-                  userId,
-                  name: newName,
-                  teamPlayers: {
-                    create: [...playerIds].reverse().map((playerId) => ({
-                      player: { connect: { id: playerId } },
-                    })),
-                  },
-                  ...(captain && { captain }),
+          // One at a time, so each name check sees the teams saved before it
+          // and two teams in the batch can't both take the same name.
+          const names: string[] = [];
+          for (const { name, playerIds, captain } of teams) {
+            const newName = await createOrUpdateWithUniqueName(
+              name,
+              prisma.team,
+            );
+            await prisma.team.create({
+              data: {
+                userId,
+                name: newName,
+                teamPlayers: {
+                  create: [...playerIds].reverse().map((playerId) => ({
+                    player: { connect: { id: playerId } },
+                  })),
                 },
-              });
-            }),
-          );
-          return Response.json({ ok: true }, { status: 201 });
+                ...(captain && { captain }),
+              },
+            });
+            names.push(newName);
+          }
+          return Response.json({ names }, { status: 201 });
         } catch (err) {
           return errorResponse(err);
         }

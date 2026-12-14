@@ -6,7 +6,7 @@ import { useForm } from "react-hook-form";
 
 import { usePlayers } from "@/api-hooks/use-players";
 import { useCreateTeam, useUpdateTeam } from "@/lib/hooks";
-import { cn } from "@/lib/utils";
+import { cn, toastIfRenamed } from "@/lib/utils";
 import {
   CreateTeamSchema,
   UpdateTeamSchema,
@@ -77,7 +77,8 @@ function AddUpdateTeamDialog({
       updateMutate(
         { id: teamToUpdate.id, ...data },
         {
-          onSuccess: () => {
+          onSuccess: (res) => {
+            toastIfRenamed(data.name, res.name);
             reset();
             setOpen(false);
           },
@@ -86,7 +87,8 @@ function AddUpdateTeamDialog({
       return;
     }
     createMutate(data, {
-      onSuccess: () => {
+      onSuccess: (res) => {
+        toastIfRenamed(data.name, res.name);
         reset();
         setOpen(false);
       },

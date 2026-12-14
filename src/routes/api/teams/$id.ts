@@ -43,7 +43,7 @@ export const Route = createFileRoute("/api/teams/$id")({
               captain,
             },
           });
-          return Response.json({ ok: true });
+          return Response.json({ name: newName });
         } catch (err) {
           return errorResponse(err);
         }

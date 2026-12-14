@@ -66,7 +66,7 @@ export function useCreateTeam() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (payload: CreateTeamSchema) => {
-      const { data } = await axios.post("/api/teams", payload);
+      const { data } = await axios.post<{ name: string }>("/api/teams", payload);
       return data;
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: queryKeys.teams.all() }),
@@ -77,7 +77,9 @@ export function useCreateMultipleTeams() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (teams: CreateTeamSchema[]) => {
-      const { data } = await axios.post("/api/teams/multiple", { teams });
+      const { data } = await axios.post<{ names: string[] }>("/api/teams/multiple", {
+        teams,
+      });
       return data;
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: queryKeys.teams.all() }),
@@ -88,7 +90,7 @@ export function useUpdateTeam() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async ({ id, ...payload }: UpdateTeamSchema) => {
-      const { data } = await axios.patch(`/api/teams/${id}`, payload);
+      const { data } = await axios.patch<{ name: string }>(`/api/teams/${id}`, payload);
       return data;
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: queryKeys.teams.all() }),

@@ -121,7 +121,7 @@ export const Route = createFileRoute("/api/teams/")({
               ...(captain && { captain }),
             },
           });
-          return Response.json({ ok: true }, { status: 201 });
+          return Response.json({ name: newName }, { status: 201 });
         } catch (err) {
           return errorResponse(err);
         }

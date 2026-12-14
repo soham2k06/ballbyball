@@ -8,56 +8,30 @@ export async function getValidatedUser() {
   return session.user.id;
 }
 
+/**
+ * A name for the entity that none of the user's others have, adding " (1)",
+ * " (2)", ... when it's taken. Names are trimmed and compared ignoring case,
+ * so "Warriors " and "warriors" both clash with "Warriors". `entityId` is the
+ * entity being renamed, so keeping its own name isn't a clash.
+ */
 export async function createOrUpdateWithUniqueName(
   name: string,
   schema: PrismaClient["player"] | PrismaClient["team"] | PrismaClient["match"],
   entityId?: string,
 ) {
   const userId = await getValidatedUser();
+  const base = name.trim();
 
-  if (!userId) throw new Error("User not authenticated");
+  // Compared in code, not with a Mongo regex, so names with "(" or "." match literally.
+  const others = await (schema as PrismaClient["player"]).findMany({
+    where: { userId, ...(entityId ? { id: { not: entityId } } : {}) },
+    select: { name: true },
+  });
+  const taken = new Set(others.map((o) => (o.name ?? "").trim().toLowerCase()));
 
-  let newName = name;
-  let counter = 0;
-  let entityExists = true;
-
-  if (entityId) {
-    while (entityExists) {
-      const existingEntity = await (schema as PrismaClient["player"]).findFirst(
-        {
-          where: {
-            AND: [{ id: { not: entityId } }, { userId }, { name: newName }],
-          },
-        },
-      );
-
-      if (existingEntity) {
-        counter++;
-        newName = `${name} (${counter})`;
-      } else {
-        entityExists = false;
-      }
-    }
-  } else {
-    while (entityExists) {
-      const existingEntity = await (schema as PrismaClient["player"]).findFirst(
-        {
-          where: {
-            userId,
-            name: newName,
-          },
-        },
-      );
-
-      if (existingEntity) {
-        counter++;
-        newName = `${name} (${counter})`;
-      } else {
-        entityExists = false;
-      }
-    }
-  }
-
+  let newName = base;
+  for (let counter = 1; taken.has(newName.toLowerCase()); counter++)
+    newName = `${base} (${counter})`;
   return newName;
 }
 

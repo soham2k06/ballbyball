@@ -24,6 +24,15 @@ function toastError(err: unknown) {
   else toast.error("Something went wrong!");
 }
 
+/**
+ * Tells the user when the server saved a different name than they typed,
+ * because the one they asked for was taken (see createOrUpdateWithUniqueName).
+ */
+function toastIfRenamed(asked: string, saved: string | undefined) {
+  if (saved && saved !== asked.trim())
+    toast.info(`"${asked.trim()}" is taken, saved as "${saved}"`);
+}
+
 function toPercentage(value1: number, value2: number): [number, number] {
   const total = value1 + value2;
   if (!total) return [50, 50];
@@ -154,6 +163,7 @@ export {
   abbreviateName,
   abbreviateEntity,
   toastError,
+  toastIfRenamed,
   toPercentage,
   getMVP,
   calcBestPerformance,
