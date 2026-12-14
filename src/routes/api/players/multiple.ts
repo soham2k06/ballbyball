@@ -4,6 +4,7 @@ import prisma from "@/lib/db/prisma";
 import { errorResponse } from "@/lib/server/http";
 import { getValidatedUser } from "@/lib/server/auth";
 import { newPlayerCodes } from "@/lib/server/player-code";
+import { nextPlayerOrder } from "@/lib/server/player-order";
 
 export const Route = createFileRoute("/api/players/multiple")({
   server: {
@@ -15,9 +16,17 @@ export const Route = createFileRoute("/api/players/multiple")({
           if (!Array.isArray(names) || !names.length)
             return Response.json({ error: "Invalid input" }, { status: 400 });
 
-          const codes = await newPlayerCodes(userId, names.length);
+          const [codes, firstOrder] = await Promise.all([
+            newPlayerCodes(userId, names.length),
+            nextPlayerOrder(userId),
+          ]);
           await prisma.player.createMany({
-            data: names.map((name, i) => ({ userId, name, code: codes[i] })),
+            data: names.map((name, i) => ({
+              userId,
+              name,
+              code: codes[i],
+              order: firstOrder + i,
+            })),
           });
           return Response.json({ ok: true }, { status: 201 });
         } catch (err) {

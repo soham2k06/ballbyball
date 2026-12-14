@@ -9,6 +9,7 @@ import {
 import { createPlayerSchema } from "@/lib/validation/player";
 import { getOwnerId } from "@/lib/server/user-ref";
 import { newPlayerCodes } from "@/lib/server/player-code";
+import { nextPlayerOrder } from "@/lib/server/player-order";
 
 export const Route = createFileRoute("/api/players/")({
   server: {
@@ -61,8 +62,12 @@ export const Route = createFileRoute("/api/players/")({
             parsed.data.name,
             prisma.player,
           );
+          const [[code], order] = await Promise.all([
+            newPlayerCodes(userId, 1),
+            nextPlayerOrder(userId),
+          ]);
           const player = await prisma.player.create({
-            data: { userId, name: newName, code: (await newPlayerCodes(userId, 1))[0] },
+            data: { userId, name: newName, code, order },
             select: { id: true, name: true, code: true },
           });
           return Response.json(player, { status: 201 });
