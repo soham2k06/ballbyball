@@ -26,7 +26,7 @@ function records(balls: RecordBall[]) {
   }));
 }
 
-// History: rahul has 6 sixes and a top score of 36; amit took 3/0; dev's over went for 36.
+// History: rahul has 6 sixes and a top score of 36; amit took 0/3; dev's over went for 36.
 const history = [
   ...Array.from({ length: 6 }, () => rb("old", "rahul", "dev", 6)),
   rb("old", "priya", "amit", 4),
@@ -86,7 +86,7 @@ describe("allTimeMilestones", () => {
   it("announces the best figures when beaten", () => {
     const w = (id: string): [string, string, number, boolean] => [id, "kim", 0, true];
     expect(kinds(live([w("a"), w("b")]))).not.toContain("record-figures");
-    expect(kinds(live([w("a"), w("b"), w("c")]))).toContain("record-figures"); // 3/0 beats 3/4
+    expect(kinds(live([w("a"), w("b"), w("c")]))).toContain("record-figures"); // 0/3 beats 4/3
     expect(kinds(live([w("a"), w("b"), w("c"), w("d")]))).not.toContain("record-figures");
   });
 
@@ -103,7 +103,7 @@ describe("allTimeMilestones", () => {
 });
 
 describe("personal bests", () => {
-  // priya's best is 4 (from history); amit's best figures are 3/4.
+  // priya's best is 4 (from history); amit's best figures are 4/3.
   it("announces a batter passing their own best, once", () => {
     const runs = (n: number) => live(Array.from({ length: n }, () => ["priya", "x", 6] as [string, string, number]));
     // priya's old best (4) is below the minimum, so no toast.
@@ -128,14 +128,14 @@ describe("personal bests", () => {
   });
 
   it("announces a bowler beating their own best figures", () => {
-    // dev has history but no wickets; give dev a 2/10 best first.
+    // dev has history but no wickets; give dev a 10/2 best first.
     const pb = allTimeBests(
       records([...history, rb("old3", "p1", "dev", 10), rb("old3", "p2", "dev", 0, true), rb("old3", "p3", "dev", 0, true)]),
       "live",
     );
     const w = (id: string): [string, string, number, boolean] => [id, "dev", 0, true];
     const k = (balls: Ball[]) => allTimeMilestones(pb, balls, (id) => id).map((m) => m.kind);
-    expect(k(live([w("a"), w("b")]))).toContain("personal-figures"); // 2/0 beats 2/10
+    expect(k(live([w("a"), w("b")]))).toContain("personal-figures"); // 0/2 beats 10/2
     expect(k(live([w("a")]))).not.toContain("personal-figures"); // 1 wicket isn't enough
   });
 });

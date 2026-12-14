@@ -204,7 +204,7 @@ export function allTimeMilestones(
         priority: 90,
         emoji: "🎯",
         title: "Best bowling figures ever!",
-        description: `${bowler} has ${now.wickets}/${now.runs}, beating ${oldBest(best.playerId, id, `${best.wickets}/${best.runs}`)}`,
+        description: `${bowler} has ${now.runs}/${now.wickets}, beating ${oldBest(best.playerId, id, `${best.runs}/${best.wickets}`)}`,
         tone: "celebrate",
       });
   }
@@ -266,7 +266,7 @@ export function allTimeMilestones(
         priority: 72,
         emoji: "⭐",
         title: `Best bowling figures for ${bowler}!`,
-        description: `${now.wickets}/${now.runs}, beating the old best of ${prior.wickets}/${prior.runs}`,
+        description: `${now.runs}/${now.wickets}, beating the old best of ${prior.runs}/${prior.wickets}`,
         tone: "celebrate",
       });
   }

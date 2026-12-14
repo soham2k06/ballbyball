@@ -291,7 +291,7 @@ function HighlightsBody({ date, matches }: RecordsProps) {
             key: `${s.matchId}-${s.playerId}-${i}`,
             title: s.name,
             match: s,
-            value: `${s.wickets}/${s.runs}`,
+            value: `${s.runs}/${s.wickets}`,
             detail: `${oversStr(s.balls)} ov`,
           }))}
         />

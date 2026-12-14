@@ -197,7 +197,7 @@ function MatchList({
                       {didBowl ? (
                         <>
                           <span className="font-semibold">
-                            {match.bowlScore.wickets}/{match.bowlScore.runs}
+                            {match.bowlScore.runs}/{match.bowlScore.wickets}
                           </span>{" "}
                           ({getOverStr(match.bowlScore.totalBalls)})
                         </>

@@ -80,7 +80,7 @@ function leaders(records: RecordType[]): Leader[] {
     key: "best",
     label: "Best bowling",
     tone: "text-primary",
-    value: best ? `${best.bowl.bestSpell!.wickets}/${best.bowl.bestSpell!.runs}` : "",
+    value: best ? `${best.bowl.bestSpell!.runs}/${best.bowl.bestSpell!.wickets}` : "",
     detail: best && `${getOverStr(best.bowl.bestSpell!.balls)} overs`,
   });
 

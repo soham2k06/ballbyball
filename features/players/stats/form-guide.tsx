@@ -106,7 +106,7 @@ export function FormGuide({
                     </span>
                     <span className="text-[11px] leading-tight text-muted-foreground">
                       {bowled
-                        ? `${m.bowlScore.wickets}/${m.bowlScore.runs}`
+                        ? `${m.bowlScore.runs}/${m.bowlScore.wickets}`
                         : " "}
                     </span>
                     {bowled && (

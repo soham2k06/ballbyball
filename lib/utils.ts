@@ -143,7 +143,7 @@ function getBowlerBestSpellStr(
     | undefined,
 ) {
   return bestSpell
-    ? `${bestSpell.runs}-${bestSpell.wickets}${bestSpell.balls ? ` (${getOverStr(bestSpell.balls)})` : ""}`
+    ? `${bestSpell.runs}/${bestSpell.wickets}${bestSpell.balls ? ` (${getOverStr(bestSpell.balls)})` : ""}`
     : "-";
 }
 

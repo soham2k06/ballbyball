@@ -397,7 +397,7 @@ function FullOverSummary({
                   {bowler && (
                     <p className="text-muted-foreground">
                       {bowler.name}
-                      <CapBadge playerId={bowler.id} className="mx-1" /> {bowler.wickets}/{bowler.runs} (
+                      <CapBadge playerId={bowler.id} className="mx-1" /> {bowler.runs}/{bowler.wickets} (
                       {oversStr(bowler.balls)})
                     </p>
                   )}
