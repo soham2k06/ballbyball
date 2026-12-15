@@ -1,8 +1,8 @@
 import { useState } from "react";
 
-import { Link, useLocation } from "@tanstack/react-router";
+import { Link, useLocation, useNavigate } from "@tanstack/react-router";
 
-import { Eye, Link2, LogOut, Menu, X } from "lucide-react";
+import { Eye, Link2, LogOut, Menu, PenLine, Users, X } from "lucide-react";
 import { toast } from "sonner";
 
 import { signOut } from "@/lib/auth/client";
@@ -10,6 +10,8 @@ import { useAppSession } from "@/lib/auth/use-session";
 import { navItems } from "@/lib/constants";
 import { shareUrl } from "@/lib/share";
 import { abbreviateEntity } from "@/lib/utils";
+import { useCollaborators } from "@/api-hooks/use-collaborators";
+import { useCanEdit } from "@/lib/hooks/use-can-edit";
 import { useUserRef } from "@/lib/hooks/use-user-ref";
 
 import {
@@ -34,6 +36,8 @@ import {
 } from "./ui/dropdown-menu";
 import { TypographyH2 } from "./ui/typography";
 
+import ScorersDialog from "@/features/collaborators/scorers-dialog";
+
 /** Pages that show the signed-in user's data, so a share link can point at them. */
 const SHAREABLE_PATHS = ["/matches", "/teams", "/players", "/records", "/rivalries", "/match/"];
 
@@ -42,7 +46,11 @@ function Nav() {
   const userRef = useUserRef();
   const location = useLocation();
 
+  const navigate = useNavigate();
+  const { isCollaborator } = useCanEdit();
+  const { data: collab } = useCollaborators();
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
+  const [scorersOpen, setScorersOpen] = useState(false);
 
   function handleCopyLink() {
     const code = session?.user?.code;
@@ -89,8 +97,11 @@ function Nav() {
           <div className="flex items-center gap-3">
             <DarkModeToggle />
             {userRef && (
-              <div className="flex size-10 items-center justify-center rounded-full border bg-muted/40">
-                <Eye className="size-5" />
+              <div
+                className="flex size-10 items-center justify-center rounded-full border bg-muted/40"
+                title={isCollaborator ? "Scoring on a shared profile" : "Read only"}
+              >
+                {isCollaborator ? <PenLine className="size-5" /> : <Eye className="size-5" />}
               </div>
             )}
             {session ? (
@@ -126,6 +137,23 @@ function Nav() {
                   <DropdownMenuItem onClick={handleCopyLink}>
                     <Link2 /> Copy share link
                   </DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => setScorersOpen(true)}>
+                    <Users /> Scorers
+                  </DropdownMenuItem>
+                  {!!collab?.profiles.length && (
+                    <>
+                      <DropdownMenuSeparator />
+                      <DropdownMenuLabel className="text-xs font-normal">You score for</DropdownMenuLabel>
+                      {collab.profiles.map((p) => (
+                        <DropdownMenuItem
+                          key={p.id}
+                          onClick={() => navigate({ to: "/matches", search: { user: p.code } })}
+                        >
+                          <PenLine /> <span className="truncate">{p.name ?? p.code}</span>
+                        </DropdownMenuItem>
+                      ))}
+                    </>
+                  )}
                   <DropdownMenuSeparator />
                   <DropdownMenuItem
                     variant="destructive"
@@ -184,6 +212,7 @@ function Nav() {
           </DrawerContent>
         </Drawer>
       </div>
+      {session && <ScorersDialog open={scorersOpen} setOpen={setScorersOpen} />}
     </nav>
   );
 }

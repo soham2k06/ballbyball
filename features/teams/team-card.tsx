@@ -1,6 +1,7 @@
 import { Player } from "@prisma/client";
 import { Crown, Edit, MoreVertical, Trash2 } from "lucide-react";
 
+import { useCanEdit } from "@/lib/hooks/use-can-edit";
 import { cn } from "@/lib/utils";
 import { TeamWithPlayers } from "@/types";
 
@@ -26,7 +27,6 @@ interface TeamProps {
     captainId: string | null;
     name: string;
   }) => void;
-  userRef: string | null;
   // eslint-disable-next-line no-unused-vars
   setOpen: (open: boolean) => void;
 }
@@ -39,8 +39,8 @@ function TeamCard({
   setTeamToDelete,
   setShowingTeam,
   setOpen,
-  userRef,
 }: TeamProps) {
+  const { canEdit } = useCanEdit();
   const players = team.players ?? [];
   const captain = players.find((p) => p.id === team.captain);
   const shown = players.slice(0, STACK);
@@ -134,7 +134,7 @@ function TeamCard({
         </div>
       </button>
 
-      {!userRef && (
+      {canEdit && (
         <DropdownMenu>
           <DropdownMenuTrigger
             render={

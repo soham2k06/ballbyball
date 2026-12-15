@@ -1,11 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
 
 import prisma from "@/lib/db/prisma";
+import { getWriteAccess } from "@/lib/server/write-access";
 import { errorResponse } from "@/lib/server/http";
-import {
-  createOrUpdateWithUniqueName,
-  getValidatedUser,
-} from "@/lib/server/auth";
+import { createOrUpdateWithUniqueName } from "@/lib/server/auth";
 import { createPlayerSchema } from "@/lib/validation/player";
 import { getOwnerId } from "@/lib/server/user-ref";
 import { newPlayerCodes } from "@/lib/server/player-code";
@@ -52,16 +50,13 @@ export const Route = createFileRoute("/api/players/")({
       },
       POST: async ({ request: req }) => {
         try {
-          const userId = await getValidatedUser();
+          const { ownerId: userId } = await getWriteAccess(req);
           const body = await req.json();
           const parsed = createPlayerSchema.safeParse(body);
           if (!parsed.success)
             return Response.json({ error: "Invalid input" }, { status: 400 });
 
-          const newName = await createOrUpdateWithUniqueName(
-            parsed.data.name,
-            prisma.player,
-          );
+          const newName = await createOrUpdateWithUniqueName(parsed.data.name, prisma.player, userId);
           const [[code], order] = await Promise.all([
             newPlayerCodes(userId, 1),
             nextPlayerOrder(userId),

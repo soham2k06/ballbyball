@@ -225,6 +225,8 @@ type MatchExtended = Omit<Match, "lastOpId" | "lineup"> & {
   lineup: Lineup | null;
   teams: MatchTeamInfo[];
   ballEvents: Ball[];
+  /** First name of whoever scored it, when that wasn't the owner (list only). */
+  scoredByName?: string | null;
 };
 
 export type {

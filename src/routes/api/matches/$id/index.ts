@@ -1,13 +1,11 @@
 import { createFileRoute } from "@tanstack/react-router";
 
 import prisma from "@/lib/db/prisma";
+import { getWriteAccess } from "@/lib/server/write-access";
 import { errorResponse, HttpError } from "@/lib/server/http";
 import { findMatch, setupOf } from "@/lib/server/match";
 import { minOversFor, replay, sharedPlayerIds } from "@/lib/scoring";
-import {
-  createOrUpdateWithUniqueName,
-  getValidatedUser,
-} from "@/lib/server/auth";
+import { createOrUpdateWithUniqueName } from "@/lib/server/auth";
 import { updateMatchSchema } from "@/lib/validation/match";
 import { getOwnerId } from "@/lib/server/user-ref";
 
@@ -32,7 +30,7 @@ export const Route = createFileRoute("/api/matches/$id/")({
       },
       PATCH: async ({ request: req, params }) => {
         try {
-          const userId = await getValidatedUser();
+          const { ownerId: userId } = await getWriteAccess(req);
           const { id } = params;
           const parsed = updateMatchSchema.safeParse({
             ...(await req.json()),
@@ -88,11 +86,7 @@ export const Route = createFileRoute("/api/matches/$id/")({
             where: { id },
             data: {
               ...(name !== undefined && {
-                name: await createOrUpdateWithUniqueName(
-                  name,
-                  prisma.match,
-                  id,
-                ),
+                name: await createOrUpdateWithUniqueName(name, prisma.match, userId, id),
               }),
               overs,
               allowSinglePlayer,
@@ -105,9 +99,9 @@ export const Route = createFileRoute("/api/matches/$id/")({
           return errorResponse(err);
         }
       },
-      DELETE: async ({ params }) => {
+      DELETE: async ({ request: req, params }) => {
         try {
-          const userId = await getValidatedUser();
+          const { ownerId: userId } = await getWriteAccess(req);
           const { id } = params;
           const match = await prisma.match.findFirst({ where: { userId, id } });
           if (!match) throw new HttpError(404, "Not found");

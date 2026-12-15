@@ -2,6 +2,7 @@ import { useState } from "react";
 
 import { Link } from "@tanstack/react-router";
 
+import { useUserRef } from "@/lib/hooks/use-user-ref";
 import { TeamWithPlayers } from "@/types";
 
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -25,6 +26,7 @@ function StartMatchButton({
   isLoading: boolean;
   isFetching: boolean;
 }) {
+  const userRef = useUserRef();
   const [open, setOpen] = useState(false);
 
   const [showCreateTeam, setShowCreateTeam] = useState(false);
@@ -63,7 +65,7 @@ function StartMatchButton({
             <Button variant="ghost" onClick={() => setShowCreateTeam(false)}>
               Close
             </Button>
-            <Link to="/teams" className={buttonVariants()}>
+            <Link to="/teams" search={{ user: userRef ?? undefined }} className={buttonVariants()}>
               Create team
             </Link>
           </DialogFooter>

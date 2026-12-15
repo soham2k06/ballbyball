@@ -22,7 +22,12 @@ import { Route as AppTeamsRouteImport } from './routes/_app/teams'
 import { Route as ApiRivalriesRouteImport } from './routes/api/rivalries'
 import { Route as ApiRivalryCardRouteImport } from './routes/api/rivalry-card'
 import { Route as MatchMatchIdRouteImport } from './routes/match/$matchId'
+import { Route as AppInviteTokenRouteImport } from './routes/_app/invite/$token'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
+import { Route as ApiCollaboratorsIndexRouteImport } from './routes/api/collaborators/index'
+import { Route as ApiCollaboratorsIdRouteImport } from './routes/api/collaborators/$id'
+import { Route as ApiCollaboratorsInviteRouteImport } from './routes/api/collaborators/invite'
+import { Route as ApiInviteTokenRouteImport } from './routes/api/invite/$token'
 import { Route as ApiMatchesIndexRouteImport } from './routes/api/matches/index'
 import { Route as ApiPlayersIndexRouteImport } from './routes/api/players/index'
 import { Route as ApiPlayersIdRouteImport } from './routes/api/players/$id'
@@ -108,9 +113,34 @@ const MatchMatchIdRoute = MatchMatchIdRouteImport.update({
   path: '/match/$matchId',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AppInviteTokenRoute = AppInviteTokenRouteImport.update({
+  id: '/invite/$token',
+  path: '/invite/$token',
+  getParentRoute: () => AppRoute,
+} as any)
 const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
   id: '/api/auth/$',
   path: '/api/auth/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiCollaboratorsIndexRoute = ApiCollaboratorsIndexRouteImport.update({
+  id: '/api/collaborators/',
+  path: '/api/collaborators/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiCollaboratorsIdRoute = ApiCollaboratorsIdRouteImport.update({
+  id: '/api/collaborators/$id',
+  path: '/api/collaborators/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiCollaboratorsInviteRoute = ApiCollaboratorsInviteRouteImport.update({
+  id: '/api/collaborators/invite',
+  path: '/api/collaborators/invite',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiInviteTokenRoute = ApiInviteTokenRouteImport.update({
+  id: '/api/invite/$token',
+  path: '/api/invite/$token',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiMatchesIndexRoute = ApiMatchesIndexRouteImport.update({
@@ -227,7 +257,11 @@ export interface FileRoutesByFullPath {
   '/api/rivalries': typeof ApiRivalriesRoute
   '/api/rivalry-card': typeof ApiRivalryCardRoute
   '/match/$matchId': typeof MatchMatchIdRoute
+  '/invite/$token': typeof AppInviteTokenRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/api/collaborators/$id': typeof ApiCollaboratorsIdRoute
+  '/api/collaborators/invite': typeof ApiCollaboratorsInviteRoute
+  '/api/invite/$token': typeof ApiInviteTokenRoute
   '/api/players/$id': typeof ApiPlayersIdRoute
   '/api/players/multiple': typeof ApiPlayersMultipleRoute
   '/api/players/records': typeof ApiPlayersRecordsRoute
@@ -237,6 +271,7 @@ export interface FileRoutesByFullPath {
   '/api/super-admin/users': typeof ApiSuperAdminUsersRoute
   '/api/teams/$id': typeof ApiTeamsIdRoute
   '/api/teams/multiple': typeof ApiTeamsMultipleRoute
+  '/api/collaborators/': typeof ApiCollaboratorsIndexRoute
   '/api/matches/': typeof ApiMatchesIndexRoute
   '/api/players/': typeof ApiPlayersIndexRoute
   '/api/super-admin/': typeof ApiSuperAdminIndexRoute
@@ -262,7 +297,11 @@ export interface FileRoutesByTo {
   '/api/rivalries': typeof ApiRivalriesRoute
   '/api/rivalry-card': typeof ApiRivalryCardRoute
   '/match/$matchId': typeof MatchMatchIdRoute
+  '/invite/$token': typeof AppInviteTokenRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/api/collaborators/$id': typeof ApiCollaboratorsIdRoute
+  '/api/collaborators/invite': typeof ApiCollaboratorsInviteRoute
+  '/api/invite/$token': typeof ApiInviteTokenRoute
   '/api/players/$id': typeof ApiPlayersIdRoute
   '/api/players/multiple': typeof ApiPlayersMultipleRoute
   '/api/players/records': typeof ApiPlayersRecordsRoute
@@ -272,6 +311,7 @@ export interface FileRoutesByTo {
   '/api/super-admin/users': typeof ApiSuperAdminUsersRoute
   '/api/teams/$id': typeof ApiTeamsIdRoute
   '/api/teams/multiple': typeof ApiTeamsMultipleRoute
+  '/api/collaborators': typeof ApiCollaboratorsIndexRoute
   '/api/matches': typeof ApiMatchesIndexRoute
   '/api/players': typeof ApiPlayersIndexRoute
   '/api/super-admin': typeof ApiSuperAdminIndexRoute
@@ -299,7 +339,11 @@ export interface FileRoutesById {
   '/api/rivalries': typeof ApiRivalriesRoute
   '/api/rivalry-card': typeof ApiRivalryCardRoute
   '/match/$matchId': typeof MatchMatchIdRoute
+  '/_app/invite/$token': typeof AppInviteTokenRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/api/collaborators/$id': typeof ApiCollaboratorsIdRoute
+  '/api/collaborators/invite': typeof ApiCollaboratorsInviteRoute
+  '/api/invite/$token': typeof ApiInviteTokenRoute
   '/api/players/$id': typeof ApiPlayersIdRoute
   '/api/players/multiple': typeof ApiPlayersMultipleRoute
   '/api/players/records': typeof ApiPlayersRecordsRoute
@@ -309,6 +353,7 @@ export interface FileRoutesById {
   '/api/super-admin/users': typeof ApiSuperAdminUsersRoute
   '/api/teams/$id': typeof ApiTeamsIdRoute
   '/api/teams/multiple': typeof ApiTeamsMultipleRoute
+  '/api/collaborators/': typeof ApiCollaboratorsIndexRoute
   '/api/matches/': typeof ApiMatchesIndexRoute
   '/api/players/': typeof ApiPlayersIndexRoute
   '/api/super-admin/': typeof ApiSuperAdminIndexRoute
@@ -336,7 +381,11 @@ export interface FileRouteTypes {
     | '/api/rivalries'
     | '/api/rivalry-card'
     | '/match/$matchId'
+    | '/invite/$token'
     | '/api/auth/$'
+    | '/api/collaborators/$id'
+    | '/api/collaborators/invite'
+    | '/api/invite/$token'
     | '/api/players/$id'
     | '/api/players/multiple'
     | '/api/players/records'
@@ -346,6 +395,7 @@ export interface FileRouteTypes {
     | '/api/super-admin/users'
     | '/api/teams/$id'
     | '/api/teams/multiple'
+    | '/api/collaborators/'
     | '/api/matches/'
     | '/api/players/'
     | '/api/super-admin/'
@@ -371,7 +421,11 @@ export interface FileRouteTypes {
     | '/api/rivalries'
     | '/api/rivalry-card'
     | '/match/$matchId'
+    | '/invite/$token'
     | '/api/auth/$'
+    | '/api/collaborators/$id'
+    | '/api/collaborators/invite'
+    | '/api/invite/$token'
     | '/api/players/$id'
     | '/api/players/multiple'
     | '/api/players/records'
@@ -381,6 +435,7 @@ export interface FileRouteTypes {
     | '/api/super-admin/users'
     | '/api/teams/$id'
     | '/api/teams/multiple'
+    | '/api/collaborators'
     | '/api/matches'
     | '/api/players'
     | '/api/super-admin'
@@ -407,7 +462,11 @@ export interface FileRouteTypes {
     | '/api/rivalries'
     | '/api/rivalry-card'
     | '/match/$matchId'
+    | '/_app/invite/$token'
     | '/api/auth/$'
+    | '/api/collaborators/$id'
+    | '/api/collaborators/invite'
+    | '/api/invite/$token'
     | '/api/players/$id'
     | '/api/players/multiple'
     | '/api/players/records'
@@ -417,6 +476,7 @@ export interface FileRouteTypes {
     | '/api/super-admin/users'
     | '/api/teams/$id'
     | '/api/teams/multiple'
+    | '/api/collaborators/'
     | '/api/matches/'
     | '/api/players/'
     | '/api/super-admin/'
@@ -439,6 +499,9 @@ export interface RootRouteChildren {
   ApiRivalryCardRoute: typeof ApiRivalryCardRoute
   MatchMatchIdRoute: typeof MatchMatchIdRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
+  ApiCollaboratorsIdRoute: typeof ApiCollaboratorsIdRoute
+  ApiCollaboratorsInviteRoute: typeof ApiCollaboratorsInviteRoute
+  ApiInviteTokenRoute: typeof ApiInviteTokenRoute
   ApiPlayersIdRoute: typeof ApiPlayersIdRoute
   ApiPlayersMultipleRoute: typeof ApiPlayersMultipleRoute
   ApiPlayersRecordsRoute: typeof ApiPlayersRecordsRoute
@@ -448,6 +511,7 @@ export interface RootRouteChildren {
   ApiSuperAdminUsersRoute: typeof ApiSuperAdminUsersRoute
   ApiTeamsIdRoute: typeof ApiTeamsIdRoute
   ApiTeamsMultipleRoute: typeof ApiTeamsMultipleRoute
+  ApiCollaboratorsIndexRoute: typeof ApiCollaboratorsIndexRoute
   ApiMatchesIndexRoute: typeof ApiMatchesIndexRoute
   ApiPlayersIndexRoute: typeof ApiPlayersIndexRoute
   ApiSuperAdminIndexRoute: typeof ApiSuperAdminIndexRoute
@@ -554,11 +618,46 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof MatchMatchIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_app/invite/$token': {
+      id: '/_app/invite/$token'
+      path: '/invite/$token'
+      fullPath: '/invite/$token'
+      preLoaderRoute: typeof AppInviteTokenRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/api/auth/$': {
       id: '/api/auth/$'
       path: '/api/auth/$'
       fullPath: '/api/auth/$'
       preLoaderRoute: typeof ApiAuthSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/collaborators/': {
+      id: '/api/collaborators/'
+      path: '/api/collaborators'
+      fullPath: '/api/collaborators/'
+      preLoaderRoute: typeof ApiCollaboratorsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/collaborators/$id': {
+      id: '/api/collaborators/$id'
+      path: '/api/collaborators/$id'
+      fullPath: '/api/collaborators/$id'
+      preLoaderRoute: typeof ApiCollaboratorsIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/collaborators/invite': {
+      id: '/api/collaborators/invite'
+      path: '/api/collaborators/invite'
+      fullPath: '/api/collaborators/invite'
+      preLoaderRoute: typeof ApiCollaboratorsInviteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/invite/$token': {
+      id: '/api/invite/$token'
+      path: '/api/invite/$token'
+      fullPath: '/api/invite/$token'
+      preLoaderRoute: typeof ApiInviteTokenRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/matches/': {
@@ -711,6 +810,7 @@ interface AppRouteChildren {
   AppRecordsRoute: typeof AppRecordsRoute
   AppRivalriesRoute: typeof AppRivalriesRoute
   AppTeamsRoute: typeof AppTeamsRoute
+  AppInviteTokenRoute: typeof AppInviteTokenRoute
 }
 
 const AppRouteChildren: AppRouteChildren = {
@@ -720,6 +820,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppRecordsRoute: AppRecordsRoute,
   AppRivalriesRoute: AppRivalriesRoute,
   AppTeamsRoute: AppTeamsRoute,
+  AppInviteTokenRoute: AppInviteTokenRoute,
 }
 
 const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)
@@ -733,6 +834,9 @@ const rootRouteChildren: RootRouteChildren = {
   ApiRivalryCardRoute: ApiRivalryCardRoute,
   MatchMatchIdRoute: MatchMatchIdRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
+  ApiCollaboratorsIdRoute: ApiCollaboratorsIdRoute,
+  ApiCollaboratorsInviteRoute: ApiCollaboratorsInviteRoute,
+  ApiInviteTokenRoute: ApiInviteTokenRoute,
   ApiPlayersIdRoute: ApiPlayersIdRoute,
   ApiPlayersMultipleRoute: ApiPlayersMultipleRoute,
   ApiPlayersRecordsRoute: ApiPlayersRecordsRoute,
@@ -742,6 +846,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiSuperAdminUsersRoute: ApiSuperAdminUsersRoute,
   ApiTeamsIdRoute: ApiTeamsIdRoute,
   ApiTeamsMultipleRoute: ApiTeamsMultipleRoute,
+  ApiCollaboratorsIndexRoute: ApiCollaboratorsIndexRoute,
   ApiMatchesIndexRoute: ApiMatchesIndexRoute,
   ApiPlayersIndexRoute: ApiPlayersIndexRoute,
   ApiSuperAdminIndexRoute: ApiSuperAdminIndexRoute,

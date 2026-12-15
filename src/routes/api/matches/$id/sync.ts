@@ -4,9 +4,9 @@ import { Prisma } from "@prisma/client";
 
 import prisma from "@/lib/db/prisma";
 import { replay, type Ball } from "@/lib/scoring";
+import { getWriteAccess } from "@/lib/server/write-access";
 import { errorResponse, HttpError } from "@/lib/server/http";
 import { findMatch, setupOf } from "@/lib/server/match";
-import { getValidatedUser } from "@/lib/server/auth";
 import { syncRequestSchema, type SyncResponse } from "@/lib/validation/sync";
 
 const conflict = (revision: number) =>
@@ -23,7 +23,7 @@ export const Route = createFileRoute("/api/matches/$id/sync")({
     handlers: {
       POST: async ({ request: req, params }) => {
         try {
-          const userId = await getValidatedUser();
+          const { ownerId: userId, actorId } = await getWriteAccess(req);
           const { id } = params;
           const parsed = syncRequestSchema.safeParse(await req.json());
           if (!parsed.success) throw new HttpError(400, "Invalid input");
@@ -79,6 +79,7 @@ export const Route = createFileRoute("/api/matches/$id/sync")({
               data: {
                 revision: { increment: 1 },
                 lastOpId: opId,
+                scoredById: actorId,
                 lineup,
                 hasEnded: state.isOver,
                 curTeam: state.current,

@@ -6,6 +6,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Trophy } from "lucide-react";
 import { useQueryState, parseAsInteger, parseAsString } from "nuqs";
 
+import { useCanEdit } from "@/lib/hooks/use-can-edit";
 import { useUserRef } from "@/lib/hooks/use-user-ref";
 
 import {
@@ -40,6 +41,7 @@ function MatchList({ sharedName }: { sharedName?: string | null }) {
   const qc = useQueryClient();
 
   const userRef = useUserRef();
+  const { canEdit } = useCanEdit();
   const [page, setPage] = useQueryState("page", parseAsInteger.withDefault(1));
   const [pageSize, setPageSize] = useQueryState(
     "pageSize",
@@ -129,9 +131,9 @@ function MatchList({ sharedName }: { sharedName?: string | null }) {
     <div className="w-full">
       <ListPageHeader
         title="Matches"
-        description={userRef ? undefined : "Score live or look back at past games"}
+        description={!canEdit ? undefined : "Score live or look back at past games"}
         actions={
-          !userRef && (
+          canEdit && (
             <Start
               teams={teams}
               isLoading={isTeamsLoading}
@@ -140,7 +142,7 @@ function MatchList({ sharedName }: { sharedName?: string | null }) {
           )
         }
       />
-      {userRef && <SharedViewBanner name={sharedName} />}
+      {userRef && <SharedViewBanner name={sharedName} editable={canEdit} />}
 
       {(isLoading || matches.length > 0 || search) && (
         <ListToolbar>
@@ -170,19 +172,19 @@ function MatchList({ sharedName }: { sharedName?: string | null }) {
       ) : isEmpty ? (
         <ListEmpty
           icon={Trophy}
-          title={userRef ? "No matches yet" : "Start your first match"}
+          title={!canEdit ? "No matches yet" : "Start your first match"}
           description={
-            userRef
+            !canEdit
               ? "Nothing has been scored here yet."
               : teams.length < 2
                 ? "You need two teams to start a match. Add players, make teams, then come back here."
                 : "Pick two teams, set the overs and start scoring ball by ball."
           }
           action={
-            !userRef &&
+            canEdit &&
             !isTeamsLoading &&
             teams.length < 2 && (
-              <Link to="/teams" className={buttonVariants({ variant: "outline" })}>
+              <Link to="/teams" search={{ user: userRef ?? undefined }} className={buttonVariants({ variant: "outline" })}>
                 Create teams
               </Link>
             )
@@ -217,7 +219,7 @@ function MatchList({ sharedName }: { sharedName?: string | null }) {
         </>
       )}
 
-      {!userRef && (
+      {canEdit && (
         <>
           <StartUpdateMatchDialog
             open={!!matchToUpdate}

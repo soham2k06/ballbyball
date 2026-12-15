@@ -1,5 +1,6 @@
 // MatchSync transport over the app's HTTP API (browser and Node).
 
+import { withOwner } from "@/lib/owner-url";
 import type { Ball, Lineup } from "@/lib/scoring/types";
 
 import type { SendResult, Transport } from "./match-sync";
@@ -10,6 +11,8 @@ interface Options {
   /** Extra headers (e.g. a session cookie in tests). */
   headers?: Record<string, string>;
   fetch?: typeof fetch;
+  /** Owner's `?user=` ref when scoring on a profile you joined by invite. */
+  userRef?: string | null;
 }
 
 const EMPTY: Lineup = { strikerId: null, nonStrikerId: null, bowlerId: null };
@@ -21,7 +24,7 @@ export function httpTransport(matchId: string, opts: Options = {}): Transport {
     async send(req) {
       let res: Response;
       try {
-        res = await doFetch(`${base}/api/matches/${matchId}/sync`, {
+        res = await doFetch(withOwner(`${base}/api/matches/${matchId}/sync`, opts.userRef), {
           method: "POST",
           headers: { "Content-Type": "application/json", ...opts.headers },
           body: JSON.stringify(req),
@@ -41,7 +44,7 @@ export function httpTransport(matchId: string, opts: Options = {}): Transport {
       } satisfies SendResult;
     },
     async fetch() {
-      const res = await doFetch(`${base}/api/matches/${matchId}`, {
+      const res = await doFetch(withOwner(`${base}/api/matches/${matchId}`, opts.userRef), {
         headers: opts.headers,
         cache: "no-store",
       });

@@ -1,11 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
 
 import prisma from "@/lib/db/prisma";
+import { assertOwned, getWriteAccess } from "@/lib/server/write-access";
 import { errorResponse } from "@/lib/server/http";
-import {
-  createOrUpdateWithUniqueName,
-  getValidatedUser,
-} from "@/lib/server/auth";
+import { createOrUpdateWithUniqueName } from "@/lib/server/auth";
 import { updateTeamSchema } from "@/lib/validation/team";
 
 export const Route = createFileRoute("/api/teams/$id")({
@@ -13,7 +11,7 @@ export const Route = createFileRoute("/api/teams/$id")({
     handlers: {
       PATCH: async ({ request: req, params }) => {
         try {
-          const userId = await getValidatedUser();
+          const { ownerId: userId } = await getWriteAccess(req);
           const { id } = params;
           const body = await req.json();
           const parsed = updateTeamSchema.safeParse({ ...body, id });
@@ -25,11 +23,8 @@ export const Route = createFileRoute("/api/teams/$id")({
             return Response.json({ error: "Not found" }, { status: 404 });
 
           const { name, playerIds, captain } = parsed.data;
-          const newName = await createOrUpdateWithUniqueName(
-            name,
-            prisma.team,
-            id,
-          );
+          await assertOwned("player", playerIds, userId);
+          const newName = await createOrUpdateWithUniqueName(name, prisma.team, userId, id);
           await prisma.team.update({
             where: { id },
             data: {
@@ -48,9 +43,9 @@ export const Route = createFileRoute("/api/teams/$id")({
           return errorResponse(err);
         }
       },
-      DELETE: async ({ params }) => {
+      DELETE: async ({ request: req, params }) => {
         try {
-          const userId = await getValidatedUser();
+          const { ownerId: userId } = await getWriteAccess(req);
           const { id } = params;
           const team = await prisma.team.findFirst({ where: { userId, id } });
           if (!team)

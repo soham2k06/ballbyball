@@ -5,6 +5,7 @@ import { Link } from "@tanstack/react-router";
 import { Plus } from "lucide-react";
 
 import { usePlayers } from "@/api-hooks/use-players";
+import { useUserRef } from "@/lib/hooks/use-user-ref";
 
 import { Button, buttonVariants } from "@/components/ui/button";
 import {
@@ -19,6 +20,7 @@ import {
 import CreateTeamDialog from "./add-update-team-dialog";
 
 function AddTeamButton() {
+  const userRef = useUserRef();
   const { players = [], isLoading } = usePlayers();
 
   const [open, setOpen] = useState(false);
@@ -50,7 +52,7 @@ function AddTeamButton() {
             <Button variant="ghost" onClick={() => setShowCreatePlayer(false)}>
               Close
             </Button>
-            <Link to="/players" className={buttonVariants()}>
+            <Link to="/players" search={{ user: userRef ?? undefined }} className={buttonVariants()}>
               Add players
             </Link>
           </DialogFooter>

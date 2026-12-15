@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
 
-import { Eye, Search, X, type LucideIcon } from "lucide-react";
+import { Eye, Search, Users, X, type LucideIcon } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 
@@ -38,15 +38,23 @@ export function ListPageHeader({
 }
 
 /** Shown on shared (`?user=`) pages, which are read-only. */
-export function SharedViewBanner({ name }: { name?: string | null }) {
+/** Shown on someone else's profile: read only from a share link, or editable when you joined it by invite. */
+export function SharedViewBanner({ name, editable = false }: { name?: string | null; editable?: boolean }) {
+  const Icon = editable ? Users : Eye;
   return (
     <div className="mb-4 flex items-center gap-3 rounded-lg border border-primary/20 bg-primary/5 px-3 py-2.5 text-sm">
-      <Eye className="size-4 shrink-0 text-primary" />
+      <Icon className="size-4 shrink-0 text-primary" />
       <p className="min-w-0 flex-1">
         <span className="font-semibold">
-          {name ? `Viewing ${name}'s cricket` : "Viewing a shared scorebook"}
+          {editable
+            ? name
+              ? `Scoring for ${name}`
+              : "Scoring on a shared profile"
+            : name
+              ? `Viewing ${name}'s cricket`
+              : "Viewing a shared scorebook"}
         </span>
-        <span className="text-muted-foreground"> · read only</span>
+        <span className="text-muted-foreground">{editable ? " · changes save to their profile" : " · read only"}</span>
       </p>
       <Link to="/matches" className={buttonVariants({ variant: "ghost", size: "sm", className: "shrink-0 text-primary" })}>
         My matches

@@ -8,6 +8,7 @@ import { Users } from "lucide-react";
 import { useQueryState, parseAsInteger, parseAsString } from "nuqs";
 
 import { getTeamsQueryOptions } from "@/api-hooks/use-teams";
+import { useCanEdit } from "@/lib/hooks/use-can-edit";
 import { useDeleteTeam, usePlayers, useTeams } from "@/lib/hooks";
 import { UpdateTeamSchema } from "@/lib/validation/team";
 import { TeamWithPlayers } from "@/types";
@@ -44,6 +45,7 @@ function TeamList({
   sharedName?: string | null;
 }) {
   const qc = useQueryClient();
+  const { canEdit } = useCanEdit();
 
   const [page, setPage] = useQueryState("page", parseAsInteger.withDefault(1));
   const [pageSize, setPageSize] = useQueryState(
@@ -142,9 +144,9 @@ function TeamList({
     <div className="w-full">
       <ListPageHeader
         title="Teams"
-        description={userRef ? undefined : "Tap a team to see its players"}
+        description={!canEdit ? undefined : "Tap a team to see its players"}
         actions={
-          !userRef && (
+          canEdit && (
             <>
               <TeamBuilder />
               <AddTeam />
@@ -152,7 +154,7 @@ function TeamList({
           )
         }
       />
-      {userRef && <SharedViewBanner name={sharedName} />}
+      {userRef && <SharedViewBanner name={sharedName} editable={canEdit} />}
 
       {(isLoading || teams.length > 0 || search) && (
         <ListToolbar>
@@ -182,19 +184,19 @@ function TeamList({
       ) : isEmpty ? (
         <ListEmpty
           icon={Users}
-          title={userRef ? "No teams yet" : "Make your first team"}
+          title={!canEdit ? "No teams yet" : "Make your first team"}
           description={
-            userRef
+            !canEdit
               ? "No teams have been created here yet."
               : !playersLoading && !playersCount
                 ? "Teams are built from your players. Add players first, then come back to split them into teams."
                 : "Use Build teams to split your players into two sides at once, or add one team at a time."
           }
           action={
-            !userRef &&
+            canEdit &&
             !playersLoading &&
             !playersCount && (
-              <Link to="/players" className={buttonVariants({ variant: "outline" })}>
+              <Link to="/players" search={{ user: userRef ?? undefined }} className={buttonVariants({ variant: "outline" })}>
                 Add players
               </Link>
             )
@@ -209,7 +211,6 @@ function TeamList({
                 team={team}
                 setTeamToDelete={setTeamToDelete}
                 setShowingTeam={setShowingTeam}
-                userRef={userRef}
                 handleUpdateClick={handleUpdateClick}
                 setOpen={setOpenTeam}
               />
@@ -232,7 +233,7 @@ function TeamList({
         </>
       )}
 
-      {!userRef && (
+      {canEdit && (
         <>
           <AddUpdateTeamDialog
             open={!!teamToUpdate}

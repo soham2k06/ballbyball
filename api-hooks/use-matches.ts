@@ -8,6 +8,8 @@ import { useEffect } from "react";
 
 import axios from "axios";
 
+import { useUserRef } from "@/lib/hooks/use-user-ref";
+import { withOwner } from "@/lib/owner-url";
 import { queryKeys } from "@/lib/query-keys";
 import {
   CreateMatchSchema,
@@ -84,7 +86,11 @@ export function getMatchDetailQueryOptions(
 /** How often shared (read-only) viewers check for new balls. */
 const LIVE_POLL_MS = 4000;
 
-export function useMatch(id: string, userRef?: string | null) {
+/**
+ * One match. Viewers who can't score it (`poll`) check for new balls while it's
+ * live; scorers don't need to, their own sync keeps them current.
+ */
+export function useMatch(id: string, userRef?: string | null, { poll = !!userRef }: { poll?: boolean } = {}) {
   const qc = useQueryClient();
   const { data: match, isLoading, isFetched } = useQuery({
     ...getMatchDetailQueryOptions(id, userRef),
@@ -93,12 +99,12 @@ export function useMatch(id: string, userRef?: string | null) {
 
   // Live updates for shared viewers: poll the (tiny) revision while the match
   // is in progress and the tab is visible; refetch the match when it changes.
-  const live = !!userRef && !!match && !match.hasEnded;
+  const live = poll && !!match && !match.hasEnded;
   const { data: latest } = useQuery({
     queryKey: queryKeys.matches.revision(id),
     queryFn: async () => {
       const { data } = await axios.get<RevisionResponse>(
-        `/api/matches/${id}/revision?user=${userRef}`,
+        withOwner(`/api/matches/${id}/revision`, userRef),
       );
       return data;
     },
@@ -122,9 +128,10 @@ export function useMatch(id: string, userRef?: string | null) {
 
 export function useCreateMatch() {
   const qc = useQueryClient();
+  const userRef = useUserRef();
   return useMutation({
     mutationFn: async (payload: CreateMatchSchema) => {
-      const { data } = await axios.post<{ id: string }>("/api/matches", payload);
+      const { data } = await axios.post<{ id: string }>(withOwner("/api/matches", userRef), payload);
       return data;
     },
     onSuccess: () =>
@@ -134,9 +141,10 @@ export function useCreateMatch() {
 
 export function useUpdateMatch() {
   const qc = useQueryClient();
+  const userRef = useUserRef();
   return useMutation({
     mutationFn: async ({ id, ...payload }: UpdateMatchSchema) => {
-      const { data } = await axios.patch(`/api/matches/${id}`, payload);
+      const { data } = await axios.patch(withOwner(`/api/matches/${id}`, userRef), payload);
       return data;
     },
     onSuccess: (_data, vars) => {
@@ -148,9 +156,10 @@ export function useUpdateMatch() {
 
 export function useDeleteMatch() {
   const qc = useQueryClient();
+  const userRef = useUserRef();
   return useMutation({
     mutationFn: async (id: string) => {
-      const { data } = await axios.delete(`/api/matches/${id}`);
+      const { data } = await axios.delete(withOwner(`/api/matches/${id}`, userRef));
       return data;
     },
     onSuccess: () =>

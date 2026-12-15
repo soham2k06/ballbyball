@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 
+import { useCanEdit } from "@/lib/hooks/use-can-edit";
 import { cn } from "@/lib/utils";
 import { UpdatePlayerSchema } from "@/lib/validation/player";
 
@@ -37,7 +38,6 @@ interface PlayerProps {
     id: string | undefined;
     name: string | undefined;
   }) => void;
-  userRef?: string | null;
   isSorting: boolean;
   /** 1-based position, shown while reordering. */
   position?: number;
@@ -45,7 +45,6 @@ interface PlayerProps {
 
 function PlayerCard({
   player,
-  userRef,
   isSorting,
   position,
   setPlayerToDelete,
@@ -53,6 +52,7 @@ function PlayerCard({
   setOpenedPlayer,
   setPlayerMatchesOpen,
 }: PlayerProps) {
+  const { canEdit } = useCanEdit();
   const {
     attributes,
     listeners,
@@ -128,7 +128,7 @@ function PlayerCard({
           <DropdownMenuItem onClick={() => setPlayerMatchesOpen(player.id)}>
             <LandPlot /> Matches
           </DropdownMenuItem>
-          {!userRef && (
+          {canEdit && (
             <>
               <DropdownMenuItem
                 onClick={() => {

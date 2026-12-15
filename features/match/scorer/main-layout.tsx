@@ -49,9 +49,8 @@ import { SyncConflictDialog, SyncStatus } from "./sync-status";
 import WicketDialog from "./wicket-dialog";
 import { CapsProvider, useCapHolders } from "@/contexts/caps-context";
 
-function ScorerLayout({ match, userRef }: { match: MatchExtended; userRef: string | null }) {
-  const readOnly = !!userRef;
-  const scorer = useScorer(match, readOnly);
+function ScorerLayout({ match, userRef, readOnly }: { match: MatchExtended; userRef: string | null; readOnly: boolean }) {
+  const scorer = useScorer(match, readOnly, userRef);
   const { state, innings: inn, data, pending: pend, actions, sync } = scorer;
   const { balls, lineup } = data;
 

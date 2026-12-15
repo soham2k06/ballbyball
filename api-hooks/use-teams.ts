@@ -6,6 +6,8 @@ import {
 } from "@tanstack/react-query";
 import axios from "axios";
 
+import { useUserRef } from "@/lib/hooks/use-user-ref";
+import { withOwner } from "@/lib/owner-url";
 import { queryKeys } from "@/lib/query-keys";
 import { CreateTeamSchema, UpdateTeamSchema } from "@/lib/validation/team";
 import { TeamWithPlayers } from "@/types";
@@ -44,13 +46,16 @@ export function getTeamsQueryOptions(params: TeamsParams = {}) {
   };
 }
 
+/** Teams of the profile on screen (the `?user=` ref) unless `params.userRef` says otherwise. */
 export function useTeams(params: TeamsParams = {}) {
+  const urlRef = useUserRef();
+  const userRef = params.userRef === undefined ? urlRef : params.userRef;
   const {
     data,
     isFetching,
     isFetched,
   } = useQuery({
-    ...getTeamsQueryOptions(params),
+    ...getTeamsQueryOptions({ ...params, userRef: userRef || undefined }),
     placeholderData: keepPreviousData,
   });
   return {
@@ -64,9 +69,10 @@ export function useTeams(params: TeamsParams = {}) {
 
 export function useCreateTeam() {
   const qc = useQueryClient();
+  const userRef = useUserRef();
   return useMutation({
     mutationFn: async (payload: CreateTeamSchema) => {
-      const { data } = await axios.post<{ name: string }>("/api/teams", payload);
+      const { data } = await axios.post<{ name: string }>(withOwner("/api/teams", userRef), payload);
       return data;
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: queryKeys.teams.all() }),
@@ -75,9 +81,10 @@ export function useCreateTeam() {
 
 export function useCreateMultipleTeams() {
   const qc = useQueryClient();
+  const userRef = useUserRef();
   return useMutation({
     mutationFn: async (teams: CreateTeamSchema[]) => {
-      const { data } = await axios.post<{ names: string[] }>("/api/teams/multiple", {
+      const { data } = await axios.post<{ names: string[] }>(withOwner("/api/teams/multiple", userRef), {
         teams,
       });
       return data;
@@ -88,9 +95,10 @@ export function useCreateMultipleTeams() {
 
 export function useUpdateTeam() {
   const qc = useQueryClient();
+  const userRef = useUserRef();
   return useMutation({
     mutationFn: async ({ id, ...payload }: UpdateTeamSchema) => {
-      const { data } = await axios.patch<{ name: string }>(`/api/teams/${id}`, payload);
+      const { data } = await axios.patch<{ name: string }>(withOwner(`/api/teams/${id}`, userRef), payload);
       return data;
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: queryKeys.teams.all() }),
@@ -99,9 +107,10 @@ export function useUpdateTeam() {
 
 export function useDeleteTeam() {
   const qc = useQueryClient();
+  const userRef = useUserRef();
   return useMutation({
     mutationFn: async (id: string) => {
-      const { data } = await axios.delete(`/api/teams/${id}`);
+      const { data } = await axios.delete(withOwner(`/api/teams/${id}`, userRef));
       return data;
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: queryKeys.teams.all() }),

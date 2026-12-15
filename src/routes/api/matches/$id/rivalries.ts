@@ -2,8 +2,8 @@ import { createFileRoute } from "@tanstack/react-router";
 
 import prisma from "@/lib/db/prisma";
 import { pairTotals } from "@/lib/scoring";
+import { getWriteAccess } from "@/lib/server/write-access";
 import { errorResponse, HttpError } from "@/lib/server/http";
-import { getValidatedUser } from "@/lib/server/auth";
 
 const OBJECT_ID = /^[a-f\d]{24}$/i;
 
@@ -18,7 +18,7 @@ export const Route = createFileRoute("/api/matches/$id/rivalries")({
     handlers: {
       GET: async ({ request: req, params }) => {
         try {
-          const userId = await getValidatedUser();
+          const { ownerId: userId } = await getWriteAccess(req);
           const { id } = params;
           const batsmen = (new URL(req.url).searchParams.get("batsmen") ?? "")
             .split(",")

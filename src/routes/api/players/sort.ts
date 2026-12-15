@@ -3,15 +3,15 @@ import { createFileRoute } from "@tanstack/react-router";
 import { Player } from "@prisma/client";
 
 import prisma from "@/lib/db/prisma";
+import { getWriteAccess } from "@/lib/server/write-access";
 import { errorResponse } from "@/lib/server/http";
-import { getValidatedUser } from "@/lib/server/auth";
 
 export const Route = createFileRoute("/api/players/sort")({
   server: {
     handlers: {
       PATCH: async ({ request: req }) => {
         try {
-          const userId = await getValidatedUser();
+          const { ownerId: userId } = await getWriteAccess(req);
           const { players }: { players: Player[] } = await req.json();
           if (!Array.isArray(players))
             return Response.json({ error: "Invalid input" }, { status: 400 });

@@ -6,6 +6,8 @@ export const queryKeys = {
   teams: {
     all: (params?: object) => ["teams", params ?? {}] as const,
   },
+  collaborators: ["collaborators"] as const,
+  invite: (token: string) => ["invite", token] as const,
   matches: {
     all: (params?: object) => ["matches", params ?? {}] as const,
     detail: (id: string) => ["matches", id] as const,

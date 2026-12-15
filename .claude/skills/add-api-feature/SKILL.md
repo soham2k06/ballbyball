@@ -22,9 +22,9 @@ export type CreateThingSchema = z.infer<typeof createThingSchema>;
 import { createFileRoute } from "@tanstack/react-router";
 
 import prisma from "@/lib/db/prisma";
-import { getValidatedUser } from "@/lib/server/auth";
 import { errorResponse, HttpError } from "@/lib/server/http";
 import { getOwnerId } from "@/lib/server/user-ref";
+import { getWriteAccess } from "@/lib/server/write-access";
 
 export const Route = createFileRoute("/api/things/")({
   server: {
@@ -40,7 +40,7 @@ export const Route = createFileRoute("/api/things/")({
       },
       POST: async ({ request: req }) => {
         try {
-          const userId = await getValidatedUser(); // writes: ALWAYS the signed-in user
+          const { ownerId: userId } = await getWriteAccess(req); // writes: owner or collaborator
           const parsed = createThingSchema.safeParse(await req.json());
           if (!parsed.success) throw new HttpError(400, "Invalid input");
           // ...
@@ -56,7 +56,7 @@ export const Route = createFileRoute("/api/things/")({
 
 Rules:
 - Every query is scoped by `userId`. With `$id` routes, check ownership (`where: { id, userId }`) and throw `HttpError(404)` when nothing matches.
-- Reads use `getOwnerId(req)` so `?user=` share links work. **Writes never trust `?user=`.**
+- Reads use `getOwnerId(req)` so `?user=` share links work. **Writes use `getWriteAccess(req)`**, which honours `?user=` only for the owner and their collaborators. Pass `ownerId` to `createOrUpdateWithUniqueName`, and check ids from the body with `assertOwned`.
 - Unique names: `createOrUpdateWithUniqueName(name, prisma.team, id?)`.
 - Anything that needs match results or stats should load matches with `loadMatchesWithBalls` (`lib/server/records.ts`) and use the replayed `result`/`setup`. Never recompute cricket logic in the route.
 - `src/routeTree.gen.ts` regenerates when the dev server or build runs. Don't edit it by hand. If typecheck complains about a new route path, the generated tree is stale.
@@ -75,7 +75,7 @@ Add the key in `lib/query-keys.ts`, then follow `api-hooks/use-teams.ts`:
 - Page shells live in `src/routes/_app/<page>.tsx` (with `beforeLoad: requireSessionOrShare`). The real UI lives in `features/<area>/`.
 - Forms: react-hook-form + `zodResolver(schema)` + `components/ui/form.tsx`.
 - Feedback: `toast` from `sonner`. Use `LoadingButton` for submit buttons.
-- Hide edit controls when viewing via a share link (`userRef` set).
+- Gate edit controls with `useCanEdit()` (read-only share link vs. owner or collaborator), not `!userRef`. Mutation hooks send the owner with `withOwner(url, useUserRef())`.
 
 ## 5. Verify
 

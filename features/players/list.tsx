@@ -10,6 +10,7 @@ import { useQueryState, parseAsInteger, parseAsString } from "nuqs";
 import { toast } from "sonner";
 
 import { getPlayersQueryOptions } from "@/api-hooks/use-players";
+import { useCanEdit } from "@/lib/hooks/use-can-edit";
 import { useDeletePlayer, usePlayers, useSortPlayers } from "@/lib/hooks";
 import { UpdatePlayerSchema } from "@/lib/validation/player";
 
@@ -45,6 +46,7 @@ function PlayerList({
   sharedName?: string | null;
 }) {
   const qc = useQueryClient();
+  const { canEdit } = useCanEdit();
 
   const [page, setPage] = useQueryState("page", parseAsInteger.withDefault(1));
   const [pageSize, setPageSize] = useQueryState(
@@ -180,7 +182,6 @@ function PlayerList({
               position={i + 1}
               key={player.id}
               player={player}
-              userRef={userRef}
               setPlayerToDelete={setPlayerToDelete}
               setPlayerToUpdate={setPlayerToUpdate}
               setOpenedPlayer={setOpenedPlayer}
@@ -199,7 +200,7 @@ function PlayerList({
           title="Players"
           description={userRef ? "Tap a player to see their stats" : "Tap a player to see their stats and matches"}
           actions={
-            !userRef &&
+            canEdit &&
             !isSorting && (
               <>
                 <Button onClick={() => setAddOpen(true)}>
@@ -212,7 +213,7 @@ function PlayerList({
             )
           }
         />
-        {userRef && <SharedViewBanner name={sharedName} />}
+        {userRef && <SharedViewBanner name={sharedName} editable={canEdit} />}
 
         {isSorting ? (
           <div className="sticky top-2 z-20 mb-4 flex flex-col gap-3 rounded-xl border border-primary/30 bg-background/95 p-3 shadow-sm backdrop-blur sm:flex-row sm:items-center sm:justify-between">
@@ -240,7 +241,7 @@ function PlayerList({
                 value={inputSearch}
                 onChange={setInputSearch}
               />
-              {!userRef && (isLoading || playersCount > 1) && (
+              {canEdit && (isLoading || playersCount > 1) && (
                 <Button
                   variant="outline"
                   className="w-full sm:w-auto"
@@ -268,14 +269,14 @@ function PlayerList({
         ) : isEmpty ? (
           <ListEmpty
             icon={Users}
-            title={userRef ? "No players yet" : "Add your players"}
+            title={!canEdit ? "No players yet" : "Add your players"}
             description={
-              userRef
+              !canEdit
                 ? "No players have been added here yet."
                 : "Start with everyone who plays. Next you'll split them into teams, then start a match."
             }
             action={
-              !userRef && (
+              canEdit && (
                 <>
                   <Button onClick={() => setAddOpen(true)}>
                     <Plus className="mr-1.5 size-4" /> Add player
@@ -308,7 +309,7 @@ function PlayerList({
         )}
       </div>
 
-      {!userRef && (
+      {canEdit && (
         <>
           <AddEditPlayerFormDialog
             open={addOpen}

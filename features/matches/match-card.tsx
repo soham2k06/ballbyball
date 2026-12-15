@@ -2,6 +2,7 @@ import { Link } from "@tanstack/react-router";
 
 import { Edit, Eye, MoreVertical, Play, Trash2 } from "lucide-react";
 
+import { useCanEdit } from "@/lib/hooks/use-can-edit";
 import { matchSetup } from "@/lib/hooks/use-scorer";
 import { oversStr, replay, resultOf, round } from "@/lib/scoring";
 import { cn } from "@/lib/utils";
@@ -36,6 +37,7 @@ const dateFmt = new Intl.DateTimeFormat("en-IN", {
 
 function MatchCard({ match, setMatchToDelete, setMatchToUpdate }: MatchProps) {
   const userRef = useUserRef();
+  const { canEdit } = useCanEdit();
 
   const state =
     match.teams.length === 2
@@ -72,7 +74,7 @@ function MatchCard({ match, setMatchToDelete, setMatchToUpdate }: MatchProps) {
     params: { matchId: match.id },
     search: { user: userRef ?? undefined },
   } as const;
-  const canScore = live && !userRef;
+  const canScore = live && canEdit;
 
   return (
     <li
@@ -101,7 +103,7 @@ function MatchCard({ match, setMatchToDelete, setMatchToUpdate }: MatchProps) {
           {dateFmt.format(new Date(match.createdAt))} · {match.overs} ov
         </span>
 
-        {!userRef && (
+        {canEdit && (
           <DropdownMenu>
             <DropdownMenuTrigger
               render={
@@ -208,6 +210,9 @@ function MatchCard({ match, setMatchToDelete, setMatchToUpdate }: MatchProps) {
                 ? "Match ended"
                 : " ")}
         </p>
+        {match.scoredByName && (
+          <p className="mt-1 text-xs text-muted-foreground">Scored by {match.scoredByName}</p>
+        )}
       </Link>
 
       <div className="px-4 pb-4">

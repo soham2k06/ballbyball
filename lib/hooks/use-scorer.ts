@@ -63,9 +63,10 @@ const noopSubscribe = () => () => {};
 /**
  * Scoring state for one match. Every action is applied locally first (instant,
  * survives reloads and going offline) and synced to the server in the background.
- * With `readOnly` (shared view), the server data is shown as is.
+ * With `readOnly` (shared view), the server data is shown as is. `userRef` is the
+ * owner's ref when scoring on a profile joined by invite.
  */
-export function useScorer(match: MatchExtended, readOnly = false) {
+export function useScorer(match: MatchExtended, readOnly = false, userRef: string | null = null) {
   const qc = useQueryClient();
   const [sync, setSync] = useState<MatchSync | null>(null);
 
@@ -76,7 +77,7 @@ export function useScorer(match: MatchExtended, readOnly = false) {
     const s = new MatchSync(
       match.id,
       { balls: match.ballEvents, lineup: match.lineup ?? EMPTY_LINEUP, revision: match.revision },
-      httpTransport(match.id),
+      httpTransport(match.id, { userRef }),
       browserStorage(),
     );
     setSync(s);
@@ -86,7 +87,7 @@ export function useScorer(match: MatchExtended, readOnly = false) {
       void qc.invalidateQueries({ queryKey: queryKeys.matches.detail(match.id) });
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [match.id, readOnly]);
+  }, [match.id, readOnly, userRef]);
 
   const initial = useMemo<SyncState>(
     () => ({

@@ -7,6 +7,8 @@ import {
 } from "@tanstack/react-query";
 import axios from "axios";
 
+import { useUserRef } from "@/lib/hooks/use-user-ref";
+import { withOwner } from "@/lib/owner-url";
 import { queryKeys } from "@/lib/query-keys";
 import { calcBestPerformance, getMVP } from "@/lib/utils";
 import {
@@ -50,9 +52,12 @@ export function getPlayersQueryOptions(params: PlayersParams = {}) {
   };
 }
 
+/** Players of the profile on screen (the `?user=` ref) unless `params.userRef` says otherwise. */
 export function usePlayers(params: PlayersParams = {}) {
+  const urlRef = useUserRef();
+  const userRef = params.userRef === undefined ? urlRef : params.userRef;
   const { data, isFetching, isFetched } = useQuery({
-    ...getPlayersQueryOptions(params),
+    ...getPlayersQueryOptions({ ...params, userRef: userRef || undefined }),
     placeholderData: keepPreviousData,
   });
   return {
@@ -68,6 +73,7 @@ export function usePlayers(params: PlayersParams = {}) {
  * the Records → MVP table). Players without recent matches aren't included.
  */
 export function useSortedPlayersByPerformance(options?: { enabled?: boolean }) {
+  const userRef = useUserRef();
   const {
     data: sortedPlayers = NO_ITEMS,
     isFetched,
@@ -75,9 +81,9 @@ export function useSortedPlayersByPerformance(options?: { enabled?: boolean }) {
     isFetching,
   } = useQuery({
     ...options,
-    queryKey: queryKeys.players.performance,
+    queryKey: [...queryKeys.players.performance, userRef],
     queryFn: async () => {
-      const records = await getRecords({});
+      const records = await getRecords({ user: userRef });
       return calcBestPerformance({ playersPerformance: getMVP(records) })
         .map((p) => ({
           id: p.playerId,
@@ -101,10 +107,10 @@ export function useSortedPlayersByPerformance(options?: { enabled?: boolean }) {
 
 export function useCreatePlayer() {
   const qc = useQueryClient();
+  const userRef = useUserRef();
   return useMutation({
     mutationFn: async (payload: CreatePlayerSchema) => {
-      const { data } = await axios.post<{ id: string; name: string }>(
-        "/api/players",
+      const { data } = await axios.post<{ id: string; name: string }>(withOwner("/api/players", userRef),
         payload,
       );
       return data;
@@ -116,9 +122,10 @@ export function useCreatePlayer() {
 
 export function useCreateMultiplePlayers() {
   const qc = useQueryClient();
+  const userRef = useUserRef();
   return useMutation({
     mutationFn: async (names: string[]) => {
-      const { data } = await axios.post("/api/players/multiple", { names });
+      const { data } = await axios.post(withOwner("/api/players/multiple", userRef), { names });
       return data;
     },
     onSuccess: () =>
@@ -128,9 +135,10 @@ export function useCreateMultiplePlayers() {
 
 export function useUpdatePlayer() {
   const qc = useQueryClient();
+  const userRef = useUserRef();
   return useMutation({
     mutationFn: async ({ id, ...payload }: UpdatePlayerSchema) => {
-      const { data } = await axios.patch(`/api/players/${id}`, payload);
+      const { data } = await axios.patch(withOwner(`/api/players/${id}`, userRef), payload);
       return data;
     },
     onSuccess: () =>
@@ -140,9 +148,10 @@ export function useUpdatePlayer() {
 
 export function useDeletePlayer() {
   const qc = useQueryClient();
+  const userRef = useUserRef();
   return useMutation({
     mutationFn: async (id: string) => {
-      const { data } = await axios.delete(`/api/players/${id}`);
+      const { data } = await axios.delete(withOwner(`/api/players/${id}`, userRef));
       return data;
     },
     onSuccess: () =>
@@ -152,9 +161,10 @@ export function useDeletePlayer() {
 
 export function useSortPlayers() {
   const qc = useQueryClient();
+  const userRef = useUserRef();
   return useMutation({
     mutationFn: async ({ players }: { players: Player[] }) => {
-      const { data } = await axios.patch("/api/players/sort", { players });
+      const { data } = await axios.patch(withOwner("/api/players/sort", userRef), { players });
       return data;
     },
     onSuccess: () =>

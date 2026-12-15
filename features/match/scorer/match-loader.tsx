@@ -1,4 +1,5 @@
 import { useMatch } from "@/lib/hooks";
+import { useCanEdit } from "@/lib/hooks/use-can-edit";
 
 import ScorerLayout from "./main-layout";
 import NoMatchFound from "./no-match-found";
@@ -10,12 +11,14 @@ interface MatchLoaderProps {
 }
 
 function MatchLoader({ matchId, userRef }: MatchLoaderProps) {
-  const { match, isLoading } = useMatch(matchId, userRef);
+  const { canEdit, isLoading: accessLoading } = useCanEdit();
+  const { match, isLoading } = useMatch(matchId, userRef, { poll: !canEdit });
 
-  if (isLoading) return <ScorerSkeleton />;
+  // Wait for access too: the scorer can't switch between read only and scoring once mounted.
+  if (isLoading || accessLoading) return <ScorerSkeleton />;
 
   return match ? (
-    <ScorerLayout match={match} userRef={userRef} />
+    <ScorerLayout match={match} userRef={userRef} readOnly={!canEdit} />
   ) : (
     <NoMatchFound />
   );

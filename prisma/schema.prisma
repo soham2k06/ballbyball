@@ -97,6 +97,33 @@ model VerificationToken {
   @@map("verificationTokens")
 }
 
+// Collaboration
+
+/// The owner's invite link for letting others score on their profile. Reset to revoke it.
+model CollaboratorInvite {
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  ownerId   String   @unique @db.ObjectId
+  token     String   @unique
+
+  createdAt DateTime @default(now())
+
+  @@map("collaboratorInvites")
+}
+
+/// Someone who joined through an invite link: they can score, create and edit
+/// everything on the owner's profile. Data they write is stored under the owner.
+model Collaborator {
+  id      String @id @default(auto()) @map("_id") @db.ObjectId
+  ownerId String @db.ObjectId
+  userId  String @db.ObjectId
+
+  createdAt DateTime @default(now())
+
+  @@unique([ownerId, userId])
+  @@index([userId])
+  @@map("collaborators")
+}
+
 // Actual Models
 model Match {
   id                String      @id @default(auto()) @map("_id") @db.ObjectId
@@ -111,6 +138,10 @@ model Match {
   hasEnded          Boolean     @default(false)
   /// Players currently at the crease / bowling.
   lineup            Lineup?
+  /// Who created the match: the owner or a collaborator. Missing on old matches (the owner).
+  createdById       String?     @db.ObjectId
+  /// Who scored the latest ball. Missing on old matches (the owner).
+  scoredById        String?     @db.ObjectId
   /// Incremented on every scoring sync (optimistic concurrency).
   revision          Int         @default(0)
   /// Id of the last applied sync operation (makes retries idempotent).

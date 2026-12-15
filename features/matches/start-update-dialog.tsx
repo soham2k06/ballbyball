@@ -6,6 +6,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { AlertTriangle, ChevronLeft, Loader2, Minus, Plus, Search } from "lucide-react";
 import { useForm } from "react-hook-form";
 
+import { useUserRef } from "@/lib/hooks/use-user-ref";
 import { useCreateMatch, useUpdateMatch, useValidateMatchData } from "@/lib/hooks";
 import { cn, abbreviateEntity } from "@/lib/utils";
 import {
@@ -66,6 +67,7 @@ function StartUpdateMatchDialog({
   isTeamsFetching,
 }: StartUpdateMatchDialogProps) {
   const navigate = useNavigate();
+  const userRef = useUserRef();
   const [isMatchNameModified, setIsMatchNameModified] = useState(false);
 
   const form = useForm<CreateMatchSchema>({
@@ -128,7 +130,7 @@ function StartUpdateMatchDialog({
         onSuccess: (result) => {
           reset();
           setOpen(false);
-          navigate({ to: "/match/$matchId", params: { matchId: result.id } });
+          navigate({ to: "/match/$matchId", params: { matchId: result.id }, search: { user: userRef ?? undefined } });
         },
       });
     }

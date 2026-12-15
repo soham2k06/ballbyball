@@ -1,11 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
 
 import prisma from "@/lib/db/prisma";
+import { getWriteAccess } from "@/lib/server/write-access";
 import { errorResponse } from "@/lib/server/http";
-import {
-  createOrUpdateWithUniqueName,
-  getValidatedUser,
-} from "@/lib/server/auth";
+import { createOrUpdateWithUniqueName } from "@/lib/server/auth";
 import { updatePlayerSchema } from "@/lib/validation/player";
 
 export const Route = createFileRoute("/api/players/$id")({
@@ -13,7 +11,7 @@ export const Route = createFileRoute("/api/players/$id")({
     handlers: {
       PATCH: async ({ request: req, params }) => {
         try {
-          const userId = await getValidatedUser();
+          const { ownerId: userId } = await getWriteAccess(req);
           const { id } = params;
           const body = await req.json();
           const parsed = updatePlayerSchema.safeParse({ ...body, id });
@@ -26,11 +24,7 @@ export const Route = createFileRoute("/api/players/$id")({
           if (!player)
             return Response.json({ error: "Not found" }, { status: 404 });
 
-          const newName = await createOrUpdateWithUniqueName(
-            parsed.data.name,
-            prisma.player,
-            id,
-          );
+          const newName = await createOrUpdateWithUniqueName(parsed.data.name, prisma.player, userId, id);
           await prisma.player.update({
             where: { id },
             data: { name: newName },
@@ -40,9 +34,9 @@ export const Route = createFileRoute("/api/players/$id")({
           return errorResponse(err);
         }
       },
-      DELETE: async ({ params }) => {
+      DELETE: async ({ request: req, params }) => {
         try {
-          const userId = await getValidatedUser();
+          const { ownerId: userId } = await getWriteAccess(req);
           const { id } = params;
           const player = await prisma.player.findUnique({
             where: { id, userId },

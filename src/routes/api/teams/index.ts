@@ -1,12 +1,10 @@
 import { createFileRoute } from "@tanstack/react-router";
 
 import prisma from "@/lib/db/prisma";
+import { assertOwned, getWriteAccess } from "@/lib/server/write-access";
 import { errorResponse } from "@/lib/server/http";
 import { loadMatchesWithBalls } from "@/lib/server/records";
-import {
-  createOrUpdateWithUniqueName,
-  getValidatedUser,
-} from "@/lib/server/auth";
+import { createOrUpdateWithUniqueName } from "@/lib/server/auth";
 import { createTeamSchema } from "@/lib/validation/team";
 import type { TeamRecord, TeamWithPlayers } from "@/types";
 import { getOwnerId } from "@/lib/server/user-ref";
@@ -98,14 +96,15 @@ export const Route = createFileRoute("/api/teams/")({
       },
       POST: async ({ request: req }) => {
         try {
-          const userId = await getValidatedUser();
+          const { ownerId: userId } = await getWriteAccess(req);
           const body = await req.json();
           const parsed = createTeamSchema.safeParse(body);
           if (!parsed.success)
             return Response.json({ error: "Invalid input" }, { status: 400 });
 
           const { name, playerIds, captain } = parsed.data;
-          const newName = await createOrUpdateWithUniqueName(name, prisma.team);
+          await assertOwned("player", playerIds, userId);
+          const newName = await createOrUpdateWithUniqueName(name, prisma.team, userId);
           await prisma.team.create({
             data: {
               matchId: null,
