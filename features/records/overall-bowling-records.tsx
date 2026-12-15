@@ -1,4 +1,4 @@
-import { getBowlerBestSpellStr, round } from "@/lib/utils";
+import { round } from "@/lib/utils";
 import { BowlingRecordsType } from "@/types";
 
 import { StatGrid } from "./records-table";
@@ -15,8 +15,6 @@ function OverallBowlingRecords({
       acc,
       {
         wickets,
-        bestSpell,
-        player,
         dots,
         totalBalls,
         fiveHauls,
@@ -35,26 +33,10 @@ function OverallBowlingRecords({
       acc.hattricks += hattricks;
       acc.totalBalls += totalBalls;
 
-      if (bestSpell && bestSpell.wickets === acc.bestSpell.wickets) {
-        if (bestSpell.runs < acc.bestSpell.runs) {
-          acc.bestSpell = {
-            ...bestSpell,
-            playerName: player.name,
-          };
-        }
-      }
-      if (bestSpell && bestSpell.wickets > acc.bestSpell.wickets) {
-        acc.bestSpell = {
-          ...bestSpell,
-          playerName: player.name,
-        };
-      }
-
       return acc;
     },
     {
       wickets: 0,
-      bestSpell: { wickets: 0, runs: 0, playerName: "" },
       dots: 0,
       fiveHauls: 0,
       maidens: 0,
@@ -65,18 +47,11 @@ function OverallBowlingRecords({
     },
   );
 
-  const bestSpell = allRecords.bestSpell;
-
   return (
     <StatGrid
       isLoading={isFetching}
       items={[
         { label: "Wickets", value: allRecords.wickets },
-        {
-          label: "Best bowling",
-          value: bestSpell.wickets ? getBowlerBestSpellStr(bestSpell) : "-",
-          by: bestSpell.wickets ? bestSpell.playerName : undefined,
-        },
         {
           label: "Economy",
           value: allRecords.totalBalls ? round(allRecords.runsConceded / (allRecords.totalBalls / 6)) : "-",

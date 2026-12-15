@@ -127,6 +127,22 @@ export function careerDismissals(playerId: string, balls: RecordBall[]) {
   return out;
 }
 
+/** Best economy qualifying: at least this many legal balls bowled... */
+export const BEST_ECONOMY_MIN_BALLS = 24;
+/** ...and at least this share of the balls bowled by the busiest bowler. */
+export const BEST_ECONOMY_SHARE = 0.25;
+
+/**
+ * Lowest career economy among bowlers who have bowled enough balls, or null
+ * if nobody qualifies. Ties go to the one who bowled more balls.
+ */
+export function bestEconomy<T extends { runs: number; balls: number }>(bowlers: T[]): T | null {
+  const most = Math.max(0, ...bowlers.map((b) => b.balls));
+  const min = Math.max(BEST_ECONOMY_MIN_BALLS, Math.ceil(most * BEST_ECONOMY_SHARE));
+  const econ = (b: T) => b.runs / b.balls;
+  return bowlers.filter((b) => b.balls >= min).sort((a, b) => econ(a) - econ(b) || b.balls - a.balls)[0] ?? null;
+}
+
 /** Super striker qualifying: at least this many balls faced... */
 export const SUPER_STRIKER_MIN_BALLS = 20;
 /** ...and at least this share of the balls faced by the busiest batter. */

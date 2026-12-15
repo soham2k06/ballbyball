@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { superStriker, careerBatting, careerBowling, careerFielding, hasBatted, type RecordBall } from "./career";
+import { bestEconomy, superStriker, careerBatting, careerBowling, careerFielding, hasBatted, type RecordBall } from "./career";
 import { dismissalText, battingOrder } from "./format";
 import { buildRivalries, dominance } from "./rivalry";
 
@@ -183,5 +183,20 @@ describe("superStriker", () => {
   it("uses the 20-ball floor early on, and returns null when nobody qualifies", () => {
     expect(superStriker([{ runs: 30, balls: 19 }, { runs: 10, balls: 12 }])).toBeNull();
     expect(superStriker([{ runs: 30, balls: 20 }, { runs: 10, balls: 12 }])).toEqual({ runs: 30, balls: 20 });
+  });
+});
+
+describe("bestEconomy", () => {
+  it("needs 24 balls and a quarter of the busiest bowler's balls", () => {
+    const oneOver = { id: "oneOver", runs: 0, balls: 6 };
+    const tight = { id: "tight", runs: 30, balls: 30 };
+    const workhorse = { id: "workhorse", runs: 150, balls: 120 };
+    // 25% of 120 is 30: tight just qualifies, a single maiden doesn't.
+    expect(bestEconomy([oneOver, tight, workhorse])?.id).toBe("tight");
+    expect(bestEconomy([oneOver, tight, { ...workhorse, balls: 200 }])?.id).toBe("workhorse");
+  });
+
+  it("returns null when nobody has bowled 4 overs", () => {
+    expect(bestEconomy([{ runs: 10, balls: 23 }])).toBeNull();
   });
 });

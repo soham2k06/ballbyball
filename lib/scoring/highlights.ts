@@ -46,6 +46,14 @@ export interface TeamTotal extends MatchRef {
   target?: number;
 }
 
+export interface ScoreRecord extends MatchRef {
+  playerId: string;
+  name: string;
+  runs: number;
+  balls: number;
+  isNotout: boolean;
+}
+
 export interface StandRecord extends MatchRef {
   batters: { id: string; name: string; runs: number; balls: number }[];
   runs: number;
@@ -120,7 +128,10 @@ export interface Highlights {
   matches: number;
   highestTotals: TeamTotal[];
   lowestTotals: TeamTotal[];
+  /** Ranked by the target chased, not the runs scored (a chase can overshoot with a boundary). */
   highestChases: TeamTotal[];
+  /** Best individual innings. */
+  highestScores: ScoreRecord[];
   partnerships: StandRecord[];
   fastest30: FastestRecord[];
   fastest50: FastestRecord[];
@@ -205,6 +216,7 @@ export function buildHighlights(matches: HighlightMatch[], nameOf: (id: string) 
   const lows: TeamTotal[] = [];
   const chases: TeamTotal[] = [];
   const stands: StandRecord[] = [];
+  const scores: ScoreRecord[] = [];
   const fastest: Record<(typeof FAST_MARKS)[number], FastestRecord[]> = { 30: [], 50: [] };
   const overs: OverRecord[] = [];
   const spells: SpellRecord[] = [];
@@ -266,6 +278,8 @@ export function buildHighlights(matches: HighlightMatch[], nameOf: (id: string) 
         if (!hasBatted(id, balls)) continue;
         const line = battingLine(balls, id);
         push(scoreSeq, id, { ok: line.runs >= STREAK_SCORE, date: ref.date });
+        if (line.runs > 0)
+          scores.push({ ...ref, playerId: id, name: nameOf(id), runs: line.runs, balls: line.balls, isNotout: !line.isOut });
         count(ducks, id, Number(line.balls > 0 && line.runs === 0 && line.isOut), 1);
         count(golden, id, Number(line.balls === 1 && line.runs === 0 && line.isOut), 1);
         for (const mark of FAST_MARKS) {
@@ -338,7 +352,11 @@ export function buildHighlights(matches: HighlightMatch[], nameOf: (id: string) 
     matches: matches.length,
     highestTotals: top(totals, (a, b) => b.runs - a.runs || a.balls - b.balls || byDate(a, b)),
     lowestTotals: top(lows, (a, b) => a.runs - b.runs || b.balls - a.balls || byDate(a, b)),
-    highestChases: top(chases, (a, b) => b.runs - a.runs || a.balls - b.balls || byDate(a, b)),
+    highestChases: top(
+      chases,
+      (a, b) => (b.target ?? b.runs) - (a.target ?? a.runs) || a.balls - b.balls || a.wickets - b.wickets || byDate(a, b),
+    ),
+    highestScores: top(scores, (a, b) => b.runs - a.runs || a.balls - b.balls || byDate(a, b)),
     partnerships: top(stands, (a, b) => b.runs - a.runs || a.balls - b.balls || byDate(a, b)),
     fastest30: top(fastest[30], (a, b) => a.balls - b.balls || b.finalRuns - a.finalRuns || byDate(a, b)),
     fastest50: top(fastest[50], (a, b) => a.balls - b.balls || b.finalRuns - a.finalRuns || byDate(a, b)),

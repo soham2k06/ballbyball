@@ -171,6 +171,17 @@ function HighlightsBody({ date, matches }: RecordsProps) {
 
       <Group icon={Zap} title="Batting">
         <Board
+          title="Highest scores"
+          isLoading={loading}
+          rows={(h?.highestScores ?? []).map((s, i) => ({
+            key: `${s.matchId}-${s.playerId}-${i}`,
+            title: s.name,
+            match: s,
+            value: `${s.runs}${s.isNotout ? "*" : ""}`,
+            detail: `${s.balls} balls`,
+          }))}
+        />
+        <Board
           title="Best partnerships"
           isLoading={loading}
           rows={(h?.partnerships ?? []).map((p, i) => ({

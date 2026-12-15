@@ -1,7 +1,7 @@
 import { Crown } from "lucide-react";
 
 import { useRecords } from "@/api-hooks/use-records";
-import { capHolders, careerBatting, careerBowling, careerFielding, superStriker } from "@/lib/scoring";
+import { bestEconomy, capHolders, careerBatting, careerBowling, careerFielding, superStriker } from "@/lib/scoring";
 import { calcBestPerformance, cn, getMVP, getOverStr } from "@/lib/utils";
 import type { RecordType } from "@/types";
 
@@ -87,6 +87,22 @@ function leaders(records: RecordType[]): Leader[] {
   const sixes = top((x) => x.bat.sixes);
   add(sixes, { key: "6s", label: "Most sixes", tone: "text-primary", value: `${sixes?.bat.sixes} sixes` });
 
+  const fours = top((x) => x.bat.fours);
+  add(fours, { key: "4s", label: "Most fours", tone: "text-primary", value: `${fours?.bat.fours} fours` });
+
+  // Same qualifying idea as the super striker: 4+ overs, and a quarter of the busiest bowler's.
+  const econ = bestEconomy(rows.map((x) => ({ ...x, runs: x.bowl.runs, balls: x.bowl.balls })));
+  add(econ ?? undefined, {
+    key: "econ",
+    label: "Best economy",
+    tone: "text-primary",
+    value: econ ? `Econ ${econ.bowl.economy.toFixed(2)}` : "",
+    detail: econ ? `${getOverStr(econ.bowl.balls)} overs` : undefined,
+  });
+
+  const dots = top((x) => x.bowl.dots);
+  add(dots, { key: "dots", label: "Most dot balls", tone: "text-primary", value: `${dots?.bowl.dots} dots` });
+
   const catches = top((x) => x.field.catches);
   add(catches, { key: "ct", label: "Most catches", tone: "text-primary", value: `${catches?.field.catches} catches` });
 
@@ -111,7 +127,7 @@ function AllTimeLeaders() {
         </div>
       ) : list.length ? (
         // Swipeable on phones, wraps into a grid on wider screens.
-        <ul className="flex snap-x gap-2 overflow-x-auto px-4 pb-1 pt-0.5 [scrollbar-width:none] sm:mx-0 sm:grid sm:grid-cols-4 sm:overflow-visible sm:px-0 lg:grid-cols-8 [&::-webkit-scrollbar]:hidden">
+        <ul className="flex snap-x gap-2 overflow-x-auto px-4 pb-1 pt-0.5 [scrollbar-width:none] sm:mx-0 sm:grid sm:grid-cols-4 sm:overflow-visible sm:px-0 lg:grid-cols-6 [&::-webkit-scrollbar]:hidden">
           {list.map((l) => (
             <li key={l.key} className="w-36 shrink-0 snap-start rounded-xl border bg-card px-3 py-2.5 sm:w-auto">
               <p className={cn("truncate text-[11px] font-bold uppercase tracking-wide", l.tone)}>{l.label}</p>

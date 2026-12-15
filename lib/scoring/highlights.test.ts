@@ -68,6 +68,26 @@ describe("buildHighlights", () => {
     expect(h.highestChases).toEqual([expect.objectContaining({ runs: 5, target: 5, team: "Bravo" })]);
   });
 
+  it("ranks chases by the target, not the runs scored", () => {
+    // m4: chasing 7, finished on 12 with a six. m5: chasing 10, finished on exactly 10.
+    const m4 = match("4", "2026-01-04", AB, log([[six, dot, dot, dot, dot, dot], [six, six]], P));
+    const m5 = match("5", "2026-01-05", AB, log([[six, { runs: 3 }, dot, dot, dot, dot], [{ runs: 4 }, six]], P));
+    const chases = buildHighlights([m2, m4, m5], name).highestChases;
+    expect(chases.map((c) => [c.target, c.runs])).toEqual([
+      [10, 10],
+      [7, 12],
+      [5, 5],
+    ]);
+  });
+
+  it("lists the highest individual scores", () => {
+    expect(h.highestScores.map((s) => [s.playerId, s.runs, s.balls, s.isNotout])).toEqual([
+      ["a1", 36, 6, true],
+      ["a1", 12, 6, true],
+      ["b1", 6, 6, true],
+    ]);
+  });
+
   it("counts bat first vs chase results", () => {
     expect(h.batFirst).toEqual({ decided: 3, batFirstWins: 2, chaseWins: 1, ties: 0 });
   });
