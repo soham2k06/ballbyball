@@ -3,7 +3,7 @@
 // The UI never computes transitions itself; undo is "drop the last entry".
 
 import { abbreviateEntity } from "./format";
-import { isLegal, isRetirement, isTeamWicket, WICKET_META } from "./rules";
+import { isLegal, isRetirement, isTeamWicket, normalizeWicket, WICKET_META } from "./rules";
 import { inningsTotals } from "./stats";
 import {
   EMPTY_LINEUP,
@@ -314,11 +314,14 @@ export function addBall(
       if (atCrease(lineup).includes(input.wicket.fielderId))
         throw new ScoringError("A batter can't be the fielder");
     }
-    wicket = {
-      kind: input.wicket.kind,
-      playerOutId,
-      fielderId: meta.needsFielder ? input.wicket.fielderId! : null,
-    };
+    wicket = normalizeWicket(
+      {
+        kind: input.wicket.kind,
+        playerOutId,
+        fielderId: meta.needsFielder ? input.wicket.fielderId! : null,
+      },
+      lineup.bowlerId!,
+    );
   }
 
   const ball: Ball = {

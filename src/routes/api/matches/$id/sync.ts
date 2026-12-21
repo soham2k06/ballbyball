@@ -3,7 +3,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { Prisma } from "@prisma/client";
 
 import prisma from "@/lib/db/prisma";
-import { replay, type Ball } from "@/lib/scoring";
+import { normalizeWicket, replay, type Ball } from "@/lib/scoring";
 import { getWriteAccess } from "@/lib/server/write-access";
 import { errorResponse, HttpError } from "@/lib/server/http";
 import { findMatch, setupOf } from "@/lib/server/match";
@@ -66,6 +66,9 @@ export const Route = createFileRoute("/api/matches/$id/sync")({
             if (!known(pid))
               throw new HttpError(400, "Unknown player in lineup");
 
+          // Older clients may still send a bowler's own catch as plain "caught".
+          for (const b of balls)
+            if (b.wicket) b.wicket = normalizeWicket(b.wicket, b.bowlerId);
           const log: Ball[] = [
             ...match.ballEvents.slice(0, fromSeq),
             ...(balls as Ball[]),

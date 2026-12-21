@@ -148,6 +148,13 @@ describe("crediting", () => {
     const d = addBall(s, base, { runs: 0, wicket: { kind: "CAUGHT_AND_BOWLED" } });
     expect(fieldingLine(d.balls, "b1").catches).toBe(1);
   });
+
+  it("a catch taken by the bowler is recorded as caught & bowled", () => {
+    const d = addBall(s, base, { runs: 0, wicket: { kind: "CAUGHT", fielderId: "b1" } });
+    expect(d.balls[0].wicket).toEqual({ kind: "CAUGHT_AND_BOWLED", playerOutId: "a1", fielderId: null });
+    expect(bowlingLine(d.balls, "b1").wickets).toBe(1);
+    expect(fieldingLine(d.balls, "b1").catches).toBe(1);
+  });
 });
 
 describe("wickets and batsman selection", () => {

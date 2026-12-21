@@ -25,6 +25,20 @@ export const WICKET_META: Record<
 
 export const WICKET_KINDS = Object.keys(WICKET_META) as WicketKind[];
 
+/**
+ * A catch taken by the bowler is "caught & bowled". Scorers often just tap the
+ * bowler in the catch list, so the engine, sync and the backfill all record it
+ * the same way.
+ */
+export function normalizeWicket<W extends NonNullable<Ball["wicket"]>>(
+  wicket: W,
+  bowlerId: string,
+): W {
+  return wicket.kind === "CAUGHT" && wicket.fielderId === bowlerId
+    ? { ...wicket, kind: "CAUGHT_AND_BOWLED", fielderId: null }
+    : wicket;
+}
+
 /** Retirements are log entries, not deliveries. */
 export const isDelivery = (b: BallLike) => b.wicket?.kind !== "RETIRED_HURT";
 
