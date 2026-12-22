@@ -2,11 +2,7 @@ import { type ClassValue, clsx } from "clsx";
 import { toast } from "sonner";
 import { twMerge } from "tailwind-merge";
 
-import {
-  careerBatting,
-  careerBowling,
-  careerFielding,
-} from "@/lib/scoring/career";
+import { careerBatting, careerBowling, careerFielding } from "@/lib/scoring/career";
 import { abbreviateEntity, abbreviateName } from "@/lib/scoring/format";
 import { oversStr, round } from "@/lib/scoring/stats";
 import type { PlayerPerformance, RecordType } from "@/types";
@@ -29,8 +25,7 @@ function toastError(err: unknown) {
  * because the one they asked for was taken (see createOrUpdateWithUniqueName).
  */
 function toastIfRenamed(asked: string, saved: string | undefined) {
-  if (saved && saved !== asked.trim())
-    toast.info(`"${asked.trim()}" is taken, saved as "${saved}"`);
+  if (saved && saved !== asked.trim()) toast.info(`"${asked.trim()}" is taken, saved as "${saved}"`);
 }
 
 function toPercentage(value1: number, value2: number): [number, number] {
@@ -78,63 +73,93 @@ function getMVP(records: RecordType[]): PlayerPerformance[] {
   });
 }
 
-function calcBestPerformance({
-  playersPerformance,
-}: {
-  playersPerformance: PlayerPerformance[];
-}) {
+/** Flat MVP points per event. Shown as-is by the points guide, so keep the two in step. */
+const MVP_POINTS = {
+  run: 1,
+  four: 1,
+  six: 2,
+  thirty: 4,
+  fifty: 8,
+  century: 16,
+  duck: -2,
+  wicket: 20,
+  twoWickets: 4,
+  threeWickets: 8,
+  maiden: 12,
+  catch: 8,
+  stumping: 12,
+  runOut: 10,
+  win: 25,
+  potm: 30,
+} as const;
+
+/** Strike-rate bands, first match wins. Points are per 6 balls faced. */
+const STRIKE_RATE_BANDS: {
+  label: string;
+  points: number;
+  test: (sr: number) => boolean;
+}[] = [
+  { label: "Over 200", points: 8, test: (sr) => sr > 200 },
+  { label: "170 to 200", points: 6, test: (sr) => sr >= 170 },
+  { label: "150 to 170", points: 4, test: (sr) => sr >= 150 },
+  { label: "130 to 150", points: 2, test: (sr) => sr >= 130 },
+  { label: "100 to 130", points: 0, test: (sr) => sr > 100 },
+  { label: "70 to 100", points: -4, test: (sr) => sr >= 70 },
+  { label: "Under 70", points: -8, test: () => true },
+];
+
+/** Economy bands, first match wins. Points are per over bowled. */
+const ECONOMY_BANDS: {
+  label: string;
+  points: number;
+  test: (econ: number) => boolean;
+}[] = [
+  { label: "4 or less", points: 8, test: (e) => e <= 4 },
+  { label: "4 to 6", points: 6, test: (e) => e <= 6 },
+  { label: "6 to 8", points: 4, test: (e) => e <= 8 },
+  { label: "8 to 10", points: 2, test: (e) => e <= 10 },
+  { label: "10 to 12", points: -4, test: (e) => e <= 12 },
+  { label: "Over 12", points: -8, test: () => true },
+];
+
+const bandPoints = (bands: { points: number; test: (v: number) => boolean }[], v: number) =>
+  bands.find((b) => b.test(v))?.points ?? 0;
+
+/** Scores each player's MVP points (mutating `points`) and returns them best first. */
+function calcBestPerformance({ playersPerformance }: { playersPerformance: PlayerPerformance[] }) {
+  const P = MVP_POINTS;
   playersPerformance.forEach((player) => {
     let curPlayerPoints = 0;
 
     // Batting points
-    curPlayerPoints += player.runsScored * 1;
-    curPlayerPoints += player.fours * 1;
-    curPlayerPoints += player.sixes * 2;
-    curPlayerPoints += player.thirties * 4;
-    curPlayerPoints += player.fifties * 8;
-    curPlayerPoints += player.centuries * 16;
-    curPlayerPoints += player.isDuck ? -2 : 0;
+    curPlayerPoints += player.runsScored * P.run;
+    curPlayerPoints += player.fours * P.four;
+    curPlayerPoints += player.sixes * P.six;
+    curPlayerPoints += player.thirties * P.thirty;
+    curPlayerPoints += player.fifties * P.fifty;
+    curPlayerPoints += player.centuries * P.century;
+    curPlayerPoints += player.isDuck ? P.duck : 0;
 
     // Bowling Points
-    curPlayerPoints += player.wicketsTaken * 20;
-    if (player.is2) curPlayerPoints += 4;
-    if (player.is3) curPlayerPoints += 8;
-    curPlayerPoints += player.maidens * 12;
+    curPlayerPoints += player.wicketsTaken * P.wicket;
+    if (player.is2) curPlayerPoints += P.twoWickets;
+    if (player.is3) curPlayerPoints += P.threeWickets;
+    curPlayerPoints += player.maidens * P.maiden;
 
     // Fielding Points
-    curPlayerPoints += player.catches * 8;
-    curPlayerPoints += player.stumpings * 12;
-    curPlayerPoints += player.runOuts * 10;
-
-    let strikeRatePoints = 0;
-    if (player.strikeRate > 200) strikeRatePoints += 8;
-    else if (player.strikeRate >= 170 && player.strikeRate <= 200)
-      strikeRatePoints += 6;
-    else if (player.strikeRate >= 150 && player.strikeRate <= 170)
-      strikeRatePoints += 4;
-    else if (player.strikeRate >= 130 && player.strikeRate <= 150)
-      strikeRatePoints += 2;
-    else if (player.strikeRate >= 70 && player.strikeRate <= 100)
-      strikeRatePoints -= 4;
-    else if (player.strikeRate <= 70) strikeRatePoints -= 8;
-
-    let economyPoints = 0;
-    if (player.economy <= 4) economyPoints += 8;
-    else if (player.economy > 4 && player.economy <= 6) economyPoints += 6;
-    else if (player.economy > 6 && player.economy <= 8) economyPoints += 4;
-    else if (player.economy > 8 && player.economy <= 10) economyPoints += 2;
-    else if (player.economy > 10 && player.economy <= 12) economyPoints -= 4;
-    else if (player.economy > 12) economyPoints -= 8;
+    curPlayerPoints += player.catches * P.catch;
+    curPlayerPoints += player.stumpings * P.stumping;
+    curPlayerPoints += player.runOuts * P.runOut;
 
     curPlayerPoints +=
-      strikeRatePoints * (player.ballsFaced / 6) +
-      economyPoints * (player.ballsBowled / 6);
+      bandPoints(STRIKE_RATE_BANDS, player.strikeRate) * (player.ballsFaced / 6) +
+      bandPoints(ECONOMY_BANDS, player.economy) * (player.ballsBowled / 6);
 
     // Winner points
-    curPlayerPoints += 25 * player.matchesWon;
+    curPlayerPoints += P.win * player.matchesWon;
 
     // Player of the match awards (career totals only)
-    curPlayerPoints += 30 * (player.potm ?? 0);
+    curPlayerPoints += P.potm * (player.potm ?? 0);
 
     player.points = round(curPlayerPoints, 0);
   });
@@ -167,5 +192,8 @@ export {
   toPercentage,
   getMVP,
   calcBestPerformance,
+  MVP_POINTS,
+  STRIKE_RATE_BANDS,
+  ECONOMY_BANDS,
   getBowlerBestSpellStr,
 };

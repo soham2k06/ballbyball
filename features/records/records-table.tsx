@@ -22,6 +22,7 @@ const MEDALS = ["bg-amber-400 text-amber-950", "bg-slate-300 text-slate-900", "b
  */
 export function RecordsTable<T>({
   title,
+  action,
   rows,
   rowKey,
   name,
@@ -33,6 +34,8 @@ export function RecordsTable<T>({
 }: {
   /** Left out inside a sheet, which has its own title. */
   title?: string;
+  /** Shown at the end of the title bar, such as an info button. */
+  action?: React.ReactNode;
   rows: T[];
   // eslint-disable-next-line no-unused-vars
   rowKey: (row: T, index: number) => string;
@@ -52,7 +55,12 @@ export function RecordsTable<T>({
 
   return (
     <section className={cn("overflow-hidden rounded-xl border bg-card", className)}>
-      {title && <h2 className="border-b px-4 py-3 text-base font-semibold">{title}</h2>}
+      {title && (
+        <div className="flex items-center justify-between gap-2 border-b px-4 py-3">
+          <h2 className="text-base font-semibold">{title}</h2>
+          {action}
+        </div>
+      )}
 
       {isLoading ? (
         <div className="space-y-2 p-4">
@@ -61,18 +69,14 @@ export function RecordsTable<T>({
           ))}
         </div>
       ) : !rows.length ? (
-        <p className="px-4 py-10 text-center text-sm text-muted-foreground">
-          No records for this period yet.
-        </p>
+        <p className="px-4 py-10 text-center text-sm text-muted-foreground">No records for this period yet.</p>
       ) : (
         <>
           <div className="overflow-x-auto">
             <table className="w-full border-separate border-spacing-0 text-sm">
               <thead>
                 <tr className="text-xs text-muted-foreground">
-                  <th className="sticky left-0 z-[1] border-b bg-muted px-3 py-2.5 text-left font-medium">
-                    Player
-                  </th>
+                  <th className="sticky left-0 z-[1] border-b bg-muted px-3 py-2.5 text-left font-medium">Player</th>
                   <th
                     title={primary.title}
                     className="border-b bg-primary/10 px-3 py-2.5 text-right font-semibold text-primary"
@@ -125,12 +129,7 @@ export function RecordsTable<T>({
 
           <div className="space-y-3 p-3 empty:hidden">
             {rows.length > initialCount && (
-              <Button
-                variant="outline"
-                size="sm"
-                className="w-full"
-                onClick={() => setShowAll((s) => !s)}
-              >
+              <Button variant="outline" size="sm" className="w-full" onClick={() => setShowAll((s) => !s)}>
                 {showAll ? "Show top 10" : `Show all ${rows.length}`}
               </Button>
             )}
@@ -169,14 +168,12 @@ export function StatGrid({
       <dl className="grid grid-cols-3 gap-x-3 gap-y-3 rounded-xl border bg-card px-3 py-2.5 sm:grid-cols-5 lg:grid-cols-9">
         {items.map((item) => (
           <div key={item.label} className="min-w-0">
-            <dt className="truncate text-[11px] font-medium text-muted-foreground">
-              {item.label}
-            </dt>
+            <dt className="truncate text-[11px] font-medium text-muted-foreground">{item.label}</dt>
             {isLoading ? (
               <Skeleton className="mt-1 h-5 w-10" />
             ) : (
               <dd className="min-w-0">
-                <span className="block text-base font-bold leading-snug tabular-nums">{item.value}</span>
+                <span className="block text-base font-bold tabular-nums leading-snug">{item.value}</span>
                 {item.by && (
                   <span className="block truncate text-[11px] leading-tight text-muted-foreground" title={item.by}>
                     {item.by}

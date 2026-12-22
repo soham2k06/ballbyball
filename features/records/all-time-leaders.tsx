@@ -23,6 +23,7 @@ import {
 import { calcBestPerformance, cn, getMVP, getOverStr, round } from "@/lib/utils";
 import type { PlayerPerformance, RecordType } from "@/types";
 
+import PointsGuide from "@/components/points-guide";
 import { Skeleton } from "@/components/ui/skeleton";
 
 import { RecordSheet } from "./record-sheet";
@@ -48,7 +49,11 @@ type Row = {
   field: ReturnType<typeof careerFielding>;
 };
 
-const dateFmt = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", year: "2-digit" });
+const dateFmt = new Intl.DateTimeFormat("en-IN", {
+  day: "numeric",
+  month: "short",
+  year: "2-digit",
+});
 const dash = (n: number, digits = 1) => (n ? round(n, digits) : "-");
 const spell = (s: { runs: number; wickets: number } | undefined) => (s ? `${s.runs}/${s.wickets}` : "-");
 
@@ -200,45 +205,51 @@ function leaders(records: RecordType[]): Leader[] {
       tone: "text-amber-600 dark:text-amber-400",
       about: "Most valuable player points, all matches",
       board: (
-        <Board<PlayerPerformance>
-          rows={mvp}
-          rowKey={(p) => p.playerId}
-          name={(p) => p.name}
-          primary={{
-            key: "pts",
-            label: "Pts",
-            value: (p) => Math.round(p.points ?? 0),
-          }}
-          columns={[
-            {
-              key: "m",
-              label: "M",
-              title: "matches",
-              value: (p) => p.matchesPlayed,
-            },
-            {
-              key: "potm",
-              label: "POTM",
-              title: "player of the match awards",
-              value: (p) => p.potm ?? 0,
-            },
-            {
-              key: "ppm",
-              label: "Pts/M",
-              title: "points per match",
-              value: (p) => (p.matchesPlayed ? Math.round(p.points / p.matchesPlayed) : "-"),
-            },
-            { key: "runs", label: "Runs", value: (p) => p.runsScored },
-            { key: "wkts", label: "Wkts", value: (p) => p.wicketsTaken },
-            { key: "ct", label: "Catches", value: (p) => p.catches },
-            {
-              key: "won",
-              label: "Won",
-              title: "matches won",
-              value: (p) => p.matchesWon,
-            },
-          ]}
-        />
+        <>
+          <div className="flex items-center justify-end gap-1 border-b px-4 py-1.5 text-xs text-muted-foreground">
+            How points are counted
+            <PointsGuide scope="career" />
+          </div>
+          <Board<PlayerPerformance>
+            rows={mvp}
+            rowKey={(p) => p.playerId}
+            name={(p) => p.name}
+            primary={{
+              key: "pts",
+              label: "Pts",
+              value: (p) => Math.round(p.points ?? 0),
+            }}
+            columns={[
+              {
+                key: "m",
+                label: "M",
+                title: "matches",
+                value: (p) => p.matchesPlayed,
+              },
+              {
+                key: "potm",
+                label: "POTM",
+                title: "player of the match awards",
+                value: (p) => p.potm ?? 0,
+              },
+              {
+                key: "ppm",
+                label: "Pts/M",
+                title: "points per match",
+                value: (p) => (p.matchesPlayed ? Math.round(p.points / p.matchesPlayed) : "-"),
+              },
+              { key: "runs", label: "Runs", value: (p) => p.runsScored },
+              { key: "wkts", label: "Wkts", value: (p) => p.wicketsTaken },
+              { key: "ct", label: "Catches", value: (p) => p.catches },
+              {
+                key: "won",
+                label: "Won",
+                title: "matches won",
+                value: (p) => p.matchesWon,
+              },
+            ]}
+          />
+        </>
       ),
     },
     (p) => ({ value: `${p.points} pts` }),
@@ -548,7 +559,11 @@ function BestScores() {
         rows={rows}
         rowKey={(s, i) => `${s.matchId}-${s.playerId}-${i}`}
         name={(s) => s.name}
-        primary={{ key: "runs", label: "Runs", value: (s) => `${s.runs}${s.isNotout ? "*" : ""}` }}
+        primary={{
+          key: "runs",
+          label: "Runs",
+          value: (s) => `${s.runs}${s.isNotout ? "*" : ""}`,
+        }}
         columns={[
           { key: "b", label: "Balls", value: (s) => s.balls },
           {
@@ -579,7 +594,11 @@ function BestSpells() {
         rows={rows}
         rowKey={(s, i) => `${s.matchId}-${s.playerId}-${i}`}
         name={(s) => s.name}
-        primary={{ key: "fig", label: "Figures", value: (s) => `${s.runs}/${s.wickets}` }}
+        primary={{
+          key: "fig",
+          label: "Figures",
+          value: (s) => `${s.runs}/${s.wickets}`,
+        }}
         columns={[
           { key: "ov", label: "Overs", value: (s) => getOverStr(s.balls) },
           {
@@ -589,7 +608,12 @@ function BestSpells() {
             value: (s) => (s.balls ? ((s.runs / s.balls) * 6).toFixed(2) : "-"),
           },
           { key: "dots", label: "Dots", value: (s) => s.dots },
-          { key: "md", label: "Mdns", title: "maidens", value: (s) => s.maidens },
+          {
+            key: "md",
+            label: "Mdns",
+            title: "maidens",
+            value: (s) => s.maidens,
+          },
           match,
         ]}
       />

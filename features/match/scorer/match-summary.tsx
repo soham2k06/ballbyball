@@ -27,6 +27,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import ShareCardButton from "./share-card-button";
 import TargetInfo from "./target-info";
 import CapBadge from "@/components/cap-badge";
+import PointsGuide from "@/components/points-guide";
 
 interface MatchSummaryProps {
   open: boolean;
@@ -67,11 +68,31 @@ function MatchSummary({ open, match, state, hasEnded, onUndo, undoLabel = "Undo"
   const winnerId = result && result.winner !== -1 ? state.setup.teams[result.winner].id : null;
 
   const statLinks = [
-    { label: "Scorecard", icon: ClipboardList, onClick: () => handleShowScorecard(true) },
-    { label: "Over summaries", icon: ListOrdered, onClick: () => handleShowOverSummaries(true) },
-    { label: "Run rate", icon: BarChart3, onClick: () => handleShowRunrateChart(true) },
-    { label: "Worm chart", icon: LineChart, onClick: () => handleShowWormChart(true) },
-    { label: "Rivalries", icon: Swords, onClick: () => handleShowPlayerRivalries(true) },
+    {
+      label: "Scorecard",
+      icon: ClipboardList,
+      onClick: () => handleShowScorecard(true),
+    },
+    {
+      label: "Over summaries",
+      icon: ListOrdered,
+      onClick: () => handleShowOverSummaries(true),
+    },
+    {
+      label: "Run rate",
+      icon: BarChart3,
+      onClick: () => handleShowRunrateChart(true),
+    },
+    {
+      label: "Worm chart",
+      icon: LineChart,
+      onClick: () => handleShowWormChart(true),
+    },
+    {
+      label: "Rivalries",
+      icon: Swords,
+      onClick: () => handleShowPlayerRivalries(true),
+    },
   ];
 
   return (
@@ -141,16 +162,14 @@ function MatchSummary({ open, match, state, hasEnded, onUndo, undoLabel = "Undo"
               <div className="flex size-10 shrink-0 items-center justify-center rounded-full bg-amber-500/20 text-amber-600 dark:text-amber-400">
                 <Award className="size-5" />
               </div>
-              <div className="min-w-0">
+              <div className="min-w-0 flex-1">
                 <p className="text-[11px] font-bold uppercase tracking-wide text-amber-700 dark:text-amber-400">
                   Player of the match
                 </p>
                 <p className="truncate font-semibold">
                   {potm.name}
                   <CapBadge playerId={potm.playerId} className="mx-1" />{" "}
-                  <span className="text-sm font-normal text-muted-foreground">
-                    ({abbreviateEntity(potm.team)})
-                  </span>
+                  <span className="text-sm font-normal text-muted-foreground">({abbreviateEntity(potm.team)})</span>
                 </p>
                 <p className="text-sm tabular-nums text-muted-foreground">
                   {!!potm.ballsFaced && (
@@ -167,6 +186,12 @@ function MatchSummary({ open, match, state, hasEnded, onUndo, undoLabel = "Undo"
                   )}
                 </p>
               </div>
+              <div className="flex shrink-0 items-center gap-1 self-start">
+                <span className="text-sm font-semibold tabular-nums text-amber-700 dark:text-amber-400">
+                  {potm.points} pts
+                </span>
+                <PointsGuide scope="match" />
+              </div>
             </div>
           )}
 
@@ -180,9 +205,7 @@ function MatchSummary({ open, match, state, hasEnded, onUndo, undoLabel = "Undo"
                 </span>
               </h3>
               {!inn.balls.length ? (
-                <p className="rounded-lg bg-muted/50 py-3 text-center text-sm text-muted-foreground">
-                  Yet to play
-                </p>
+                <p className="rounded-lg bg-muted/50 py-3 text-center text-sm text-muted-foreground">Yet to play</p>
               ) : (
                 <div className="grid grid-cols-2 divide-x rounded-lg border text-sm">
                   <ul className="min-w-0 divide-y">
@@ -240,7 +263,11 @@ function MatchSummary({ open, match, state, hasEnded, onUndo, undoLabel = "Undo"
         </div>
 
         <div className="sticky bottom-0 grid grid-cols-2 gap-2 border-t bg-background p-4">
-          <Link to="/matches" search={{ user: userRef ?? undefined }} className={buttonVariants({ variant: "secondary" })}>
+          <Link
+            to="/matches"
+            search={{ user: userRef ?? undefined }}
+            className={buttonVariants({ variant: "secondary" })}
+          >
             <ArrowLeft className="mr-2 size-4" /> Matches
           </Link>
           <ShareCardButton
