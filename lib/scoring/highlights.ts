@@ -210,7 +210,10 @@ function overBowler(over: Ball[]) {
   return [...counts.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null;
 }
 
-/** Longest and current streaks of `true` in each player's chronological results. */
+/**
+ * Every streak of `true` (at least MIN_STREAK long) in each player's chronological results,
+ * so one player can hold several places. Ties put the one still going first, then the latest.
+ */
 function streaks(
   seqs: Map<string, { ok: boolean; date: string }[]>,
   nameOf: (id: string) => string,
@@ -218,22 +221,30 @@ function streaks(
 ): StreakRecord[] {
   const out: StreakRecord[] = [];
   for (const [playerId, seq] of seqs) {
-    let best: StreakRecord | null = null;
-    let run = 0;
-    let from = "";
-    seq.forEach((x, i) => {
-      if (!x.ok) {
-        run = 0;
-        return;
+    let start = -1;
+    // One past the end closes a streak that runs to the latest match.
+    for (let i = 0; i <= seq.length; i++) {
+      if (i < seq.length && seq[i].ok) {
+        if (start < 0) start = i;
+        continue;
       }
-      if (run++ === 0) from = x.date;
-      if (!best || run > best.length)
-        best = { playerId, name: nameOf(playerId), length: run, current: i === seq.length - 1, from, to: x.date };
-      else if (best.length === run && i === seq.length - 1) best = { ...best, current: true, from, to: x.date };
-    });
-    if (best && (best as StreakRecord).length >= MIN_STREAK) out.push(best);
+      if (start >= 0 && i - start >= MIN_STREAK)
+        out.push({
+          playerId,
+          name: nameOf(playerId),
+          length: i - start,
+          current: i === seq.length,
+          from: seq[start].date,
+          to: seq[i - 1].date,
+        });
+      start = -1;
+    }
   }
-  return top(out, (a, b) => b.length - a.length || Number(b.current) - Number(a.current), n);
+  return top(
+    out,
+    (a, b) => b.length - a.length || Number(b.current) - Number(a.current) || b.to.localeCompare(a.to),
+    n,
+  );
 }
 
 /** `limit`: entries per leaderboard. */

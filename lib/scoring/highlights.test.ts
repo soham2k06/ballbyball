@@ -121,6 +121,16 @@ describe("buildHighlights", () => {
     expect(h2.streaks.wickets).toEqual([]);
   });
 
+  it("lists every streak, so a player can appear more than once", () => {
+    // Alpha: W W L W W W (m1/m3 are Alpha wins, m2 a loss).
+    const seq = [m1, m3, m2, m1, m3, m1].map((m, i) => ({ ...m, id: `w${i}`, createdAt: `2026-03-0${i + 1}` }));
+    const wins = buildHighlights(seq, name, 100).streaks.wins.filter((s) => s.playerId === "a1");
+    expect(wins.map((s) => [s.length, s.current, s.from.slice(0, 10)])).toEqual([
+      [3, true, "2026-03-04"],
+      [2, false, "2026-03-01"],
+    ]);
+  });
+
   it("measures pair chemistry", () => {
     expect(h.chemistry.batting[0]).toMatchObject({ ids: ["a1", "a2"], stands: 3, runs: 52, best: 36, solo: false, split: [{ runs: 52 }, { runs: 0 }] });
     // 3 matches together is under the 5-match bar.

@@ -178,7 +178,7 @@ const totalRows = (totals: TeamTotal[]): Row[] =>
 
 const streakRows = (streaks: StreakRecord[], unit: string): Row[] =>
   streaks.map((s) => ({
-    key: s.playerId,
+    key: `${s.playerId}-${s.from}`,
     title: (
       <>
         {s.name}
