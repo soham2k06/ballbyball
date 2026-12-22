@@ -29,26 +29,30 @@ export function RecordsTable<T>({
   columns,
   isLoading,
   initialCount = 10,
+  className,
 }: {
-  title: string;
+  /** Left out inside a sheet, which has its own title. */
+  title?: string;
   rows: T[];
   // eslint-disable-next-line no-unused-vars
-  rowKey: (row: T) => string;
+  rowKey: (row: T, index: number) => string;
   // eslint-disable-next-line no-unused-vars
   name: (row: T) => string;
   /** The stat the table is ranked by. */
   primary: Column<T>;
   columns: Column<T>[];
   isLoading: boolean;
+  /** Rows shown before "Show all"; Infinity shows every row. */
   initialCount?: number;
+  className?: string;
 }) {
   const [showAll, setShowAll] = useState(false);
   const visible = showAll ? rows : rows.slice(0, initialCount);
   const legend = [primary, ...columns].filter((c) => c.title && c.title !== c.label);
 
   return (
-    <section className="overflow-hidden rounded-xl border bg-card">
-      <h2 className="border-b px-4 py-3 text-base font-semibold">{title}</h2>
+    <section className={cn("overflow-hidden rounded-xl border bg-card", className)}>
+      {title && <h2 className="border-b px-4 py-3 text-base font-semibold">{title}</h2>}
 
       {isLoading ? (
         <div className="space-y-2 p-4">
@@ -88,7 +92,7 @@ export function RecordsTable<T>({
               </thead>
               <tbody>
                 {visible.map((row, i) => (
-                  <tr key={rowKey(row)} className="group">
+                  <tr key={rowKey(row, i)} className="group">
                     <td className="sticky left-0 z-[1] border-b bg-card px-3 py-2 group-hover:bg-muted">
                       <div className="flex w-32 items-center gap-2 sm:w-44">
                         <span
@@ -119,7 +123,7 @@ export function RecordsTable<T>({
             </table>
           </div>
 
-          <div className="space-y-3 p-3">
+          <div className="space-y-3 p-3 empty:hidden">
             {rows.length > initialCount && (
               <Button
                 variant="outline"

@@ -1,6 +1,18 @@
 import { describe, expect, it } from "vitest";
 
-import { bestEconomy, superStriker, careerBatting, careerBowling, careerFielding, hasBatted, type RecordBall } from "./career";
+import {
+  bestEconomy,
+  economyMinBalls,
+  economyRanking,
+  strikerMinBalls,
+  strikerRanking,
+  superStriker,
+  careerBatting,
+  careerBowling,
+  careerFielding,
+  hasBatted,
+  type RecordBall,
+} from "./career";
 import { dismissalText, battingOrder } from "./format";
 import { buildRivalries, dominance } from "./rivalry";
 
@@ -198,5 +210,41 @@ describe("bestEconomy", () => {
 
   it("returns null when nobody has bowled 4 overs", () => {
     expect(bestEconomy([{ runs: 10, balls: 23 }])).toBeNull();
+  });
+});
+
+describe("strikerRanking / economyRanking", () => {
+  it("lists every qualifier in order, with the bar the leaderboard shows", () => {
+    const batters = [
+      { id: "cameo", runs: 12, balls: 2 },
+      { id: "fast", runs: 60, balls: 30 },
+      { id: "steady", runs: 150, balls: 120 },
+      { id: "slow", runs: 30, balls: 40 },
+    ];
+    expect(strikerMinBalls(batters)).toBe(30);
+    expect(strikerRanking(batters).map((b) => b.id)).toEqual(["fast", "steady", "slow"]);
+    expect(superStriker(batters)?.id).toBe("fast");
+
+    const bowlers = [
+      { id: "tight", runs: 30, balls: 30 },
+      { id: "workhorse", runs: 150, balls: 120 },
+      { id: "leaky", runs: 60, balls: 30 },
+      { id: "oneOver", runs: 0, balls: 6 },
+    ];
+    expect(economyMinBalls(bowlers)).toBe(30);
+    expect(economyRanking(bowlers).map((b) => b.id)).toEqual(["tight", "workhorse", "leaky"]);
+  });
+});
+
+describe("qualifying bars", () => {
+  it("rounds the striker bar to 5 balls and the economy bar to whole overs", () => {
+    // 25% of 150 is 37.5 → 40 balls; 25% of 138 is 34.5 → 35.
+    expect(strikerMinBalls([{ balls: 150 }])).toBe(40);
+    expect(strikerMinBalls([{ balls: 138 }])).toBe(35);
+    expect(strikerMinBalls([{ balls: 30 }])).toBe(20);
+    // 25% of 130 is 32.5 balls → 5 overs; 25% of 160 is 40 → 7 overs.
+    expect(economyMinBalls([{ balls: 130 }])).toBe(30);
+    expect(economyMinBalls([{ balls: 160 }])).toBe(42);
+    expect(economyMinBalls([{ balls: 60 }])).toBe(24);
   });
 });

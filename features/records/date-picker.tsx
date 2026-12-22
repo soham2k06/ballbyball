@@ -35,7 +35,8 @@ const PRESETS: { label: string; range: () => DateRange }[] = [
   { label: "This year", range: () => ({ from: startOfYear(new Date()), to: new Date() }) },
 ];
 
-function rangeLabel(from: Date, to: Date) {
+/** "3 Mar – 9 Mar 25", or one day. */
+export function rangeLabel(from: Date, to: Date) {
   if (format(from, "yyyy-MM-dd") === format(to, "yyyy-MM-dd")) return format(from, "d MMM yyyy");
   const sameYear = from.getFullYear() === to.getFullYear();
   return `${format(from, sameYear ? "d MMM" : "d MMM yy")} – ${format(to, "d MMM yy")}`;

@@ -132,33 +132,37 @@ export const BEST_ECONOMY_MIN_BALLS = 24;
 /** ...and at least this share of the balls bowled by the busiest bowler. */
 export const BEST_ECONOMY_SHARE = 0.25;
 
-/**
- * Lowest career economy among bowlers who have bowled enough balls, or null
- * if nobody qualifies. Ties go to the one who bowled more balls.
- */
-export function bestEconomy<T extends { runs: number; balls: number }>(bowlers: T[]): T | null {
-  const most = Math.max(0, ...bowlers.map((b) => b.balls));
-  const min = Math.max(BEST_ECONOMY_MIN_BALLS, Math.ceil(most * BEST_ECONOMY_SHARE));
+/** Legal balls a bowler needs for the best-economy ranking: whole overs, so it reads as "min 8 overs". */
+export const economyMinBalls = (bowlers: { balls: number }[]) =>
+  Math.max(BEST_ECONOMY_MIN_BALLS, Math.round((Math.max(0, ...bowlers.map((b) => b.balls)) * BEST_ECONOMY_SHARE) / 6) * 6);
+
+/** Bowlers who have bowled enough balls, lowest career economy first; ties go to the one who bowled more. */
+export function economyRanking<T extends { runs: number; balls: number }>(bowlers: T[]): T[] {
+  const min = economyMinBalls(bowlers);
   const econ = (b: T) => b.runs / b.balls;
-  return bowlers.filter((b) => b.balls >= min).sort((a, b) => econ(a) - econ(b) || b.balls - a.balls)[0] ?? null;
+  return bowlers.filter((b) => b.balls >= min).sort((a, b) => econ(a) - econ(b) || b.balls - a.balls);
 }
+
+/** Lowest career economy among bowlers who have bowled enough balls, or null if nobody qualifies. */
+export const bestEconomy = <T extends { runs: number; balls: number }>(bowlers: T[]): T | null =>
+  economyRanking(bowlers)[0] ?? null;
 
 /** Super striker qualifying: at least this many balls faced... */
 export const SUPER_STRIKER_MIN_BALLS = 20;
 /** ...and at least this share of the balls faced by the busiest batter. */
 export const SUPER_STRIKER_SHARE = 0.25;
 
-/**
- * Best career strike rate among batters who have faced enough balls, or null
- * if nobody qualifies. Ties go to the one who faced more balls.
- */
-export function superStriker<T extends { runs: number; balls: number }>(batters: T[]): T | null {
-  const most = Math.max(0, ...batters.map((b) => b.balls));
-  const min = Math.max(SUPER_STRIKER_MIN_BALLS, Math.ceil(most * SUPER_STRIKER_SHARE));
+/** Balls a batter needs to have faced for the super striker ranking, to the nearest 5 so it reads as "min 35 balls". */
+export const strikerMinBalls = (batters: { balls: number }[]) =>
+  Math.max(SUPER_STRIKER_MIN_BALLS, Math.round((Math.max(0, ...batters.map((b) => b.balls)) * SUPER_STRIKER_SHARE) / 5) * 5);
+
+/** Batters who have faced enough balls, best career strike rate first; ties go to the one who faced more. */
+export function strikerRanking<T extends { runs: number; balls: number }>(batters: T[]): T[] {
+  const min = strikerMinBalls(batters);
   const sr = (b: T) => b.runs / b.balls;
-  return (
-    batters
-      .filter((b) => b.balls >= min && b.runs > 0)
-      .sort((a, b) => sr(b) - sr(a) || b.balls - a.balls)[0] ?? null
-  );
+  return batters.filter((b) => b.balls >= min && b.runs > 0).sort((a, b) => sr(b) - sr(a) || b.balls - a.balls);
 }
+
+/** Best career strike rate among batters who have faced enough balls, or null if nobody qualifies. */
+export const superStriker = <T extends { runs: number; balls: number }>(batters: T[]): T | null =>
+  strikerRanking(batters)[0] ?? null;

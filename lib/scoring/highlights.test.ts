@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { replay, resultOf } from "./engine";
-import { ballsToReach, buildHighlights, type HighlightMatch } from "./highlights";
+import { ballsToReach, buildHighlights, pairMinMatches, type HighlightMatch } from "./highlights";
 import type { Ball, MatchSetup } from "./types";
 
 const setupOf = (a: string[], b: string[], overs = 1): MatchSetup => ({
@@ -122,9 +122,17 @@ describe("buildHighlights", () => {
   });
 
   it("measures pair chemistry", () => {
-    expect(h.chemistry.batting[0]).toMatchObject({ ids: ["a1", "a2"], stands: 3, runs: 52, best: 36 });
-    expect(h.chemistry.winning[0]).toMatchObject({ ids: ["a1", "a2"], played: 3, won: 2 });
-    expect(h.chemistry.winning[0].winRate).toBeCloseTo(66.67, 1);
+    expect(h.chemistry.batting[0]).toMatchObject({ ids: ["a1", "a2"], stands: 3, runs: 52, best: 36, solo: false, split: [{ runs: 52 }, { runs: 0 }] });
+    // 3 matches together is under the 5-match bar.
+    expect(h.chemistry.minWinningMatches).toBe(5);
+    expect(h.chemistry.winning).toEqual([]);
+    // Two more Alpha wins: 4 of 5.
+    const more = [m1, m3].map((m, i) => ({ ...m, id: `x${i}`, createdAt: `2026-01-1${i}` }));
+    const h5 = buildHighlights([m1, m2, m3, ...more], name);
+    expect(h5.chemistry.winning[0]).toMatchObject({ ids: ["a1", "a2"], played: 5, won: 4, winRate: 80 });
+    // Bravo's pairs won 1 of 5: under 50%, so left out.
+    expect(h5.chemistry.winning.every((p) => p.winRate >= 50)).toBe(true);
+    expect(h5.chemistry.winning.some((p) => p.ids.includes("b1"))).toBe(false);
   });
 
   it("skips innings still in progress", () => {
@@ -148,5 +156,63 @@ describe("ballsToReach", () => {
     const balls = log([[six, { runs: 1, extra: "WIDE" }, six, { runs: 4, extra: "NO_BALL" }, six]], P);
     expect(ballsToReach(balls, "a1", 20)).toBe(4);
     expect(ballsToReach(balls, "a1", 30)).toBeNull();
+  });
+});
+
+describe("buildHighlights limit", () => {
+  it("keeps 3 per board by default and more when asked", () => {
+    const short = buildHighlights([m1, m2, m3], name);
+    const long = buildHighlights([m1, m2, m3], name, 100);
+    expect(short.highestTotals).toHaveLength(3);
+    expect(long.highestTotals).toHaveLength(6);
+    expect(long.highestTotals.slice(0, 3)).toEqual(short.highestTotals);
+    expect(long.shame.expensiveSpells.length).toBeGreaterThan(short.shame.expensiveSpells.length);
+  });
+});
+
+describe("bestSpells", () => {
+  it("ranks innings with a wicket by wickets, then runs", () => {
+    const h = buildHighlights([m1, m2, m3], name);
+    expect(h.bestSpells).toHaveLength(1);
+    expect(h.bestSpells[0]).toMatchObject({ playerId: "a1", wickets: 2, runs: 1, matchId: "1" });
+  });
+});
+
+describe("pairMinMatches", () => {
+  it("is 5 early on, then half the busiest pair's matches together", () => {
+    expect(pairMinMatches([])).toBe(5);
+    expect(pairMinMatches([8, 2])).toBe(5);
+    expect(pairMinMatches([40, 12, 3])).toBe(20);
+    expect(pairMinMatches([15])).toBe(8);
+  });
+});
+
+describe("solo stands", () => {
+  // Bravo has one batter left: b3 bats alone after b1 and b2 are out.
+  const solo = { ...setupOf(["a1", "a2", "a3"], ["b1", "b2", "b3"], 2), allowSinglePlayer: true };
+  const balls = log(
+    [
+      [{ runs: 4 }, dot, dot, dot, dot, dot],
+      [
+        { runs: 1, batsmanId: "b1", nonStrikerId: "b2" },
+        { ...out("b1"), batsmanId: "b1", nonStrikerId: "b2" },
+        { ...out("b2"), batsmanId: "b2", nonStrikerId: "b3" },
+        { runs: 2, batsmanId: "b3", nonStrikerId: null },
+        { runs: 1, batsmanId: "b3", nonStrikerId: null },
+      ],
+    ],
+    P,
+  );
+
+  it("counts a batter on their own as a stand and as a solo entry in the pairs", () => {
+    const h = buildHighlights([match("s", "2026-02-01", solo, balls)], name);
+    const s = h.partnerships.find((p) => p.solo);
+    expect(s).toMatchObject({ runs: 3, batters: [{ id: "b3", runs: 3 }] });
+    expect(h.chemistry.batting.find((p) => p.solo)).toMatchObject({ ids: ["b3"], runs: 3, balls: 2, stands: 1, split: [{ runs: 3 }] });
+  });
+
+  it("ignores one-batter stands when the match doesn't allow batting alone", () => {
+    const h = buildHighlights([match("s", "2026-02-01", { ...solo, allowSinglePlayer: false }, balls)], name);
+    expect(h.partnerships.some((p) => p.batters.length === 1)).toBe(false);
   });
 });

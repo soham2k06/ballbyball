@@ -9,14 +9,24 @@ import { sharedPlayerIds } from "./shared";
 import { battingLine, bowlingLine, partnerships, splitOvers, sum } from "./stats";
 import type { Ball, MatchSetup } from "./types";
 
-/** Entries per leaderboard. */
+/** Entries per leaderboard on the highlights tab. */
 export const HIGHLIGHT_TOP = 3;
+/** Entries per leaderboard in a "view all" list. */
+export const HIGHLIGHT_MAX = 100;
 /** Runs in an innings that keep a scoring streak going. */
 export const STREAK_SCORE = 20;
 /** Shortest streak worth listing. */
 export const MIN_STREAK = 2;
-/** Matches together on the same side before a pair's win rate is listed. */
-export const MIN_PAIR_MATCHES = 3;
+/** Win rate (%) a pair needs to be on the winning-pairs board. */
+export const MIN_PAIR_WIN_RATE = 50;
+/** Matches together on the same side before a pair's win rate is listed... */
+export const MIN_PAIR_MATCHES = 5;
+/** ...and at least this share of the matches the most-capped pair played together. */
+export const PAIR_MATCHES_SHARE = 0.5;
+
+/** Matches together a pair needs for the winning-pairs board, from how often the busiest pair played. */
+export const pairMinMatches = (played: number[]) =>
+  Math.max(MIN_PAIR_MATCHES, Math.round(Math.max(0, ...played) * PAIR_MATCHES_SHARE));
 export const FAST_MARKS = [30, 50] as const;
 
 export interface HighlightMatch {
@@ -52,13 +62,17 @@ export interface ScoreRecord extends MatchRef {
   runs: number;
   balls: number;
   isNotout: boolean;
+  fours: number;
+  sixes: number;
 }
 
 export interface StandRecord extends MatchRef {
+  /** Two batters, or one when batting alone (`solo`). */
   batters: { id: string; name: string; runs: number; balls: number }[];
   runs: number;
   balls: number;
   unbroken: boolean;
+  solo: boolean;
 }
 
 export interface FastestRecord extends MatchRef {
@@ -87,6 +101,8 @@ export interface SpellRecord extends MatchRef {
   runs: number;
   balls: number;
   wickets: number;
+  dots: number;
+  maidens: number;
 }
 
 export interface PlayerCount {
@@ -107,12 +123,18 @@ export interface StreakRecord {
   to: string;
 }
 
+/** A pair's stands added up; `solo` is one batter's stands on their own, ranked alongside the pairs. */
 export interface BattingPair {
-  ids: [string, string];
-  names: [string, string];
+  ids: string[];
+  names: string[];
   runs: number;
+  /** Legal balls across the stands. */
+  balls: number;
+  /** Each batter's own runs across the stands, in `ids` order (extras make up the rest). */
+  split: { runs: number }[];
   stands: number;
   best: number;
+  solo: boolean;
 }
 
 export interface WinningPair {
@@ -132,6 +154,8 @@ export interface Highlights {
   highestChases: TeamTotal[];
   /** Best individual innings. */
   highestScores: ScoreRecord[];
+  /** Best figures in an innings: most wickets, then fewest runs. */
+  bestSpells: SpellRecord[];
   partnerships: StandRecord[];
   fastest30: FastestRecord[];
   fastest50: FastestRecord[];
@@ -150,6 +174,8 @@ export interface Highlights {
   chemistry: {
     batting: BattingPair[];
     winning: WinningPair[];
+    /** Matches together a pair needs to be on the winning board. */
+    minWinningMatches: number;
   };
   batFirst: {
     /** Finished matches with a result (ties included). */
@@ -160,7 +186,7 @@ export interface Highlights {
   };
 }
 
-const top = <T>(xs: T[], cmp: (a: T, b: T) => number, n = HIGHLIGHT_TOP) => [...xs].sort(cmp).slice(0, n);
+const top = <T>(xs: T[], cmp: (a: T, b: T) => number, n: number) => [...xs].sort(cmp).slice(0, n);
 
 const pairKey = (a: string, b: string) => (a < b ? `${a}|${b}` : `${b}|${a}`);
 
@@ -188,6 +214,7 @@ function overBowler(over: Ball[]) {
 function streaks(
   seqs: Map<string, { ok: boolean; date: string }[]>,
   nameOf: (id: string) => string,
+  n: number,
 ): StreakRecord[] {
   const out: StreakRecord[] = [];
   for (const [playerId, seq] of seqs) {
@@ -206,10 +233,15 @@ function streaks(
     });
     if (best && (best as StreakRecord).length >= MIN_STREAK) out.push(best);
   }
-  return top(out, (a, b) => b.length - a.length || Number(b.current) - Number(a.current));
+  return top(out, (a, b) => b.length - a.length || Number(b.current) - Number(a.current), n);
 }
 
-export function buildHighlights(matches: HighlightMatch[], nameOf: (id: string) => string): Highlights {
+/** `limit`: entries per leaderboard. */
+export function buildHighlights(
+  matches: HighlightMatch[],
+  nameOf: (id: string) => string,
+  limit = HIGHLIGHT_TOP,
+): Highlights {
   const chrono = [...matches].sort((a, b) => +new Date(a.createdAt) - +new Date(b.createdAt));
 
   const totals: TeamTotal[] = [];
@@ -255,31 +287,45 @@ export function buildHighlights(matches: HighlightMatch[], nameOf: (id: string) 
       // Lowest totals only count innings that really ended, not ones cut short when a match was called off.
       else if (inn.endReason === "OVERS" || inn.endReason === "ALL_OUT") lows.push(total);
 
-      for (const p of partnerships(balls))
-        if (p.batters.length === 2) {
-          stands.push({
-            ...ref,
-            batters: p.batters.map((x) => ({ ...x, name: nameOf(x.id) })),
-            runs: p.runs,
-            balls: p.balls,
-            unbroken: p.unbroken,
-          });
-          const [a, b] = p.batters;
-          const key = pairKey(a.id, b.id);
-          const ids: [string, string] = a.id < b.id ? [a.id, b.id] : [b.id, a.id];
-          const pair = batPairs.get(key) ?? { ids, names: [nameOf(ids[0]), nameOf(ids[1])], runs: 0, stands: 0, best: 0 };
-          pair.runs += p.runs;
-          pair.stands++;
-          pair.best = Math.max(pair.best, p.runs);
-          batPairs.set(key, pair);
-        }
+      for (const p of partnerships(balls)) {
+        // One batter on their own: the last one left, in a match that lets them bat alone.
+        // (Legacy balls without a non-striker can also give a one-batter stand, so the setting decides.)
+        const solo = p.batters.length === 1 && m.setup.allowSinglePlayer;
+        if (p.batters.length !== 2 && !solo) continue;
+        stands.push({
+          ...ref,
+          batters: p.batters.map((x) => ({ ...x, name: nameOf(x.id) })),
+          runs: p.runs,
+          balls: p.balls,
+          unbroken: p.unbroken,
+          solo,
+        });
+        const ids = p.batters.map((x) => x.id).sort();
+        const key = ids.join("|");
+        const pair = batPairs.get(key) ?? { ids, names: ids.map(nameOf), runs: 0, balls: 0, split: ids.map(() => ({ runs: 0 })), stands: 0, best: 0, solo };
+        pair.runs += p.runs;
+        pair.balls += p.balls;
+        for (const x of p.batters) pair.split[ids.indexOf(x.id)].runs += x.runs;
+        pair.stands++;
+        pair.best = Math.max(pair.best, p.runs);
+        batPairs.set(key, pair);
+      }
 
       for (const id of inn.battingTeam.playerIds) {
         if (!hasBatted(id, balls)) continue;
         const line = battingLine(balls, id);
         push(scoreSeq, id, { ok: line.runs >= STREAK_SCORE, date: ref.date });
         if (line.runs > 0)
-          scores.push({ ...ref, playerId: id, name: nameOf(id), runs: line.runs, balls: line.balls, isNotout: !line.isOut });
+          scores.push({
+            ...ref,
+            playerId: id,
+            name: nameOf(id),
+            runs: line.runs,
+            balls: line.balls,
+            isNotout: !line.isOut,
+            fours: line.fours,
+            sixes: line.sixes,
+          });
         count(ducks, id, Number(line.balls > 0 && line.runs === 0 && line.isOut), 1);
         count(golden, id, Number(line.balls === 1 && line.runs === 0 && line.isOut), 1);
         for (const mark of FAST_MARKS) {
@@ -302,7 +348,16 @@ export function buildHighlights(matches: HighlightMatch[], nameOf: (id: string) 
         if (!line.balls && !line.wides && !line.noBalls) continue;
         push(wicketSeq, id, { ok: line.wickets > 0, date: ref.date });
         count(wides, id, line.wides, line.balls);
-        spells.push({ ...ref, playerId: id, name: nameOf(id), runs: line.runs, balls: line.balls, wickets: line.wickets });
+        spells.push({
+          ...ref,
+          playerId: id,
+          name: nameOf(id),
+          runs: line.runs,
+          balls: line.balls,
+          wickets: line.wickets,
+          dots: line.dots,
+          maidens: line.maidens,
+        });
       }
 
       for (const over of splitOvers(balls)) {
@@ -345,47 +400,55 @@ export function buildHighlights(matches: HighlightMatch[], nameOf: (id: string) 
   }
 
   const byDate = (a: MatchRef, b: MatchRef) => a.date.localeCompare(b.date);
+  const rank = <T>(xs: T[], cmp: (a: T, b: T) => number) => top(xs, cmp, limit);
+  const minWinningMatches = pairMinMatches([...winPairs.values()].map((p) => p.played));
   const counts = (m: Map<string, PlayerCount>) =>
-    top([...m.values()].filter((c) => c.count > 0), (a, b) => b.count - a.count || a.of - b.of);
+    rank([...m.values()].filter((c) => c.count > 0), (a, b) => b.count - a.count || a.of - b.of);
 
   return {
     matches: matches.length,
-    highestTotals: top(totals, (a, b) => b.runs - a.runs || a.balls - b.balls || byDate(a, b)),
-    lowestTotals: top(lows, (a, b) => a.runs - b.runs || b.balls - a.balls || byDate(a, b)),
-    highestChases: top(
+    highestTotals: rank(totals, (a, b) => b.runs - a.runs || a.balls - b.balls || byDate(a, b)),
+    lowestTotals: rank(lows, (a, b) => a.runs - b.runs || b.balls - a.balls || byDate(a, b)),
+    highestChases: rank(
       chases,
       (a, b) => (b.target ?? b.runs) - (a.target ?? a.runs) || a.balls - b.balls || a.wickets - b.wickets || byDate(a, b),
     ),
-    highestScores: top(scores, (a, b) => b.runs - a.runs || a.balls - b.balls || byDate(a, b)),
-    partnerships: top(stands, (a, b) => b.runs - a.runs || a.balls - b.balls || byDate(a, b)),
-    fastest30: top(fastest[30], (a, b) => a.balls - b.balls || b.finalRuns - a.finalRuns || byDate(a, b)),
-    fastest50: top(fastest[50], (a, b) => a.balls - b.balls || b.finalRuns - a.finalRuns || byDate(a, b)),
+    highestScores: rank(scores, (a, b) => b.runs - a.runs || a.balls - b.balls || byDate(a, b)),
+    bestSpells: rank(
+      spells.filter((s) => s.wickets > 0),
+      (a, b) => b.wickets - a.wickets || a.runs - b.runs || a.balls - b.balls || byDate(a, b),
+    ),
+    partnerships: rank(stands, (a, b) => b.runs - a.runs || a.balls - b.balls || byDate(a, b)),
+    fastest30: rank(fastest[30], (a, b) => a.balls - b.balls || b.finalRuns - a.finalRuns || byDate(a, b)),
+    fastest50: rank(fastest[50], (a, b) => a.balls - b.balls || b.finalRuns - a.finalRuns || byDate(a, b)),
     shame: {
       ducks: counts(ducks),
       goldenDucks: counts(golden),
       wides: counts(wides),
-      expensiveOvers: top(
+      expensiveOvers: rank(
         overs.filter((o) => o.runs > 0),
         (a, b) => b.runs - a.runs || a.balls.length - b.balls.length || byDate(a, b),
       ),
-      expensiveSpells: top(
+      expensiveSpells: rank(
         spells.filter((s) => s.runs > 0),
         (a, b) => b.runs - a.runs || a.wickets - b.wickets || a.balls - b.balls,
       ),
     },
     streaks: {
-      wins: streaks(winSeq, nameOf),
-      scores: streaks(scoreSeq, nameOf),
-      wickets: streaks(wicketSeq, nameOf),
+      wins: streaks(winSeq, nameOf, limit),
+      scores: streaks(scoreSeq, nameOf, limit),
+      wickets: streaks(wicketSeq, nameOf, limit),
     },
     chemistry: {
-      batting: top([...batPairs.values()], (a, b) => b.runs - a.runs || b.best - a.best),
-      winning: top(
+      batting: rank([...batPairs.values()], (a, b) => b.runs - a.runs || b.best - a.best),
+      winning: rank(
         [...winPairs.values()]
-          .filter((p) => p.played >= MIN_PAIR_MATCHES)
-          .map((p) => ({ ...p, winRate: (p.won / p.played) * 100 })),
+          .filter((p) => p.played >= minWinningMatches)
+          .map((p) => ({ ...p, winRate: (p.won / p.played) * 100 }))
+          .filter((p) => p.winRate >= MIN_PAIR_WIN_RATE),
         (a, b) => b.winRate - a.winRate || b.played - a.played,
       ),
+      minWinningMatches,
     },
     batFirst,
   };
