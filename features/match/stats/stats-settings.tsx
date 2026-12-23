@@ -16,7 +16,7 @@ import { useStatsOpenContext } from "@/contexts/stats-open-context";
 import { haptic, hapticsEnabled, setHapticsEnabled } from "@/lib/haptics";
 import { useSwipeSelect } from "@/lib/hooks/use-swipe";
 import type { Scorer } from "@/lib/hooks/use-scorer";
-import { oversStr, round } from "@/lib/scoring";
+import { currentInnings, oversStr, round } from "@/lib/scoring";
 import { useOwnerRef } from "@/lib/hooks/use-owner-ref";
 import { shareUrl } from "@/lib/share";
 import { cn } from "@/lib/utils";
@@ -160,8 +160,9 @@ function StatsAndSettings({ match, scorer, readOnly }: StatsAndSettingsProps) {
   >(null);
 
   const { state, data } = scorer;
-  const inn = state.innings[state.current];
-  const [selected, setSelected] = useState(String(state.current));
+  const inn = currentInnings(state);
+  // The stats drawers cover the match's two innings; super overs are on the scorecard.
+  const [selected, setSelected] = useState(String(Math.min(state.current, 1)));
   const selectedInnings = state.innings[Number(selected) as 0 | 1];
   const inningsOptions = state.innings.map((i) => ({
     id: String(i.index),
@@ -369,9 +370,9 @@ function StatsAndSettings({ match, scorer, readOnly }: StatsAndSettingsProps) {
             showDetails={showDetails}
             nameOf={nameOf}
             chase={
-              selectedInnings.index === 1 && state.target !== null
+              selectedInnings.index === 1 && (second.balls.length > 0 || first.isComplete)
                 ? {
-                    target: state.target,
+                    target: first.runs + 1,
                     maxBalls: selectedInnings.maxBalls,
                     maxWickets: selectedInnings.maxWickets,
                     chasingTeamName: selectedInnings.battingTeam.name,

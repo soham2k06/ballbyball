@@ -9,6 +9,9 @@ import {
   allTimeMilestones,
   capChanges,
   detectMilestones,
+  inningsAt,
+  isSuperOverInnings,
+  matchBalls,
   pairKey,
   rivalryFact,
   type AllTimeBests,
@@ -133,11 +136,15 @@ export function useMilestoneToasts({
     }
     if (len !== before + 1) return;
     const ball = data.balls[len - 1];
-    const inn = state.innings[ball.innings as 0 | 1];
+    const inn = inningsAt(state, ball.innings);
+    if (!inn) return;
+    // Super overs don't count towards anyone's records, so only the match's
+    // own innings can set all-time bests or move a cap.
+    const superOver = isSuperOverInnings(ball.innings);
     const events = [
-      ...detectMilestones(inn, state.target, nameRef.current, historyMap),
-      ...(capsBefore && caps ? capChanges(capsBefore, caps, nameRef.current) : []),
-      ...(bests ? allTimeMilestones(bests, data.balls, nameRef.current) : []),
+      ...detectMilestones(inn, ball.innings === state.current ? state.target : null, nameRef.current, historyMap),
+      ...(!superOver && capsBefore && caps ? capChanges(capsBefore, caps, nameRef.current) : []),
+      ...(!superOver && bests ? allTimeMilestones(bests, matchBalls(data.balls), nameRef.current) : []),
     ].sort((a, b) => b.priority - a.priority);
     lastShown.current = { len, events };
     haptic(hapticForBall(ball, events.some((e) => e.tone === "celebrate" && e.priority >= 45)));

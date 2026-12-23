@@ -4,6 +4,7 @@ import prisma from "@/lib/db/prisma";
 import { pairTotals } from "@/lib/scoring";
 import { getWriteAccess } from "@/lib/server/write-access";
 import { errorResponse, HttpError } from "@/lib/server/http";
+import { matchInningsOnly } from "@/lib/server/match";
 
 const OBJECT_ID = /^[a-f\d]{24}$/i;
 
@@ -34,7 +35,7 @@ export const Route = createFileRoute("/api/matches/$id/rivalries")({
           if (!match) throw new HttpError(404, "Not found");
 
           const balls = await prisma.ballEvent.findMany({
-            where: { userId, batsmanId: { in: batsmen }, matchId: { not: id } },
+            where: { userId, batsmanId: { in: batsmen }, matchId: { not: id }, ...matchInningsOnly },
             select: {
               batsmanId: true,
               bowlerId: true,

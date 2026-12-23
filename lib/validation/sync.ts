@@ -4,7 +4,8 @@ const objectId = z.string().regex(/^[0-9a-f]{24}$/, "Invalid id");
 
 export const ballSchema = z.object({
   seq: z.number().int().min(0),
-  innings: z.number().int().min(0).max(1),
+  /** 0/1 for the match, 2+ for super overs. */
+  innings: z.number().int().min(0).max(99),
   batsmanId: objectId,
   nonStrikerId: objectId.nullable().optional(),
   bowlerId: objectId,

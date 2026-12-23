@@ -25,7 +25,10 @@ export interface Wicket {
 export interface Ball {
   /** 0-based, contiguous order within the match. */
   seq: number;
-  /** 0 = first innings, 1 = second innings. */
+  /**
+   * 0 = first innings, 1 = second innings. Super overs continue the count:
+   * 2/3 are the first super over, 4/5 the second, and so on.
+   */
   innings: number;
   /** Striker, i.e. the batsman who faced the delivery. */
   batsmanId: string;
@@ -68,4 +71,9 @@ export interface MatchSetup {
   allowSinglePlayer: boolean;
   /** teams[0] bats first. */
   teams: [TeamSetup, TeamSetup];
+  /**
+   * Super overs the scorer has chosen to play after a tie, before any of their
+   * balls exist. Rounds that already have balls are always played.
+   */
+  superOvers?: number;
 }

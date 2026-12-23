@@ -2,8 +2,12 @@ import { describe, expect, it } from "vitest";
 
 import {
   addBall,
+  allInnings,
   availableBatsmen,
+  canStartSuperOver,
   currentInnings,
+  isChasing,
+  matchBalls,
   lastOverBowler,
   minOversFor,
   pending,
@@ -318,6 +322,138 @@ describe("innings and match completion", () => {
     d = start(s, d, "b1", "b2", "a1");
     d = addBall(s, d, { runs: 0, wicket: { kind: "LBW" } });
     expect(replay(s, d.balls).result?.text).toBe("AT won by 4 runs");
+  });
+});
+
+describe("super over", () => {
+  // 1-over match that ends 4 all: Alpha 4/0, Bravo 4/0.
+  const base = setupOf({ overs: 1 });
+  function tied(s: MatchSetup) {
+    let d = play(s, start(s, empty, "a1", "a2", "b1"), [4, 0, 0, 0, 0, 0].map(runs));
+    d = start(s, d, "b1", "b2", "a1");
+    return play(s, d, [2, 2, 0, 0, 0, 0].map(runs));
+  }
+  const withSuperOvers = (n: number): MatchSetup => ({ ...base, superOvers: n });
+
+  it("a tie ends the match unless a super over is chosen", () => {
+    const state = replay(base, tied(base).balls);
+    expect(state.isOver).toBe(true);
+    expect(state.result).toEqual({ winner: -1, text: "Match Tied" });
+    expect(canStartSuperOver(state)).toBe(true);
+    expect(state.superOvers).toEqual([]);
+  });
+
+  it("the side that batted second bats first, for one over and two wickets", () => {
+    const s = withSuperOvers(1);
+    const d = tied(s);
+    const state = replay(s, d.balls);
+    expect(state.isOver).toBe(false);
+    expect(state.result).toBeNull();
+    expect(state.current).toBe(2);
+    expect(state.target).toBeNull();
+    const inn = currentInnings(state);
+    expect(inn).toMatchObject({ index: 2, round: 1, maxBalls: 6, maxWickets: 2 });
+    expect(inn.battingTeam.id).toBe("B");
+    expect(d.lineup).toEqual(EMPTY_LINEUP);
+    expect(pending(state, d.lineup)).toMatchObject({ batsmenNeeded: 2, bowlerNeeded: true });
+    // Everyone can bat again in the super over.
+    expect(availableBatsmen(state, d.lineup)).toEqual(["b1", "b2", "b3", "b4"]);
+  });
+
+  it("is won by the side with more runs in the super over", () => {
+    const s = withSuperOvers(1);
+    let d = start(s, tied(s), "b1", "b2", "a1");
+    d = play(s, d, [6, 0, 0, 0, 0, 0].map(runs));
+    let state = replay(s, d.balls);
+    expect(state.current).toBe(3);
+    expect(state.target).toBe(7);
+    expect(isChasing(state)).toBe(true);
+    expect(currentInnings(state).battingTeam.id).toBe("A");
+
+    d = start(s, d, "a1", "a2", "b1");
+    d = play(s, d, [4, 0, 0, 0, 0, 0].map(runs));
+    state = replay(s, d.balls);
+    expect(state.isOver).toBe(true);
+    expect(state.result).toEqual({
+      winner: 1,
+      text: "BT won the super over (by 2 runs)",
+      superOver: 1,
+    });
+    // The match innings are untouched; super over balls are kept apart.
+    expect(state.innings.map((i) => i.runs)).toEqual([4, 4]);
+    expect(allInnings(state).map((i) => i.index)).toEqual([0, 1, 2, 3]);
+    expect(matchBalls(d.balls)).toHaveLength(12);
+  });
+
+  it("ends after two wickets", () => {
+    const s = withSuperOvers(1);
+    let d = start(s, tied(s), "b1", "b2", "a1");
+    d = addBall(s, d, { runs: 1, wicket: null });
+    d = addBall(s, d, { runs: 0, wicket: { kind: "BOWLED" } });
+    d = selectBatsmen(s, d, ["b3"]);
+    d = addBall(s, d, { runs: 0, wicket: { kind: "BOWLED" } });
+    const state = replay(s, d.balls);
+    expect(state.innings).toHaveLength(2);
+    expect(state.superOvers[0][0]).toMatchObject({ runs: 1, wickets: 2, endReason: "ALL_OUT" });
+    expect(state.current).toBe(3);
+    expect(state.target).toBe(2);
+  });
+
+  it("chasing side wins by reaching the target", () => {
+    const s = withSuperOvers(1);
+    let d = start(s, tied(s), "b1", "b2", "a1");
+    d = play(s, d, [1, 0, 0, 0, 0, 0].map(runs));
+    d = start(s, d, "a1", "a2", "b1");
+    d = addBall(s, d, runs(2));
+    const state = replay(s, d.balls);
+    expect(state.result).toMatchObject({ winner: 0, text: "AT won the super over (5 balls left)" });
+  });
+
+  it("a tied super over can be followed by another, with the order swapped again", () => {
+    let s = withSuperOvers(1);
+    let d = start(s, tied(s), "b1", "b2", "a1");
+    d = play(s, d, [1, 0, 0, 0, 0, 0].map(runs));
+    d = start(s, d, "a1", "a2", "b1");
+    d = play(s, d, [1, 0, 0, 0, 0, 0].map(runs));
+    let state = replay(s, d.balls);
+    expect(state.result).toEqual({ winner: -1, text: "Match Tied (super over tied)", superOver: 1 });
+    expect(canStartSuperOver(state)).toBe(true);
+
+    s = withSuperOvers(2);
+    state = replay(s, d.balls);
+    expect(state.current).toBe(4);
+    expect(currentInnings(state).battingTeam.id).toBe("A");
+    d = start(s, d, "a1", "a2", "b1");
+    d = play(s, d, [0, 0, 0, 0, 0, 0].map(runs));
+    d = start(s, d, "b1", "b2", "a1");
+    d = addBall(s, d, runs(1));
+    state = replay(s, d.balls);
+    expect(state.result).toEqual({
+      winner: 1,
+      text: "BT won the 2nd super over (5 balls left)",
+      superOver: 2,
+    });
+  });
+
+  it("is played once its balls exist, even if the choice wasn't passed in (server replay)", () => {
+    const s = withSuperOvers(1);
+    const d = addBall(s, start(s, tied(s), "b1", "b2", "a1"), runs(1));
+    const state = replay(base, d.balls);
+    expect(state.isOver).toBe(false);
+    expect(state.current).toBe(2);
+    expect(currentInnings(state).runs).toBe(1);
+  });
+
+  it("undo goes back into the match innings", () => {
+    const s = withSuperOvers(1);
+    let d = start(s, tied(s), "b1", "b2", "a1");
+    d = addBall(s, d, runs(4));
+    d = undo(s, d);
+    expect(d.lineup).toEqual({ strikerId: "b1", nonStrikerId: "b2", bowlerId: "a1" });
+    d = undo(s, d);
+    const state = replay(s, d.balls);
+    expect(state.current).toBe(1);
+    expect(state.superOvers).toEqual([]);
   });
 });
 

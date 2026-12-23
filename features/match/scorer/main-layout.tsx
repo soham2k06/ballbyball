@@ -11,7 +11,12 @@ import {
   allTimeBests,
   battingLine,
   bowlingLine,
+  canStartSuperOver,
   currentOver,
+  inningsAt,
+  inningsLabel,
+  isChasing,
+  matchBalls,
   isRetirement,
   keyBattles,
   lastOverBowler,
@@ -69,14 +74,16 @@ function ScorerLayout({ match, userRef, readOnly }: { match: MatchExtended; user
   const named = (id: string): PlayerSimplified => players.get(id) ?? { id, name: "Unknown" };
 
   // Worked out once here: the badges show them and the toasts announce changes.
-  const caps = useCapHolders({ matchId: match.id, balls });
+  // Super overs don't count in player stats.
+  const statBalls = useMemo(() => matchBalls(balls), [balls]);
+  const caps = useCapHolders({ matchId: match.id, balls: statBalls });
   const { records } = useRecords({ matches: "all", date: null });
   const bests = useMemo(() => (records ? allTimeBests(records, match.id) : null), [records, match.id]);
   useMilestoneToasts({ match, scorer, caps, bests, enabled: !readOnly, nameOf: (id) => named(id).name });
 
   // All-time head-to-heads, topped up with this match's balls.
   const history = useMatchRivalries(match, !readOnly);
-  const pairs = useMemo(() => (history ? withMatch(history, balls) : []), [history, balls]);
+  const pairs = useMemo(() => (history ? withMatch(history, statBalls) : []), [history, statBalls]);
   const [hiddenBattles, setHiddenBattles] = useState<number[]>([]);
 
   // Announce innings / match completion when it happens (not on load).
@@ -84,11 +91,14 @@ function ScorerLayout({ match, userRef, readOnly }: { match: MatchExtended; user
   useEffect(() => {
     const p = prev.current;
     if (p.ready && scorer.ready && !readOnly) {
-      if (state.isOver && !p.isOver) toast.info("Match finished!");
-      else if (state.current === 1 && p.current === 0) toast.info(`Innings over! ${state.innings[1].battingTeam.name} need ${state.target} to win`);
+      if (state.isOver && !p.isOver)
+        toast.info(canStartSuperOver(state) ? "It's a tie! Play a super over to decide it." : "Match finished!");
+      else if (state.current > p.current && state.current % 2 === 1)
+        toast.info(`Innings over! ${inn.battingTeam.name} need ${state.target} to win${state.current > 1 ? " the super over" : ""}`);
+      else if (state.current > p.current) toast.info(`Super over! ${inn.battingTeam.name} bat first`);
     }
     prev.current = { current: state.current, isOver: state.isOver, ready: scorer.ready };
-  }, [state.current, state.isOver, state.target, scorer.ready, readOnly]);
+  }, [state.current, state.isOver, state.target, scorer.ready, readOnly]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const canAct = scorer.ready && !readOnly && !ended && sync.status !== "conflict";
   const overBalls = currentOver(inn.balls);
@@ -150,7 +160,7 @@ function ScorerLayout({ match, userRef, readOnly }: { match: MatchExtended; user
         ? ["Striker"]
         : ["Non-striker"];
   const chase =
-    state.current === 1 && state.target !== null && !state.isOver
+    isChasing(state) && state.target !== null
       ? {
           target: state.target,
           runsNeeded: state.target - inn.runs,
@@ -158,11 +168,13 @@ function ScorerLayout({ match, userRef, readOnly }: { match: MatchExtended; user
         }
       : null;
   const projections = state.current === 0 && !ended ? projectedScores(inn) : null;
-  const stage = chase ? scoreAtStage(state.innings[0].balls, inn.legalBalls) : null;
+  // The innings being chased: the match's first, or the super over's.
+  const chased = chase ? inningsAt(state, state.current - 1)! : null;
+  const stage = chased ? scoreAtStage(chased.balls, inn.legalBalls) : null;
   const scoreNote = projections ? (
     <ProjectionNote projections={projections} />
   ) : stage ? (
-    <StageNote team={state.innings[0].battingTeam.name} runs={stage.runs} wickets={stage.wickets} current={inn.runs} />
+    <StageNote team={chased!.battingTeam.name} runs={stage.runs} wickets={stage.wickets} current={inn.runs} />
   ) : null;
   // The pickers cover the score, which is what people want to see after an over or a wicket.
   const pickerSummary =
@@ -225,14 +237,16 @@ function ScorerLayout({ match, userRef, readOnly }: { match: MatchExtended; user
                 backLink="/matches"
                 handleRestart={handleRestart}
                 handleUndo={actions.undo}
-                onChangeOvers={scorer.ready && sync.status !== "conflict" ? () => setChangingOvers(true) : undefined}
+                onChangeOvers={
+                  scorer.ready && sync.status !== "conflict" && state.current < 2 ? () => setChangingOvers(true) : undefined
+                }
               />
             </div>
           </header>
 
           <ScoreDisplay
             teamName={inn.battingTeam.name}
-            label={state.current === 0 ? "1st innings" : "2nd innings"}
+            label={inningsLabel(inn)}
             runs={inn.runs}
             wickets={inn.wickets}
             totalBalls={inn.legalBalls}
@@ -345,6 +359,9 @@ function ScorerLayout({ match, userRef, readOnly }: { match: MatchExtended; user
             hasEnded={ended}
             onUndo={handleSummaryUndo}
             undoLabel={legacyEnded ? "Resume" : "Undo"}
+            onSuperOver={
+              !legacyEnded && sync.status !== "conflict" && canStartSuperOver(state) ? actions.startSuperOver : undefined
+            }
           />
         </Card>
       ) : (

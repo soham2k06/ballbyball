@@ -4,7 +4,7 @@ import prisma from "@/lib/db/prisma";
 import { getWriteAccess } from "@/lib/server/write-access";
 import { errorResponse, HttpError } from "@/lib/server/http";
 import { findMatch, setupOf } from "@/lib/server/match";
-import { minOversFor, replay, sharedPlayerIds } from "@/lib/scoring";
+import { isSuperOverInnings, minOversFor, replay, sharedPlayerIds } from "@/lib/scoring";
 import { createOrUpdateWithUniqueName } from "@/lib/server/auth";
 import { updateMatchSchema } from "@/lib/validation/match";
 import { getOwnerId } from "@/lib/server/user-ref";
@@ -56,6 +56,8 @@ export const Route = createFileRoute("/api/matches/$id/")({
           if (overs !== undefined && overs !== match.overs) {
             const full = await findMatch(id, userId);
             if (full && full.teams.length === 2) {
+              if (full.ballEvents.some((b) => isSuperOverInnings(b.innings)))
+                throw new HttpError(400, "Overs can't change once a super over has started");
               const min = minOversFor(full.ballEvents);
               if (overs < min)
                 throw new HttpError(

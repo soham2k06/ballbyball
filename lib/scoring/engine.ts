@@ -16,8 +16,16 @@ import {
 
 export type InningsEndReason = "OVERS" | "ALL_OUT" | "TARGET";
 
+/** Balls a side gets in a super over. */
+export const SUPER_OVER_BALLS = 6;
+/** Wickets that end a super over innings (fewer when the side is smaller). */
+export const SUPER_OVER_WICKETS = 2;
+
 export interface InningsState {
-  index: 0 | 1;
+  /** Same as `Ball.innings`: 0/1 for the match, 2+ for super overs. */
+  index: number;
+  /** 0 for the match itself, 1 for the first super over, and so on. */
+  round: number;
   battingTeam: TeamSetup;
   bowlingTeam: TeamSetup;
   balls: Ball[];
@@ -37,14 +45,19 @@ export interface MatchResult {
   /** Index into setup.teams, or -1 for a tie. */
   winner: 0 | 1 | -1;
   text: string;
+  /** The super over round that decided (or last tied) the match, when one was played. */
+  superOver?: number;
 }
 
 export interface MatchState {
   setup: MatchSetup;
+  /** The match's two innings. Super overs are kept apart, in `superOvers`. */
   innings: [InningsState, InningsState];
-  /** Innings currently being played (1 once the first innings is complete). */
-  current: 0 | 1;
-  /** Runs needed to win in the second innings, once known. */
+  /** Super overs played after a tie: one pair of innings per round. */
+  superOvers: [InningsState, InningsState][];
+  /** Index (`Ball.innings`) of the innings being played: 2+ during a super over. */
+  current: number;
+  /** Runs needed to win the chase of the current round, once known. */
   target: number | null;
   isOver: boolean;
   result: MatchResult | null;
@@ -62,17 +75,33 @@ const maxWicketsFor = (team: TeamSetup, allowSinglePlayer: boolean) =>
     ? team.playerIds.length
     : Math.max(team.playerIds.length - 1, 1);
 
+/** Super over round of an innings index: 0 for the match itself. */
+export const roundOf = (innings: number) => Math.floor(innings / 2);
+export const isSuperOverInnings = (innings: number) => innings >= 2;
+/** Balls of the match itself, without super overs (which don't count in player stats). */
+export const matchBalls = <T extends { innings: number }>(balls: T[]) =>
+  balls.filter((b) => !isSuperOverInnings(b.innings));
+
+/**
+ * Team batting in an innings. In each super over the side that batted second
+ * in the previous round bats first.
+ */
+const battingIndex = (innings: number) => ((roundOf(innings) + (innings % 2)) % 2) as 0 | 1;
+
 function buildInnings(
   setup: MatchSetup,
-  index: 0 | 1,
+  index: number,
   balls: Ball[],
   target: number | null,
 ): InningsState {
-  const battingTeam = setup.teams[index];
-  const bowlingTeam = setup.teams[index === 0 ? 1 : 0];
+  const batting = battingIndex(index);
+  const battingTeam = setup.teams[batting];
+  const bowlingTeam = setup.teams[1 - batting];
   const totals = inningsTotals(balls);
-  const maxWickets = maxWicketsFor(battingTeam, setup.allowSinglePlayer);
-  const maxBalls = setup.overs * 6;
+  const superOver = isSuperOverInnings(index);
+  const allOut = maxWicketsFor(battingTeam, setup.allowSinglePlayer);
+  const maxWickets = superOver ? Math.min(SUPER_OVER_WICKETS, allOut) : allOut;
+  const maxBalls = superOver ? SUPER_OVER_BALLS : setup.overs * 6;
 
   let endReason: InningsEndReason | null = null;
   if (target !== null && totals.runs >= target) endReason = "TARGET";
@@ -81,6 +110,7 @@ function buildInnings(
 
   return {
     index,
+    round: roundOf(index),
     battingTeam,
     bowlingTeam,
     balls,
@@ -113,30 +143,98 @@ export function computeResult(
   return { winner: -1, text: "Match Tied" };
 }
 
-export function replay(setup: MatchSetup, balls: Ball[]): MatchState {
-  const first = buildInnings(
-    setup,
-    0,
-    balls.filter((b) => b.innings === 0),
-    null,
-  );
-  const secondBalls = balls.filter((b) => b.innings === 1);
-  const started = first.isComplete || secondBalls.length > 0;
-  const target = started ? first.runs + 1 : null;
-  const second = buildInnings(setup, 1, secondBalls, target);
-  const isOver = started && second.isComplete;
+const ordinal = (n: number) => `${n}${n === 2 ? "nd" : n === 3 ? "rd" : n === 1 ? "st" : "th"}`;
 
+/** Result of a match that went to super overs, decided (or tied) in `round`. */
+function superOverResult(
+  [first, second]: [InningsState, InningsState],
+  round: number,
+  totalRounds: number,
+): MatchResult {
+  const name = totalRounds > 1 ? `${ordinal(round)} super over` : "super over";
+  if (first.runs === second.runs)
+    return { winner: -1, text: `Match Tied (${name} tied)`, superOver: round };
+  const defended = first.runs > second.runs;
+  const winning = defended ? first : second;
+  const margin = defended
+    ? `by ${first.runs - second.runs} run${first.runs - second.runs === 1 ? "" : "s"}`
+    : `${second.maxBalls - second.legalBalls} ball${second.maxBalls - second.legalBalls === 1 ? "" : "s"} left`;
   return {
-    setup,
-    innings: [first, second],
-    current: started ? 1 : 0,
-    target,
-    isOver,
-    result: isOver ? computeResult(first, second, setup.teams) : null,
+    winner: battingIndex(winning.index),
+    text: `${abbreviateEntity(winning.battingTeam.name)} won the ${name} (${margin})`,
+    superOver: round,
   };
 }
 
-export const currentInnings = (s: MatchState) => s.innings[s.current];
+interface Round {
+  innings: [InningsState, InningsState];
+  started: boolean;
+  target: number | null;
+  done: boolean;
+}
+
+function buildRound(setup: MatchSetup, round: number, balls: Ball[]): Round {
+  const base = round * 2;
+  const first = buildInnings(setup, base, balls.filter((b) => b.innings === base), null);
+  const secondBalls = balls.filter((b) => b.innings === base + 1);
+  const started = first.isComplete || secondBalls.length > 0;
+  const target = started ? first.runs + 1 : null;
+  const second = buildInnings(setup, base + 1, secondBalls, target);
+  return { innings: [first, second], started, target, done: started && second.isComplete };
+}
+
+export function replay(setup: MatchSetup, balls: Ball[]): MatchState {
+  // Super overs in play: the ones chosen, plus any that already have balls.
+  const chosen = balls.reduce((n, b) => Math.max(n, roundOf(b.innings)), setup.superOvers ?? 0);
+
+  const rounds = [buildRound(setup, 0, balls)];
+  const tied = (r: Round) => r.done && r.innings[0].runs === r.innings[1].runs;
+  while (tied(rounds[rounds.length - 1]) && rounds.length <= chosen)
+    rounds.push(buildRound(setup, rounds.length, balls));
+
+  const last = rounds[rounds.length - 1];
+  const n = rounds.length - 1;
+  const isOver = last.done;
+  const main = rounds[0];
+
+  return {
+    setup,
+    innings: main.innings,
+    superOvers: rounds.slice(1).map((r) => r.innings),
+    current: n * 2 + (last.started ? 1 : 0),
+    target: last.target,
+    isOver,
+    result: !isOver
+      ? null
+      : n === 0
+        ? computeResult(main.innings[0], main.innings[1], setup.teams)
+        : superOverResult(last.innings, n, n),
+  };
+}
+
+/** Every innings in order: the match's two, then each super over's. */
+export const allInnings = (s: MatchState): InningsState[] => [...s.innings, ...s.superOvers.flat()];
+
+/** The innings with this index (`Ball.innings`), if it is being or has been played. */
+export const inningsAt = (s: MatchState, index: number): InningsState | undefined =>
+  index < 2 ? s.innings[index as 0 | 1] : s.superOvers[roundOf(index) - 1]?.[index % 2];
+
+export const currentInnings = (s: MatchState) => inningsAt(s, s.current)!;
+
+/** "1st innings", "2nd innings", "Super over", "Super over 2", ... */
+export function inningsLabel(inn: Pick<InningsState, "index" | "round">) {
+  if (inn.round === 0) return inn.index === 0 ? "1st innings" : "2nd innings";
+  return inn.round === 1 ? "Super over" : `Super over ${inn.round}`;
+}
+
+/** True while the side batting second in the current round is chasing. */
+export const isChasing = (s: MatchState) => !s.isOver && s.current % 2 === 1 && s.target !== null;
+
+/**
+ * Whether the scorer can start a(nother) super over: the match (or the last
+ * super over) has just ended in a tie.
+ */
+export const canStartSuperOver = (s: MatchState) => s.isOver && s.result?.winner === -1;
 
 /**
  * The fewest overs a match can be changed to without cutting off balls that
@@ -237,8 +335,8 @@ export function lineupAfterBall(
     else if (nonStriker === out) nonStriker = null;
   }
 
-  const inn = stateAfter.innings[ball.innings as 0 | 1];
-  if (inn.isComplete) return EMPTY_LINEUP;
+  const inn = inningsAt(stateAfter, ball.innings);
+  if (!inn || inn.isComplete) return EMPTY_LINEUP;
 
   if (isLegal(ball) && inn.legalBalls % 6 === 0) {
     [striker, nonStriker] = [nonStriker, striker];

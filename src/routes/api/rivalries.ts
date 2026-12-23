@@ -6,6 +6,7 @@ import { parseDateRange } from "@/lib/date-range";
 import prisma from "@/lib/db/prisma";
 import { buildRivalries } from "@/lib/scoring";
 import { errorResponse } from "@/lib/server/http";
+import { matchInningsOnly } from "@/lib/server/match";
 import { getOwnerId } from "@/lib/server/user-ref";
 
 export const Route = createFileRoute("/api/rivalries")({
@@ -24,6 +25,7 @@ export const Route = createFileRoute("/api/rivalries")({
 
           const where: Prisma.BallEventWhereInput = {
             userId,
+            ...matchInningsOnly,
             ...(!all && {
               ...(player && {
                 OR: [{ batsmanId: player }, { bowlerId: player }],

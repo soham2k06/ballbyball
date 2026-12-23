@@ -10,7 +10,7 @@ import {
   type RecordBall,
 } from "@/lib/scoring";
 import { errorResponse, HttpError } from "@/lib/server/http";
-import { ballSelect } from "@/lib/server/match";
+import { ballSelect, matchInningsOnly } from "@/lib/server/match";
 import { loadMatchesWithBalls, potmOf } from "@/lib/server/records";
 import type { PlayerStats } from "@/types";
 import { getOwnerId } from "@/lib/server/user-ref";
@@ -35,6 +35,7 @@ export const Route = createFileRoute("/api/players/stats/$id")({
               prisma.ballEvent.findMany({
                 where: {
                   userId,
+                  ...matchInningsOnly,
                   OR: [
                     { batsmanId: id },
                     { wicket: { is: { playerOutId: id } } },
@@ -43,12 +44,13 @@ export const Route = createFileRoute("/api/players/stats/$id")({
                 select,
               }),
               prisma.ballEvent.findMany({
-                where: { userId, bowlerId: id },
+                where: { userId, bowlerId: id, ...matchInningsOnly },
                 select,
               }),
               prisma.ballEvent.findMany({
                 where: {
                   userId,
+                  ...matchInningsOnly,
                   OR: [
                     { wicket: { is: { fielderId: id } } },
                     {

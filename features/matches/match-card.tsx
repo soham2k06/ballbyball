@@ -4,7 +4,7 @@ import { Edit, Eye, MoreVertical, Play, Trash2 } from "lucide-react";
 
 import { useCanEdit } from "@/lib/hooks/use-can-edit";
 import { matchSetup } from "@/lib/hooks/use-scorer";
-import { oversStr, replay, resultOf, round } from "@/lib/scoring";
+import { currentInnings, oversStr, replay, resultOf, round } from "@/lib/scoring";
 import { cn } from "@/lib/utils";
 import { UpdateMatchSchema } from "@/lib/validation/match";
 import { useUserRef } from "@/lib/hooks/use-user-ref";
@@ -60,13 +60,18 @@ function MatchCard({ match, setMatchToDelete, setMatchToUpdate }: MatchProps) {
         ? `${inn.battingTeam.name} batting · ${round(inn.runRate)} runs per over`
         : null;
     }
+    const inn = currentInnings(state);
+    if (state.current % 2 === 0)
+      return inn.balls.length
+        ? `Super over · ${inn.battingTeam.name} ${inn.runs}/${inn.wickets} (${oversStr(inn.legalBalls)})`
+        : `Tied · super over: ${inn.battingTeam.name} to bat first`;
     if (state.target == null) return null;
-    const inn = state.innings[1];
+    const so = state.current > 1 ? " the super over" : "";
     if (!inn.balls.length)
-      return `${inn.battingTeam.name} need ${state.target} to win`;
+      return `${inn.battingTeam.name} need ${state.target} to win${so}`;
     const need = state.target - inn.runs;
     const left = inn.maxBalls - inn.legalBalls;
-    return `${inn.battingTeam.name} need ${need} off ${left} ball${left === 1 ? "" : "s"}`;
+    return `${inn.battingTeam.name} need ${need} off ${left} ball${left === 1 ? "" : "s"}${so}`;
   })();
 
   const linkProps = {
@@ -150,8 +155,14 @@ function MatchCard({ match, setMatchToDelete, setMatchToUpdate }: MatchProps) {
 
         <div className="mt-3 space-y-1.5">
           {state?.innings.map((inn) => {
+            // The latest super over, shown inline so the card keeps its height.
+            const so = state.superOvers
+              .at(-1)
+              ?.find((s) => s.battingTeam.id === inn.battingTeam.id);
             const batting =
-              live && state.current === inn.index && inn.balls.length > 0;
+              live &&
+              (so ? state.current === so.index : state.current === inn.index) &&
+              (so ?? inn).balls.length > 0;
             const won = winnerId === inn.battingTeam.id;
             return (
               <div
@@ -174,6 +185,14 @@ function MatchCard({ match, setMatchToDelete, setMatchToUpdate }: MatchProps) {
                 </span>
                 {inn.balls.length ? (
                   <span className="shrink-0 tabular-nums">
+                    {so && (
+                      <span
+                        className="mr-1.5 rounded bg-muted px-1 py-px text-[11px] font-medium text-muted-foreground"
+                        title={state.superOvers.length > 1 ? `Super over ${so.round}` : "Super over"}
+                      >
+                        SO {so.balls.length ? `${so.runs}/${so.wickets}` : "–"}
+                      </span>
+                    )}
                     <span
                       className={cn(
                         "font-bold",

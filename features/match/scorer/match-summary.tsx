@@ -10,10 +10,11 @@ import {
   Swords,
   Trophy,
   Undo2,
+  Zap,
 } from "lucide-react";
 
 import { useStatsOpenContext } from "@/contexts/stats-open-context";
-import { oversStr, resultOf, type MatchState } from "@/lib/scoring";
+import { currentInnings, inningsLabel, isChasing, oversStr, resultOf, type MatchState } from "@/lib/scoring";
 import { abbreviateEntity, calcBestPerformance, cn } from "@/lib/utils";
 import { useOwnerRef } from "@/lib/hooks/use-owner-ref";
 import { useUserRef } from "@/lib/hooks/use-user-ref";
@@ -37,9 +38,11 @@ interface MatchSummaryProps {
   /** Undo the last ball (or resume a match ended early). Hidden when absent. */
   onUndo?: () => void;
   undoLabel?: string;
+  /** Shown after a tie: play a(nother) super over to decide the match. */
+  onSuperOver?: () => void;
 }
 
-function MatchSummary({ open, match, state, hasEnded, onUndo, undoLabel = "Undo" }: MatchSummaryProps) {
+function MatchSummary({ open, match, state, hasEnded, onUndo, undoLabel = "Undo", onSuperOver }: MatchSummaryProps) {
   const userRef = useUserRef();
   const ownerRef = useOwnerRef();
   const {
@@ -64,7 +67,8 @@ function MatchSummary({ open, match, state, hasEnded, onUndo, undoLabel = "Undo"
       )
       .slice(0, 3);
 
-  const [first, second] = state.innings;
+  const [first] = state.innings;
+  const live = currentInnings(state);
   const winnerId = result && result.winner !== -1 ? state.setup.teams[result.winner].id : null;
 
   const statLinks = [
@@ -138,23 +142,53 @@ function MatchSummary({ open, match, state, hasEnded, onUndo, undoLabel = "Undo"
                   </div>
                 );
               })}
+              {state.superOvers.map((pair) => (
+                <div
+                  key={pair[0].index}
+                  className="flex items-center justify-between gap-3 px-3 py-2 text-sm text-muted-foreground"
+                >
+                  <span className="shrink-0 font-semibold">{inningsLabel(pair[0])}</span>
+                  <span className="min-w-0 truncate text-right tabular-nums">
+                    {pair
+                      .map((inn) =>
+                        inn.balls.length
+                          ? `${abbreviateEntity(inn.battingTeam.name)} ${inn.runs}/${inn.wickets} (${oversStr(inn.legalBalls)})`
+                          : `${abbreviateEntity(inn.battingTeam.name)} yet to bat`,
+                      )
+                      .join(" · ")}
+                  </span>
+                </div>
+              ))}
             </div>
             <div className="rounded-b-xl bg-primary/5 px-3 py-2.5 text-center text-sm font-semibold text-primary">
               {hasEnded && result ? (
                 result.text
-              ) : state.current === 1 && state.target !== null ? (
+              ) : isChasing(state) && state.target !== null ? (
                 <TargetInfo
                   target={state.target}
-                  ballsRemaining={second.maxBalls - second.legalBalls}
-                  runs={second.runs}
-                  curTeam={second.battingTeam.name}
+                  ballsRemaining={live.maxBalls - live.legalBalls}
+                  runs={live.runs}
+                  curTeam={live.battingTeam.name}
                 />
+              ) : state.current >= 2 ? (
+                `Match tied · ${inningsLabel(live)} in progress`
               ) : first.balls.length ? (
                 "First innings in progress"
               ) : (
                 "Yet to start"
               )}
             </div>
+            {onSuperOver && (
+              <div className="flex flex-col items-center gap-2 border-t px-3 py-3 text-center">
+                <p className="text-sm text-muted-foreground">
+                  Scores are level. Play a super over to decide it: one over and two wickets each side.
+                </p>
+                <Button size="sm" onClick={onSuperOver}>
+                  <Zap className="mr-1.5 size-4" />
+                  Play {state.superOvers.length ? "another " : ""}super over
+                </Button>
+              </div>
+            )}
           </div>
 
           {potm && (
@@ -195,7 +229,7 @@ function MatchSummary({ open, match, state, hasEnded, onUndo, undoLabel = "Undo"
             </div>
           )}
 
-          {/* Top performers per innings */}
+          {/* Top performers per innings (super overs don't count) */}
           {state.innings.map((inn) => (
             <section key={inn.index}>
               <h3 className="mb-2 flex items-baseline justify-between gap-2 text-sm">

@@ -3,6 +3,7 @@ import { Prisma } from "@prisma/client";
 import prisma from "@/lib/db/prisma";
 import {
   hasBatted,
+  matchBalls,
   replay,
   resultOf,
   sharedPlayerIds,
@@ -76,8 +77,8 @@ export async function loadMatchesWithBalls(
           },
         ],
       };
-      const balls = m.ballEvents as Ball[];
-      const state = replay(setup, balls);
+      const log = m.ballEvents as Ball[];
+      const state = replay(setup, log);
       return {
         id: m.id,
         name: m.name,
@@ -85,7 +86,8 @@ export async function loadMatchesWithBalls(
         hasEnded: m.hasEnded,
         setup,
         teams,
-        balls,
+        /** Balls that count in player stats: the match's innings, without super overs. */
+        balls: matchBalls(log),
         state,
         result: resultOf(state, m.hasEnded),
       };

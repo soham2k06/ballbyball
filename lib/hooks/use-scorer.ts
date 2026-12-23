@@ -6,11 +6,13 @@ import { toast } from "sonner";
 import { queryKeys } from "@/lib/query-keys";
 import {
   addBall,
+  canStartSuperOver,
   currentInnings,
   EMPTY_LINEUP,
   pending,
   replay,
   retire,
+  roundOf,
   ScoringError,
   selectBatsmen,
   selectBowler,
@@ -107,12 +109,22 @@ export function useScorer(match: MatchExtended, readOnly = false, userRef: strin
     getInitial,
   );
 
+  // Super overs chosen after a tie live here until their first ball is in the
+  // log (from then on the log itself says they're being played).
+  const [superOvers, setSuperOvers] = useState(0);
   const setup = useMemo(
-    () => matchSetup(match),
-    [match.overs, match.allowSinglePlayer, match.teams], // eslint-disable-line react-hooks/exhaustive-deps
+    () => ({ ...matchSetup(match), superOvers }),
+    [match.overs, match.allowSinglePlayer, match.teams, superOvers], // eslint-disable-line react-hooks/exhaustive-deps
   );
   const data = syncState.data;
   const state = useMemo(() => replay(setup, data.balls), [setup, data.balls]);
+  const { balls } = data;
+  // Undoing back past the start of a super over forgets the choice, so a
+  // later tie asks again.
+  useEffect(() => {
+    const played = balls.reduce((n, b) => Math.max(n, roundOf(b.innings)), 0);
+    if (superOvers > played && roundOf(state.current) !== superOvers) setSuperOvers(played);
+  }, [balls, superOvers, state.current]);
   const status = useMemo(() => pending(state, data.lineup), [state, data.lineup]);
 
   // Retry right away when the connection or the tab comes back.
@@ -164,7 +176,18 @@ export function useScorer(match: MatchExtended, readOnly = false, userRef: strin
       setBatsmen: (strikerId: string | null, nonStrikerId: string | null) =>
         apply((d) => setBatsmen(setup, d, strikerId, nonStrikerId)),
       swapStrike: () => apply((d) => swapStrike(d)),
-      restart: () => apply(() => ({ balls: [], lineup: EMPTY_LINEUP })),
+      restart: () => {
+        setSuperOvers(0);
+        return apply(() => ({ balls: [], lineup: EMPTY_LINEUP }));
+      },
+      /** After a tie: play a(nother) super over instead of ending the match. */
+      startSuperOver: () => {
+        if (!sync) return false;
+        const now = replay(setup, sync.data.balls);
+        if (!canStartSuperOver(now)) return false;
+        setSuperOvers(now.superOvers.length + 1);
+        return true;
+      },
       retrySync: () => sync?.retryNow(),
       keepLocal: async () => {
         try {

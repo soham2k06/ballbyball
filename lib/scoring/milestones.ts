@@ -289,7 +289,7 @@ export function detectMilestones(
     ...teamMilestones(balls, {
       teamName: innings.battingTeam.name,
       maxBalls: innings.maxBalls,
-      target: innings.index === 1 ? target : null,
+      target: innings.index % 2 === 1 ? target : null,
       bowler,
       isComplete: innings.isComplete,
     }),

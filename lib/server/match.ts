@@ -14,6 +14,12 @@ export const ballSelect = {
   wicket: true,
 } as const;
 
+/**
+ * Ball filter for player stats, records and rivalries: super overs (innings 2+)
+ * decide a tied match but, as in official cricket, don't count in anyone's figures.
+ */
+export const matchInningsOnly = { innings: { lt: 2 } } as const;
+
 /** Teams ordered so that teams[0] bats first (ties broken by creation order). */
 export const matchTeamsInclude = {
   orderBy: [{ batFirst: "desc" as const }, { id: "asc" as const }],

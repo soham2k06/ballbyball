@@ -75,7 +75,9 @@ export async function matchCardResponse(match: CardMatch) {
   const [, second] = state.innings;
   const status = ended
     ? result.text
-    : state.current === 1 && state.target !== null
+    : state.current >= 2
+      ? "Match tied · super over in progress"
+      : state.current === 1 && state.target !== null
       ? `${second.battingTeam.name} need ${state.target - second.runs} off ${second.maxBalls - second.legalBalls}`
       : state.innings[0].balls.length
         ? "First innings in progress"

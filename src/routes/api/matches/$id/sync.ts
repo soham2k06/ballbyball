@@ -74,6 +74,10 @@ export const Route = createFileRoute("/api/matches/$id/sync")({
             ...(balls as Ball[]),
           ];
           const state = replay(setupOf(match), log);
+          // Balls for an innings that can't be played yet (say, a super over of
+          // a match that wasn't tied) would be silently dropped by replay().
+          if (log.some((b) => b.innings > state.current))
+            throw new HttpError(400, "Ball is in an innings that isn't being played");
 
           await prisma.$transaction(async (tx) => {
             // Compare-and-swap on the revision: fails if another write got in first.

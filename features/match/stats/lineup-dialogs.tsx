@@ -1,5 +1,5 @@
 import type { Scorer } from "@/lib/hooks/use-scorer";
-import { battingLine, bowlingLine, oversStr } from "@/lib/scoring";
+import { battingLine, bowlingLine, currentInnings, oversStr } from "@/lib/scoring";
 
 import { SelectBatsman, SelectBowler } from "@/features/match/players-selection";
 
@@ -19,7 +19,7 @@ function LineupDialogs({
   onClose: () => void;
 }) {
   const { state, data, actions } = scorer;
-  const inn = state.innings[state.current];
+  const inn = currentInnings(state);
   const notOut = inn.battingTeam.playerIds.filter((id) => !inn.outIds.includes(id));
 
   if (editing === "batsmen" && notOut.length > 0)
