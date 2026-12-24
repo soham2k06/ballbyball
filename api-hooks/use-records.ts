@@ -21,7 +21,7 @@ export function useRecords({
     error,
   } = useQuery({
     queryKey: ["records", user, matches, date],
-    queryFn: () => getRecords({ user, matches: matches ?? "10", date }),
+    queryFn: () => getRecords({ user, matches: matches ?? "all", date }),
   });
 
   return {

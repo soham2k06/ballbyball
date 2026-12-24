@@ -26,7 +26,7 @@ export function useHighlights({
     queryFn: () =>
       getHighlights({
         user,
-        matches: matches ?? "10",
+        matches: matches ?? "all",
         date,
         ...(full && { limit: HIGHLIGHT_MAX }),
       }),

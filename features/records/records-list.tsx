@@ -40,7 +40,7 @@ function RecordsList() {
           <Select
             aria-label="Matches to include"
             className="h-9 px-2 sm:w-40"
-            value={matches ?? "10"}
+            value={matches ?? "all"}
             onChange={(e) => setMatches(e.target.value)}
           >
             <option value="all">All matches</option>

@@ -476,9 +476,9 @@ function FullBoard({ def, matches, date, enabled }: RecordsProps & { def: BoardD
   );
 }
 
-/** What the records filters cover, e.g. "Last 10 matches · 3 Mar – 9 Mar 25". */
+/** What the records filters cover, e.g. "All matches · 3 Mar – 9 Mar 25". */
 function filterLabel(matches: string | null, date: string | null) {
-  const n = matches ?? "10";
+  const n = matches ?? "all";
   const range = parseDateRange(date);
   return `${n === "all" ? "All matches" : `Last ${n} matches`}${range ? ` · ${rangeLabel(range.from, range.to)}` : ""}`;
 }
