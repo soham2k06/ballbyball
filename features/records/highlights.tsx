@@ -8,6 +8,7 @@ import { useUserRef } from "@/lib/hooks/use-user-ref";
 import { parseDateRange } from "@/lib/date-range";
 import {
   HIGHLIGHT_MAX,
+  MIN_PAIR_LOSS_RATE,
   MIN_PAIR_WIN_RATE,
   oversStr,
   type Highlights as HighlightsData,
@@ -376,6 +377,18 @@ const GROUPS: { icon: typeof Trophy; title: string; tone?: string; boards: Board
             match: s,
             value: `${s.runs}/${s.wickets}`,
             detail: `${oversStr(s.balls)} ov`,
+          })),
+      },
+      {
+        title: "Losing pairs",
+        note: (h) => `min ${h.chemistry.minWinningMatches} matches, ${MIN_PAIR_LOSS_RATE}%+ lost`,
+        empty: "No pair has played enough matches together yet",
+        rows: (h) =>
+          h.shame.losingPairs.map((p) => ({
+            key: p.ids.join(),
+            title: p.names.join(" & "),
+            sub: `lost ${p.lost} of ${p.played} matches together`,
+            value: `${Math.round(p.lossRate)}%`,
           })),
       },
     ],

@@ -19,12 +19,14 @@ export const STREAK_SCORE = 20;
 export const MIN_STREAK = 2;
 /** Win rate (%) a pair needs to be on the winning-pairs board. */
 export const MIN_PAIR_WIN_RATE = 50;
+/** Loss rate (%) a pair needs to be on the losing-pairs board in the hall of shame. */
+export const MIN_PAIR_LOSS_RATE = 50;
 /** Matches together on the same side before a pair's win rate is listed... */
 export const MIN_PAIR_MATCHES = 5;
 /** ...and at least this share of the matches the most-capped pair played together. */
 export const PAIR_MATCHES_SHARE = 0.5;
 
-/** Matches together a pair needs for the winning-pairs board, from how often the busiest pair played. */
+/** Matches together a pair needs for the winning- and losing-pairs boards, from how often the busiest pair played. */
 export const pairMinMatches = (played: number[]) =>
   Math.max(MIN_PAIR_MATCHES, Math.round(Math.max(0, ...played) * PAIR_MATCHES_SHARE));
 export const FAST_MARKS = [30, 50] as const;
@@ -142,7 +144,10 @@ export interface WinningPair {
   names: [string, string];
   played: number;
   won: number;
+  /** Ties are neither won nor lost. */
+  lost: number;
   winRate: number;
+  lossRate: number;
 }
 
 export interface Highlights {
@@ -165,6 +170,8 @@ export interface Highlights {
     wides: PlayerCount[];
     expensiveOvers: OverRecord[];
     expensiveSpells: SpellRecord[];
+    /** Pairs who lose most often on the same side, with the same matches bar as the winning board. */
+    losingPairs: WinningPair[];
   };
   streaks: {
     wins: StreakRecord[];
@@ -174,7 +181,7 @@ export interface Highlights {
   chemistry: {
     batting: BattingPair[];
     winning: WinningPair[];
-    /** Matches together a pair needs to be on the winning board. */
+    /** Matches together a pair needs to be on the winning (and losing) board. */
     minWinningMatches: number;
   };
   batFirst: {
@@ -402,9 +409,10 @@ export function buildHighlights(
         for (let j = i + 1; j < ids.length; j++) {
           const key = pairKey(ids[i], ids[j]);
           const sorted: [string, string] = ids[i] < ids[j] ? [ids[i], ids[j]] : [ids[j], ids[i]];
-          const pair = winPairs.get(key) ?? { ids: sorted, names: [nameOf(sorted[0]), nameOf(sorted[1])], played: 0, won: 0, winRate: 0 };
+          const pair = winPairs.get(key) ?? { ids: sorted, names: [nameOf(sorted[0]), nameOf(sorted[1])], played: 0, won: 0, lost: 0, winRate: 0, lossRate: 0 };
           pair.played++;
           if (winner === side) pair.won++;
+          else if (winner !== -1) pair.lost++;
           winPairs.set(key, pair);
         }
     });
@@ -413,6 +421,9 @@ export function buildHighlights(
   const byDate = (a: MatchRef, b: MatchRef) => a.date.localeCompare(b.date);
   const rank = <T>(xs: T[], cmp: (a: T, b: T) => number) => top(xs, cmp, limit);
   const minWinningMatches = pairMinMatches([...winPairs.values()].map((p) => p.played));
+  const regularPairs = [...winPairs.values()]
+    .filter((p) => p.played >= minWinningMatches)
+    .map((p) => ({ ...p, winRate: (p.won / p.played) * 100, lossRate: (p.lost / p.played) * 100 }));
   const counts = (m: Map<string, PlayerCount>) =>
     rank([...m.values()].filter((c) => c.count > 0), (a, b) => b.count - a.count || a.of - b.of);
 
@@ -444,6 +455,10 @@ export function buildHighlights(
         spells.filter((s) => s.runs > 0),
         (a, b) => b.runs - a.runs || a.wickets - b.wickets || a.balls - b.balls,
       ),
+      losingPairs: rank(
+        regularPairs.filter((p) => p.lossRate >= MIN_PAIR_LOSS_RATE),
+        (a, b) => b.lossRate - a.lossRate || b.played - a.played,
+      ),
     },
     streaks: {
       wins: streaks(winSeq, nameOf, limit),
@@ -453,10 +468,7 @@ export function buildHighlights(
     chemistry: {
       batting: rank([...batPairs.values()], (a, b) => b.runs - a.runs || b.best - a.best),
       winning: rank(
-        [...winPairs.values()]
-          .filter((p) => p.played >= minWinningMatches)
-          .map((p) => ({ ...p, winRate: (p.won / p.played) * 100 }))
-          .filter((p) => p.winRate >= MIN_PAIR_WIN_RATE),
+        regularPairs.filter((p) => p.winRate >= MIN_PAIR_WIN_RATE),
         (a, b) => b.winRate - a.winRate || b.played - a.played,
       ),
       minWinningMatches,

@@ -143,6 +143,10 @@ describe("buildHighlights", () => {
     // Bravo's pairs won 1 of 5: under 50%, so left out.
     expect(h5.chemistry.winning.every((p) => p.winRate >= 50)).toBe(true);
     expect(h5.chemistry.winning.some((p) => p.ids.includes("b1"))).toBe(false);
+    // ...but they're the losing pairs: 4 of 5 lost.
+    expect(h.shame.losingPairs).toEqual([]);
+    expect(h5.shame.losingPairs[0]).toMatchObject({ played: 5, lost: 4, lossRate: 80 });
+    expect(h5.shame.losingPairs.every((p) => p.ids.every((id) => id.startsWith("b")))).toBe(true);
   });
 
   it("skips innings still in progress", () => {
