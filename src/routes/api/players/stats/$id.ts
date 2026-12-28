@@ -25,7 +25,7 @@ export const Route = createFileRoute("/api/players/stats/$id")({
 
           const player = await prisma.player.findFirst({
             where: { id, userId },
-            select: { id: true },
+            select: { name: true },
           });
           if (!player) throw new HttpError(404, "No data found");
 
@@ -117,6 +117,7 @@ export const Route = createFileRoute("/api/players/stats/$id")({
             r && { ...r, name: names.get(r.id) ?? "Unknown" };
 
           const stats: PlayerStats = {
+            name: player.name,
             matchesPlayed,
             distinctMatches: rosterMatches,
             batting: {

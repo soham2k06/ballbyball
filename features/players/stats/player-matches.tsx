@@ -81,21 +81,22 @@ function SummaryRow({
   );
 }
 
-function MatchList({
+export function MatchList({
   data = [],
   isFetching,
   userRef,
+  onNavigate,
   className,
 }: {
   data: MatchesData;
   isFetching: boolean;
   userRef: string | null;
+  /** Called when a match is opened, e.g. to close the dialog this is in. */
+  onNavigate?: () => void;
   className?: string;
 }) {
   return (
-    <ul
-      className={cn("divide-y overflow-y-auto overscroll-contain", className)}
-    >
+    <ul className={cn("divide-y", className)}>
       {isFetching ? (
         Array.from({ length: 6 }).map((_, i) => (
           <li key={i} className="flex items-center gap-3 px-4 py-3" aria-hidden>
@@ -133,6 +134,7 @@ function MatchList({
                 to="/match/$matchId"
                 params={{ matchId: match.id }}
                 search={{ user: userRef ?? undefined }}
+                onClick={onNavigate}
                 className="flex items-center gap-3 px-4 py-3 hover:bg-muted/50"
               >
                 <span
@@ -251,7 +253,8 @@ function PlayerMatches({ playerId, setPlayerMatchesOpen }: PlayerMatchesProps) {
             data={data}
             isFetching={isFetching}
             userRef={userRef}
-            className="min-h-0 flex-1 pb-[env(safe-area-inset-bottom)]"
+            onNavigate={() => setPlayerMatchesOpen(undefined)}
+            className="min-h-0 flex-1 overflow-y-auto overscroll-contain pb-[env(safe-area-inset-bottom)]"
           />
         </DrawerContent>
       </Drawer>
@@ -271,7 +274,8 @@ function PlayerMatches({ playerId, setPlayerMatchesOpen }: PlayerMatchesProps) {
           data={data}
           isFetching={isFetching}
           userRef={userRef}
-          className="max-h-[60dvh]"
+          onNavigate={() => setPlayerMatchesOpen(undefined)}
+          className="max-h-[60dvh] overflow-y-auto overscroll-contain"
         />
       </DialogContent>
     </Dialog>

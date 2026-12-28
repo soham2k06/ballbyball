@@ -25,6 +25,8 @@ import {
 } from "@/components/ui/dropdown-menu";
 import CapBadge from "@/components/cap-badge";
 
+import { useOpenProfile } from "./profile/player-profile";
+
 interface PlayerProps {
   player: Player;
   // eslint-disable-next-line no-unused-vars
@@ -33,11 +35,6 @@ interface PlayerProps {
   setPlayerToUpdate: (player: UpdatePlayerSchema) => void;
   // eslint-disable-next-line no-unused-vars
   setPlayerMatchesOpen: (playerId: string) => void;
-  // eslint-disable-next-line no-unused-vars
-  setOpenedPlayer: (player: {
-    id: string | undefined;
-    name: string | undefined;
-  }) => void;
   isSorting: boolean;
   /** 1-based position, shown while reordering. */
   position?: number;
@@ -49,10 +46,10 @@ function PlayerCard({
   position,
   setPlayerToDelete,
   setPlayerToUpdate,
-  setOpenedPlayer,
   setPlayerMatchesOpen,
 }: PlayerProps) {
   const { canEdit } = useCanEdit();
+  const openProfile = useOpenProfile();
   const {
     attributes,
     listeners,
@@ -101,7 +98,7 @@ function PlayerCard({
     <li className="relative flex items-center rounded-lg border bg-card text-card-foreground transition-colors hover:border-primary/40">
       <button
         type="button"
-        onClick={() => setOpenedPlayer({ id: player.id, name: player.name })}
+        onClick={() => openProfile?.({ id: player.id, name: player.name })}
         className="flex min-w-0 flex-1 items-center gap-2.5 rounded-lg py-1.5 pl-2 pr-10 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
         <Initials name={player.name} className="size-7 text-[10px]" />

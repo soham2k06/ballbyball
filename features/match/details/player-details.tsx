@@ -10,6 +10,8 @@ import { cn } from "@/lib/utils";
 
 import CapBadge from "@/components/cap-badge";
 
+import { PlayerName } from "@/features/players/profile/player-profile";
+
 type NameOf = (id: string) => string;
 
 /** Same colours as the ball bubbles for fours and sixes. */
@@ -40,10 +42,10 @@ function Batter({
 }) {
   const d = battingDetail(innings.balls, id);
   return (
-    <li className="space-y-1.5 px-3 py-2.5">
+    <li className="relative space-y-1.5 px-3 py-2.5">
       <div className="flex items-baseline justify-between gap-3 text-sm">
         <span className="min-w-0 truncate font-medium">
-          {nameOf(id)}
+          <PlayerName id={id} name={nameOf(id)} fill />
           <CapBadge playerId={id} className="ml-1" />
         </span>
         <span className="shrink-0 tabular-nums">
@@ -142,9 +144,9 @@ function PlayerDetails({
               const d = bowlingDetail(innings.balls, id);
               return (
                 <tr key={id} className="border-b last:border-0">
-                  <td className="px-3 py-2">
+                  <td className="relative px-3 py-2">
                     <p className="truncate font-medium">
-                      {nameOf(id)}
+                      <PlayerName id={id} name={nameOf(id)} fill />
                       <CapBadge playerId={id} className="ml-1" />
                     </p>
                     <p className="text-xs text-muted-foreground">

@@ -1,3 +1,5 @@
+import { Fragment } from "react";
+
 import {
   abbreviateName,
   battingLine,
@@ -13,7 +15,10 @@ import {
 } from "@/lib/scoring";
 import { cn } from "@/lib/utils";
 import type { PlayerSimplified } from "@/types";
+
 import CapBadge from "@/components/cap-badge";
+
+import { PlayerName } from "@/features/players/profile/player-profile";
 
 type NameOf = (id: string) => string;
 
@@ -91,9 +96,9 @@ export function BattingCard({
             const d = line.dismissal;
             return (
               <tr key={id} className="border-b align-middle last:border-0">
-                <td className="px-3 py-2">
+                <td className="relative px-3 py-2">
                   <p className={cn("truncate font-medium", notOut && "text-primary")}>
-                    {nameOf(id)}
+                    <PlayerName id={id} name={nameOf(id)} fill />
                     {notOut && "*"}
                     <CapBadge playerId={id} className="ml-1" />
                   </p>
@@ -151,7 +156,12 @@ export function BattingCard({
           <span className="text-xs font-bold uppercase tracking-wide text-muted-foreground">
             Yet to bat:{" "}
           </span>
-          {yetToBat.map((p) => p.name).join(", ")}
+          {yetToBat.map((p, i) => (
+            <Fragment key={p.id}>
+              {i > 0 && ", "}
+              <PlayerName id={p.id} name={p.name} className="py-1.5" />
+            </Fragment>
+          ))}
         </div>
       )}
     </section>
@@ -183,8 +193,8 @@ export function BowlingCard({ innings, nameOf }: { innings: InningsState; nameOf
             const line = bowlingLine(innings.balls, id);
             return (
               <tr key={id} className="border-b last:border-0">
-                <td className="truncate px-3 py-2.5 font-medium">
-                  {nameOf(id)}
+                <td className="relative truncate px-3 py-2.5 font-medium">
+                  <PlayerName id={id} name={nameOf(id)} fill />
                   <CapBadge playerId={id} className="ml-1" />
                 </td>
                 <td className={cn(NUM, "py-2.5")}>{oversStr(line.balls)}</td>
@@ -239,8 +249,10 @@ function PartnerShare({
 }) {
   if (!batter) return <div />;
   return (
-    <div className={cn("min-w-0", align === "right" && "text-right")}>
-      <p className="truncate font-medium">{nameOf(batter.id)}</p>
+    <div className={cn("relative min-w-0", align === "right" && "text-right")}>
+      <p className="truncate font-medium">
+        <PlayerName id={batter.id} name={nameOf(batter.id)} fill />
+      </p>
       <p className="text-xs tabular-nums text-muted-foreground">
         <span className="font-semibold text-foreground">{batter.runs}</span> ({batter.balls})
       </p>

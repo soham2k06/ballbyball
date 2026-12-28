@@ -6,6 +6,7 @@ import { loadSharedUserName } from "@/lib/server-data.functions";
 import { CapsProvider } from "@/contexts/caps-context";
 
 import PlayerList from "@/features/players/list";
+import { PlayerProfileProvider } from "@/features/players/profile/player-profile";
 
 export const Route = createFileRoute("/_app/players")({
   head: () => ({
@@ -25,7 +26,9 @@ function Page() {
   const { user: userRef } = Route.useSearch();
   return (
     <CapsProvider>
-      <PlayerList userRef={userRef} sharedName={sharedName} />
+      <PlayerProfileProvider>
+        <PlayerList userRef={userRef} sharedName={sharedName} />
+      </PlayerProfileProvider>
     </CapsProvider>
   );
 }

@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
 
-import { ChevronRight, TrendingUp } from "lucide-react";
+import { TrendingUp } from "lucide-react";
 
 import { usePlayerMatches } from "@/api-hooks/use-player-matches";
 import { getOverStr } from "@/lib/utils";
@@ -37,10 +37,11 @@ const played = (m: PlayerMatches) =>
 /** Last few matches the player featured in, latest first. */
 export function FormGuide({
   playerId,
-  onShowAll,
+  onNavigate,
 }: {
   playerId: string;
-  onShowAll?: () => void;
+  /** Called when a match is opened, e.g. to close the dialog this is in. */
+  onNavigate?: () => void;
 }) {
   const userRef = useUserRef();
   const { data, isLoading } = usePlayerMatches(playerId);
@@ -50,20 +51,8 @@ export function FormGuide({
 
   return (
     <section>
-      <h4 className="mb-1.5 flex items-center justify-between text-sm font-semibold">
-        <span className="flex items-center gap-1.5">
-          <TrendingUp className="size-4 text-primary" /> Form
-        </span>
-        {onShowAll && (
-          <button
-            type="button"
-            onClick={onShowAll}
-            className="flex items-center gap-0.5 text-xs font-medium text-primary"
-          >
-            All matches
-            <ChevronRight className="size-3.5" />
-          </button>
-        )}
+      <h4 className="mb-1.5 flex items-center gap-1.5 text-sm font-semibold">
+        <TrendingUp className="size-4 text-primary" /> Form
       </h4>
       <ul className="grid grid-cols-5 gap-1.5">
         {isLoading
@@ -92,6 +81,7 @@ export function FormGuide({
                     to="/match/$matchId"
                 params={{ matchId: m.id }}
                 search={{ user: userRef ?? undefined }}
+                    onClick={onNavigate}
                     title={`${m.name}${m.team ? ` (for ${m.team})` : ""} · ${m.winInfo}`}
                     aria-label={`${m.name}: ${m.winInfo}`}
                     className={cn(

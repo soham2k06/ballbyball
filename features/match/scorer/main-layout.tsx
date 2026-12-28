@@ -45,6 +45,8 @@ import ScoreButtons from "../score-buttons";
 import LineupDialogs, { type LineupEdit } from "../stats/lineup-dialogs";
 import Tools from "../stats/tools";
 
+import { PlayerProfileProvider } from "@/features/players/profile/player-profile";
+
 import ChangeOversDialog from "./change-overs-dialog";
 import DangerActions from "./danger-actions";
 import KeyBattles from "./key-battles";
@@ -221,6 +223,7 @@ function ScorerLayout({ match, userRef, readOnly }: { match: MatchExtended; user
     <CapsProvider caps={caps}>
     <StatsOpenProvider>
       {readOnly || ended ? (
+        <PlayerProfileProvider>
         <MatchDetails
           match={match}
           state={state}
@@ -235,6 +238,7 @@ function ScorerLayout({ match, userRef, readOnly }: { match: MatchExtended; user
               : undefined
           }
         />
+        </PlayerProfileProvider>
       ) : (
         <Card className="flex flex-col gap-2 max-sm:w-full max-sm:border-0 max-sm:bg-transparent max-sm:shadow-none sm:w-[26rem] sm:p-4">
           <header className="flex items-center justify-between gap-2">

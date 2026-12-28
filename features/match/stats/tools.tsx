@@ -6,6 +6,7 @@ import { abbreviateEntity } from "@/lib/utils";
 import type { MatchExtended } from "@/types";
 
 import Scorecard from "@/features/match/player-scores/scorecard";
+import { PlayerProfileProvider } from "@/features/players/profile/player-profile";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -45,7 +46,9 @@ function Tools({ match, scorer, readOnly }: ToolsProps) {
               {short(first.battingTeam.name)} vs {short(second.battingTeam.name)}
             </DrawerTitle>
           </DrawerHeader>
-          <Scorecard match={match} state={scorer.state} />
+          <PlayerProfileProvider>
+            <Scorecard match={match} state={scorer.state} />
+          </PlayerProfileProvider>
         </DrawerContent>
       </Drawer>
     </div>

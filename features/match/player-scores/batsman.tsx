@@ -3,6 +3,8 @@ import { cn } from "@/lib/utils";
 import type { PlayerSimplified } from "@/types";
 import CapBadge from "@/components/cap-badge";
 
+import { PlayerName } from "@/features/players/profile/player-profile";
+
 interface BatsmanScoresProps {
   players: PlayerSimplified[];
   lineup: Lineup;
@@ -44,7 +46,7 @@ export function PlayerRow({
   label: string;
   children: React.ReactNode;
 }) {
-  if (!onSelect) return <div className={cn(ROW, PLAYER_ROW)}>{children}</div>;
+  if (!onSelect) return <div className={cn(ROW, PLAYER_ROW, "relative")}>{children}</div>;
   return (
     <button
       type="button"
@@ -55,6 +57,12 @@ export function PlayerRow({
       {children}
     </button>
   );
+}
+
+/** The name opens the player's profile, unless the row is already a button that does something else. */
+export function NameCell({ plain, ...props }: { id: string; name: string; plain: boolean; className: string }) {
+  if (plain) return <span className={props.className}>{props.name}</span>;
+  return <PlayerName fill {...props} />;
 }
 
 function BatsmanScores({ players, lineup, balls, onSelect }: BatsmanScoresProps) {
@@ -81,9 +89,12 @@ function BatsmanScores({ players, lineup, balls, onSelect }: BatsmanScoresProps)
                 aria-label={onStrike ? "On strike" : undefined}
                 className={cn("size-1.5 shrink-0 rounded-full", onStrike ? "bg-emerald-500" : "bg-transparent")}
               />
-              <span className={cn("truncate", onStrike ? "font-semibold" : "font-medium text-muted-foreground")}>
-                {player?.name ?? "Unknown"}
-              </span>
+              <NameCell
+                id={id}
+                name={player?.name ?? "Unknown"}
+                plain={!!onSelect}
+                className={cn("truncate", onStrike ? "font-semibold" : "font-medium text-muted-foreground")}
+              />
               <CapBadge playerId={id} />
             </span>
             <span className="font-bold">{line.runs}</span>

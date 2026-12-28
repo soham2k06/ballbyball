@@ -4,6 +4,7 @@ import type { PlayerPerformance } from "@/types";
 import CapBadge from "@/components/cap-badge";
 
 import { isNotOut } from "@/features/match/stats/performance";
+import { PlayerName } from "@/features/players/profile/player-profile";
 
 import SectionCard from "./section-card";
 
@@ -41,10 +42,10 @@ function Column({
         {rows.map((r) => (
           <li
             key={r.id}
-            className="flex items-baseline justify-between gap-2 px-3 py-1.5 text-sm"
+            className="relative flex items-baseline justify-between gap-2 px-3 py-1.5 text-sm"
           >
             <span className="flex min-w-0 items-center gap-1">
-              <span className="truncate">{r.name}</span>
+              <PlayerName id={r.id} name={r.name} fill className="truncate" />
               <CapBadge playerId={r.id} />
             </span>
             <span className="shrink-0 tabular-nums">

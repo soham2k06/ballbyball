@@ -23,6 +23,7 @@ import { Route as ApiRivalriesRouteImport } from './routes/api/rivalries'
 import { Route as ApiRivalryCardRouteImport } from './routes/api/rivalry-card'
 import { Route as MatchMatchIdRouteImport } from './routes/match/$matchId'
 import { Route as AppInviteTokenRouteImport } from './routes/_app/invite/$token'
+import { Route as AppPlayersPlayerIdRouteImport } from './routes/_app/players_.$playerId'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 import { Route as ApiCollaboratorsIndexRouteImport } from './routes/api/collaborators/index'
 import { Route as ApiCollaboratorsIdRouteImport } from './routes/api/collaborators/$id'
@@ -116,6 +117,11 @@ const MatchMatchIdRoute = MatchMatchIdRouteImport.update({
 const AppInviteTokenRoute = AppInviteTokenRouteImport.update({
   id: '/invite/$token',
   path: '/invite/$token',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppPlayersPlayerIdRoute = AppPlayersPlayerIdRouteImport.update({
+  id: '/players_/$playerId',
+  path: '/players/$playerId',
   getParentRoute: () => AppRoute,
 } as any)
 const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
@@ -258,6 +264,7 @@ export interface FileRoutesByFullPath {
   '/api/rivalry-card': typeof ApiRivalryCardRoute
   '/match/$matchId': typeof MatchMatchIdRoute
   '/invite/$token': typeof AppInviteTokenRoute
+  '/players/$playerId': typeof AppPlayersPlayerIdRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/collaborators/$id': typeof ApiCollaboratorsIdRoute
   '/api/collaborators/invite': typeof ApiCollaboratorsInviteRoute
@@ -298,6 +305,7 @@ export interface FileRoutesByTo {
   '/api/rivalry-card': typeof ApiRivalryCardRoute
   '/match/$matchId': typeof MatchMatchIdRoute
   '/invite/$token': typeof AppInviteTokenRoute
+  '/players/$playerId': typeof AppPlayersPlayerIdRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/collaborators/$id': typeof ApiCollaboratorsIdRoute
   '/api/collaborators/invite': typeof ApiCollaboratorsInviteRoute
@@ -340,6 +348,7 @@ export interface FileRoutesById {
   '/api/rivalry-card': typeof ApiRivalryCardRoute
   '/match/$matchId': typeof MatchMatchIdRoute
   '/_app/invite/$token': typeof AppInviteTokenRoute
+  '/_app/players_/$playerId': typeof AppPlayersPlayerIdRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/collaborators/$id': typeof ApiCollaboratorsIdRoute
   '/api/collaborators/invite': typeof ApiCollaboratorsInviteRoute
@@ -382,6 +391,7 @@ export interface FileRouteTypes {
     | '/api/rivalry-card'
     | '/match/$matchId'
     | '/invite/$token'
+    | '/players/$playerId'
     | '/api/auth/$'
     | '/api/collaborators/$id'
     | '/api/collaborators/invite'
@@ -422,6 +432,7 @@ export interface FileRouteTypes {
     | '/api/rivalry-card'
     | '/match/$matchId'
     | '/invite/$token'
+    | '/players/$playerId'
     | '/api/auth/$'
     | '/api/collaborators/$id'
     | '/api/collaborators/invite'
@@ -463,6 +474,7 @@ export interface FileRouteTypes {
     | '/api/rivalry-card'
     | '/match/$matchId'
     | '/_app/invite/$token'
+    | '/_app/players_/$playerId'
     | '/api/auth/$'
     | '/api/collaborators/$id'
     | '/api/collaborators/invite'
@@ -623,6 +635,13 @@ declare module '@tanstack/react-router' {
       path: '/invite/$token'
       fullPath: '/invite/$token'
       preLoaderRoute: typeof AppInviteTokenRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/players_/$playerId': {
+      id: '/_app/players_/$playerId'
+      path: '/players/$playerId'
+      fullPath: '/players/$playerId'
+      preLoaderRoute: typeof AppPlayersPlayerIdRouteImport
       parentRoute: typeof AppRoute
     }
     '/api/auth/$': {
@@ -811,6 +830,7 @@ interface AppRouteChildren {
   AppRivalriesRoute: typeof AppRivalriesRoute
   AppTeamsRoute: typeof AppTeamsRoute
   AppInviteTokenRoute: typeof AppInviteTokenRoute
+  AppPlayersPlayerIdRoute: typeof AppPlayersPlayerIdRoute
 }
 
 const AppRouteChildren: AppRouteChildren = {
@@ -821,6 +841,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppRivalriesRoute: AppRivalriesRoute,
   AppTeamsRoute: AppTeamsRoute,
   AppInviteTokenRoute: AppInviteTokenRoute,
+  AppPlayersPlayerIdRoute: AppPlayersPlayerIdRoute,
 }
 
 const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)

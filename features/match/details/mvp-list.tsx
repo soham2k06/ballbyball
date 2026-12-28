@@ -8,6 +8,8 @@ import CapBadge from "@/components/cap-badge";
 import PointsGuide from "@/components/points-guide";
 import { Button } from "@/components/ui/button";
 
+import { PlayerName } from "@/features/players/profile/player-profile";
+
 import PerformanceLine from "./performance-line";
 import SectionCard from "./section-card";
 
@@ -38,7 +40,7 @@ function MvpList({
             // A player on both teams has a line for each side.
             <li
               key={`${p.playerId}-${p.team}`}
-              className="flex items-center gap-3 px-3 py-2.5"
+              className="relative flex items-center gap-3 px-3 py-2.5"
             >
               <span
                 className={cn(
@@ -53,7 +55,7 @@ function MvpList({
               <div className="min-w-0 flex-1">
                 <div className="flex items-baseline justify-between gap-2">
                   <p className="truncate text-sm font-medium">
-                    {p.name}
+                    <PlayerName id={p.playerId} name={p.name} fill />
                     <CapBadge playerId={p.playerId} className="mx-1" />{" "}
                     <span className="text-xs font-normal text-muted-foreground">
                       ({p.team})

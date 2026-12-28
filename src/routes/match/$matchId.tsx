@@ -22,7 +22,12 @@ function Match() {
   return (
     <div className="p-3 sm:p-4">
       <div className="flex h-full flex-col items-center md:justify-center">
-        <MatchLoader matchId={matchId} userRef={userRef ?? null} />
+        {/* Keyed: a player's form links straight to another match. */}
+        <MatchLoader
+          key={matchId}
+          matchId={matchId}
+          userRef={userRef ?? null}
+        />
       </div>
     </div>
   );

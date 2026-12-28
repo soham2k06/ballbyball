@@ -6,6 +6,8 @@ import type { PlayerPerformance } from "@/types";
 
 import CapBadge from "@/components/cap-badge";
 
+import { PlayerName } from "@/features/players/profile/player-profile";
+
 import PerformanceLine from "./performance-line";
 
 const TONES = {
@@ -38,7 +40,10 @@ function AwardCard({
   const t = TONES[tone];
   return (
     <div
-      className={cn("flex items-center gap-3 rounded-xl border p-3", t.card)}
+      className={cn(
+        "relative flex items-center gap-3 rounded-xl border p-3",
+        t.card,
+      )}
     >
       <div
         className={cn(
@@ -58,7 +63,12 @@ function AwardCard({
           {title}
         </p>
         <p className="truncate font-semibold">
-          {player.name}
+          <PlayerName
+            id={player.playerId}
+            name={player.name}
+            fill
+            className="after:rounded-xl"
+          />
           <CapBadge playerId={player.playerId} className="mx-1" />{" "}
           <span className="text-sm font-normal text-muted-foreground">
             ({player.team})

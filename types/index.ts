@@ -49,6 +49,7 @@ type PlayerPerformance = {
 };
 
 type PlayerStats = {
+  name: string;
   batting: {
     runs: number;
     balls: number;

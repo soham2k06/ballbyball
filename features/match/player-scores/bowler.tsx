@@ -1,7 +1,7 @@
 import { bowlingLine, oversStr, type Ball } from "@/lib/scoring";
 import type { PlayerSimplified } from "@/types";
 
-import { PlayerRow, TableHead } from "./batsman";
+import { NameCell, PlayerRow, TableHead } from "./batsman";
 import CapBadge from "@/components/cap-badge";
 
 export const BOWLING_COLS = ["O", "M", "R", "W", "Econ"];
@@ -24,7 +24,7 @@ function BowlerScores({ player, balls, onSelect }: BowlerScoresProps) {
         <PlayerRow onSelect={onSelect} label={`Change bowler (${player.name})`}>
           <span className="flex min-w-0 items-center gap-1.5 text-left">
             <span className="size-1.5 shrink-0" />
-            <span className="truncate font-semibold">{player.name}</span>
+            <NameCell id={player.id} name={player.name} plain={!!onSelect} className="truncate font-semibold" />
             <CapBadge playerId={player.id} />
           </span>
           <span>{oversStr(line.balls)}</span>

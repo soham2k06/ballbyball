@@ -30,7 +30,6 @@ import { Button } from "@/components/ui/button";
 import AddMultiplePlayersDialog from "./add-multiple-player-dialog";
 import AddEditPlayerFormDialog from "./add-update-player-dialog";
 import PlayerCard from "./player-card";
-import PlayerStats from "./stats";
 import PlayerMatches from "./stats/player-matches";
 
 const PAGE_SIZES = [10, 20, 50];
@@ -87,10 +86,6 @@ function PlayerList({
   const [playerMatchesOpen, setPlayerMatchesOpen] = useState<
     string | undefined
   >();
-  const [openedPlayer, setOpenedPlayer] = useState<{
-    id: string | undefined;
-    name: string | undefined;
-  }>();
 
   const { mutate: sortPlayers, isPending } = useSortPlayers();
 
@@ -184,7 +179,6 @@ function PlayerList({
               player={player}
               setPlayerToDelete={setPlayerToDelete}
               setPlayerToUpdate={setPlayerToUpdate}
-              setOpenedPlayer={setOpenedPlayer}
               setPlayerMatchesOpen={setPlayerMatchesOpen}
             />
           ))}
@@ -198,7 +192,7 @@ function PlayerList({
       <div className="w-full">
         <ListPageHeader
           title="Players"
-          description={userRef ? "Tap a player to see their stats" : "Tap a player to see their stats and matches"}
+          description={"Tap a player to see their stats and matches"}
           actions={
             canEdit &&
             !isSorting && (
@@ -365,11 +359,6 @@ function PlayerList({
           />
         </>
       )}
-      <PlayerStats
-        openedPlayer={openedPlayer}
-        setOpenedPlayer={() => setOpenedPlayer(undefined)}
-        onShowMatches={(id) => setPlayerMatchesOpen(id)}
-      />
       <PlayerMatches
         playerId={playerMatchesOpen}
         setPlayerMatchesOpen={() => setPlayerMatchesOpen(undefined)}
