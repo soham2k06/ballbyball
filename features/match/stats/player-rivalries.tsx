@@ -18,9 +18,10 @@ interface PlayerRivalriesProps {
   nameOf: (id: string) => string;
   /** Link to the match, for sharing a head-to-head. */
   shareUrl?: string;
+  className?: string;
 }
 
-function PlayerRivalries({ balls, nameOf, shareUrl }: PlayerRivalriesProps) {
+function PlayerRivalries({ balls, nameOf, shareUrl, className }: PlayerRivalriesProps) {
   const rivalries = useMemo(() => buildRivalries(balls, nameOf), [balls, nameOf]);
   const [query, setQuery] = useState("");
   const [showing, setShowing] = useState<RivalriesResult | null>(null);
@@ -39,7 +40,7 @@ function PlayerRivalries({ balls, nameOf, shareUrl }: PlayerRivalriesProps) {
 
   return (
     <>
-      <div className="mx-auto flex min-h-0 w-full max-w-3xl flex-1 flex-col px-4 pb-4">
+      <div className={cn("mx-auto flex min-h-0 w-full max-w-3xl flex-1 flex-col px-4 pb-4", className)}>
         {rivalries.length > 6 && (
           <div className="relative mb-2">
             <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />

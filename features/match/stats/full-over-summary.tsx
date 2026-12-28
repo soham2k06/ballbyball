@@ -63,7 +63,7 @@ const rrr = (runsNeeded: number, ballsLeft: number) =>
   (runsNeeded / ballsLeft) * 6;
 
 /** Maiden / best / most expensive tags. Best and worst only go to a single standout among complete overs. */
-function overBadges(summaries: OverSummary[], complete: boolean[]): Badge[][] {
+function overBadges(summaries: OverSummary[], complete: boolean[], inningsOver: boolean): Badge[][] {
   const runs = summaries.map((s) => s.overScore.runs);
   const done = runs.filter((_, i) => complete[i]);
   const max = Math.max(...done);
@@ -73,7 +73,7 @@ function overBadges(summaries: OverSummary[], complete: boolean[]): Badge[][] {
   return summaries.map((s, i) => {
     const badges: Badge[] = [];
     if (!complete[i]) {
-      badges.push({ label: "In progress", tone: "neutral" });
+      if (!inningsOver) badges.push({ label: "In progress", tone: "neutral" });
       return badges;
     }
     if (s.wicketMaiden) badges.push({ label: "Wicket maiden", tone: "good" });
@@ -89,7 +89,7 @@ function overBadges(summaries: OverSummary[], complete: boolean[]): Badge[][] {
 }
 
 /** One-line win probability bar: chasing side on the left, defending side on the right. */
-function WinBar({
+export function WinBar({
   score,
   prev,
   chase,
@@ -270,6 +270,8 @@ function FullOverSummary({
   showDetails,
   nameOf,
   chase,
+  inningsOver = false,
+  className,
 }: {
   /** Balls of one innings. */
   balls: Ball[];
@@ -277,10 +279,13 @@ function FullOverSummary({
   nameOf: (id: string) => string;
   /** Set for a chasing innings: adds runs needed, RRR trend and a 1st-innings comparison per over. */
   chase?: ChaseContext | null;
+  /** The innings has finished, so a short last over isn't still in progress. */
+  inningsOver?: boolean;
+  className?: string;
 }) {
   if (!balls.length)
     return chase ? (
-      <ul className="mx-auto min-h-0 w-full max-w-3xl flex-1 overflow-y-auto px-4 pb-6 pt-1">
+      <ul className={cn("mx-auto min-h-0 w-full max-w-3xl flex-1 overflow-y-auto px-4 pb-6 pt-1", className)}>
         <ChaseStart chase={chase} />
       </ul>
     ) : (
@@ -292,11 +297,11 @@ function FullOverSummary({
   const complete = summaries.map(
     (s, i) => i < last || s.balls.filter((b) => isLegal(b.ball)).length >= 6,
   );
-  const badges = overBadges(summaries, complete);
+  const badges = overBadges(summaries, complete, inningsOver);
 
   return (
     // Latest over first: that's the one a scorer usually wants to check.
-    <ul className="mx-auto min-h-0 w-full max-w-3xl flex-1 space-y-3 overflow-y-auto px-4 pb-6 pt-1">
+    <ul className={cn("mx-auto min-h-0 w-full max-w-3xl flex-1 space-y-3 overflow-y-auto px-4 pb-6 pt-1", className)}>
       {summaries
         .map((summary, i) => ({ summary, i }))
         .reverse()

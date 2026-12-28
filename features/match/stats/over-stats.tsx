@@ -18,11 +18,14 @@ function OverStats({
   balls,
   totalOvers,
   runRate,
+  maxRuns,
 }: {
   /** Balls of one innings. */
   balls: BallView[];
   totalOvers?: number;
   runRate: number;
+  /** Top of the scale, so two innings shown together can be compared. Fits the data when absent. */
+  maxRuns?: number;
 }) {
   const overs = splitOvers(balls);
   const chartSummaryData = Array.from({ length: Math.max(totalOvers ?? 0, overs.length) }, (_, i) => {
@@ -53,6 +56,7 @@ function OverStats({
                 stroke="hsla(var(--muted-foreground) / 0.75)"
               />
               <YAxis
+                domain={[0, maxRuns ?? "auto"]}
                 tickLine={false}
                 fontSize={12}
                 stroke="hsla(var(--muted-foreground) / 0.75)"

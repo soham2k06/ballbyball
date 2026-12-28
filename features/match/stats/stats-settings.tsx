@@ -368,6 +368,7 @@ function StatsAndSettings({ match, scorer, readOnly }: StatsAndSettingsProps) {
           <FullOverSummary
             balls={selectedInnings.balls}
             showDetails={showDetails}
+            inningsOver={selectedInnings.isComplete}
             nameOf={nameOf}
             chase={
               selectedInnings.index === 1 && (second.balls.length > 0 || first.isComplete)

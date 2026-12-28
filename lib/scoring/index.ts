@@ -12,3 +12,5 @@ export * from "./shared";
 export * from "./highlights";
 export * from "./all-time";
 export * from "./projection";
+export * from "./match-stats";
+export * from "./match-milestones";

@@ -61,7 +61,7 @@ const faqs = [
   {
     question: "What happens when a match is tied?",
     answer:
-      "The match summary offers a super over: one over and two wickets per side, with the team that batted second batting first. The side with more runs wins. If the super over is tied too, you can play another. Super over runs and wickets decide the result but don't count in player stats or records.",
+      "The match page offers a super over: one over and two wickets per side, with the team that batted second batting first. The side with more runs wins. If the super over is tied too, you can play another. Super over runs and wickets decide the result but don't count in player stats or records.",
   },
 ];
 

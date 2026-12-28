@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 
 /**
  * Shares the match card image through the native share sheet (WhatsApp etc. on
- * phones) with a link to the full match summary, or downloads it and copies the
+ * phones) with a link to the full match page, or downloads it and copies the
  * link where sharing files isn't supported.
  */
 function ShareCardButton({

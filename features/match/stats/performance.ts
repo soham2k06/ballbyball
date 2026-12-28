@@ -7,6 +7,7 @@ import {
   type MatchResult,
   type MatchState,
 } from "@/lib/scoring";
+import { calcBestPerformance } from "@/lib/utils";
 import type { PlayerPerformance } from "@/types";
 
 /** Per-player performance in one match (used for top performers and player of the match). */
@@ -73,6 +74,24 @@ export function matchPerformances(
     }
   });
   return out;
+}
+
+/**
+ * Everyone's MVP points in a finished match, best first, with the two awards:
+ * player of the match (top of the list) and best fighter (top of the losing side).
+ * Whoever is already player of the match can't also be the fighter, so the award
+ * goes to the next best of the losing side. A tie has no losers, so no fighter.
+ */
+export function matchAwards(
+  match: Parameters<typeof matchPerformances>[0],
+  state: MatchState,
+  result: MatchResult,
+): { ranking: PlayerPerformance[]; potm: PlayerPerformance | null; fighter: PlayerPerformance | null } {
+  const ranking = calcBestPerformance({ playersPerformance: matchPerformances(match, state, result) });
+  const potm = ranking[0] ?? null;
+  const losers = result.winner === -1 ? null : state.setup.teams[1 - result.winner].name;
+  const fighter = ranking.find((p) => p.team === losers && p.playerId !== potm?.playerId) ?? null;
+  return { ranking, potm, fighter };
 }
 
 /** Is the player not out across the match (for the "*" marker)? */

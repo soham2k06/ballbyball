@@ -19,7 +19,7 @@ type NameOf = (id: string) => string;
 
 /** Name column takes the rest; numbers are narrow, right-aligned and tabular. */
 const NUM = "w-9 px-1 text-right tabular-nums sm:w-14";
-const NUM_WIDE = "w-11 px-1 text-right tabular-nums sm:w-16";
+const NUM_WIDE = "w-14 px-1 text-right tabular-nums sm:w-16";
 
 function SectionHead({ children }: { children: React.ReactNode }) {
   return (
@@ -90,7 +90,7 @@ export function BattingCard({
             const notOut = !line.isOut && !retired;
             const d = line.dismissal;
             return (
-              <tr key={id} className="border-b align-top last:border-0">
+              <tr key={id} className="border-b align-middle last:border-0">
                 <td className="px-3 py-2">
                   <p className={cn("truncate font-medium", notOut && "text-primary")}>
                     {nameOf(id)}

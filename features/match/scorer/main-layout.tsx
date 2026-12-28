@@ -38,6 +38,7 @@ import { SelectBatsman, SelectBowler, type PlayerOption } from "@/features/match
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 
+import MatchDetails from "../details/match-details";
 import BatsmanScores from "../player-scores/batsman";
 import BowlerScores from "../player-scores/bowler";
 import ScoreButtons from "../score-buttons";
@@ -47,7 +48,6 @@ import Tools from "../stats/tools";
 import ChangeOversDialog from "./change-overs-dialog";
 import DangerActions from "./danger-actions";
 import KeyBattles from "./key-battles";
-import MatchSummary from "./match-summary";
 import { useMilestoneToasts } from "./milestone-toasts";
 import ScoreDisplay, { ProjectionNote, ScoreStrip, StageNote, ThisOver } from "./score-display";
 import { SyncConflictDialog, SyncStatus } from "./sync-status";
@@ -91,6 +91,8 @@ function ScorerLayout({ match, userRef, readOnly }: { match: MatchExtended; user
   useEffect(() => {
     const p = prev.current;
     if (p.ready && scorer.ready && !readOnly) {
+      // The match page replaces the scorer, so start it from the top.
+      if (state.isOver !== p.isOver) window.scrollTo(0, 0);
       if (state.isOver && !p.isOver)
         toast.info(canStartSuperOver(state) ? "It's a tie! Play a super over to decide it." : "Match finished!");
       else if (state.current > p.current && state.current % 2 === 1)
@@ -218,7 +220,22 @@ function ScorerLayout({ match, userRef, readOnly }: { match: MatchExtended; user
   return (
     <CapsProvider caps={caps}>
     <StatsOpenProvider>
-      {!readOnly ? (
+      {readOnly || ended ? (
+        <MatchDetails
+          match={match}
+          state={state}
+          lineup={lineup}
+          hasEnded={ended}
+          status={!readOnly && <SyncStatus sync={sync} onRetry={actions.retrySync} />}
+          onUndo={!readOnly && (legacyEnded || canUndo) ? handleSummaryUndo : undefined}
+          undoLabel={legacyEnded ? "Resume" : "Undo"}
+          onSuperOver={
+            !readOnly && scorer.ready && !legacyEnded && sync.status !== "conflict" && canStartSuperOver(state)
+              ? actions.startSuperOver
+              : undefined
+          }
+        />
+      ) : (
         <Card className="flex flex-col gap-2 max-sm:w-full max-sm:border-0 max-sm:bg-transparent max-sm:shadow-none sm:w-[26rem] sm:p-4">
           <header className="flex items-center justify-between gap-2">
             <SyncStatus sync={sync} onRetry={actions.retrySync} />
@@ -339,39 +356,23 @@ function ScorerLayout({ match, userRef, readOnly }: { match: MatchExtended; user
               onClose={() => setLineupEdit(null)}
             />
           )}
-          {changingOvers && (
-            <ChangeOversDialog
-              matchId={match.id}
-              overs={match.overs}
-              minOvers={minOversFor(balls)}
-              onClose={() => setChangingOvers(false)}
-            />
-          )}
-          <SyncConflictDialog
-            open={sync.status === "conflict"}
-            onKeepLocal={actions.keepLocal}
-            onUseServer={actions.useServer}
-          />
-          <MatchSummary
-            open={ended && scorer.ready}
-            match={match}
-            state={state}
-            hasEnded={ended}
-            onUndo={handleSummaryUndo}
-            undoLabel={legacyEnded ? "Resume" : "Undo"}
-            onSuperOver={
-              !legacyEnded && sync.status !== "conflict" && canStartSuperOver(state) ? actions.startSuperOver : undefined
-            }
-          />
         </Card>
-      ) : (
-        <>
-          <MatchSummary open match={match} state={state} hasEnded={ended} />
-          <div className="hidden">
-            <Tools match={match} scorer={scorer} readOnly />
-          </div>
-        </>
       )}
+
+      {/* Outside the scorer card: these can finish the match, or be needed after it has. */}
+      {changingOvers && (
+        <ChangeOversDialog
+          matchId={match.id}
+          overs={match.overs}
+          minOvers={minOversFor(balls)}
+          onClose={() => setChangingOvers(false)}
+        />
+      )}
+      <SyncConflictDialog
+        open={sync.status === "conflict"}
+        onKeepLocal={actions.keepLocal}
+        onUseServer={actions.useServer}
+      />
     </StatsOpenProvider>
     </CapsProvider>
   );

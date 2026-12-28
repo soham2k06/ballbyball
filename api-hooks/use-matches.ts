@@ -30,6 +30,11 @@ export interface MatchesParams {
   userRef?: string | null;
 }
 
+export interface MatchesResponse {
+  matches: MatchExtended[];
+  count: number;
+}
+
 function buildMatchesUrl(params: MatchesParams) {
   const sp = new URLSearchParams();
   if (params.page) sp.set("page", params.page);
@@ -45,10 +50,7 @@ export function getMatchesQueryOptions(params: MatchesParams = {}) {
   return {
     queryKey: queryKeys.matches.all(params),
     queryFn: async () => {
-      const { data } = await axios.get<{
-        matches: MatchExtended[];
-        count: number;
-      }>(buildMatchesUrl(params));
+      const { data } = await axios.get<MatchesResponse>(buildMatchesUrl(params));
       return data;
     },
   };

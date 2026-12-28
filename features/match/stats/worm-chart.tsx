@@ -128,7 +128,7 @@ function WormChart({
           width={800}
           height={400}
           data={chartData}
-          margin={{ top: 20, left: -32, bottom: 5 }}
+          margin={{ top: 20, left: -32, right: 12, bottom: 5 }}
         >
           <XAxis
             type="number"

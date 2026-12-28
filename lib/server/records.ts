@@ -98,7 +98,7 @@ export type LoadedMatchWithBalls = Awaited<
   ReturnType<typeof loadMatchesWithBalls>
 >[number];
 
-/** The player of the match's id, for a finished match (same pick as the match summary). */
+/** The player of the match's id, for a finished match (same pick as the match page). */
 export function potmOf(m: LoadedMatchWithBalls): string | null {
   if (!m.hasEnded || !m.result) return null;
   const performances = matchPerformances(m, m.state, m.result);
