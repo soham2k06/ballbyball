@@ -9,7 +9,7 @@ import OverallBattingRecords from "./overall-batting-records";
 import { RecordsTable } from "./records-table";
 
 function BattingRecords({ date, matches }: RecordsProps) {
-  const { records = [], isFetching } = useRecords({
+  const { records = [], isLoading: isFetching } = useRecords({
     matches,
     date,
   });

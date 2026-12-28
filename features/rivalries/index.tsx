@@ -28,7 +28,7 @@ function RivalriesList() {
   const [allState, setAllState] = useQueryState("all");
   const [date, setDate] = useQueryState("date");
 
-  const { rivalries, isFetching } = useRivalries({
+  const { rivalries, isLoading } = useRivalries({
     player,
     batsman,
     bowler,
@@ -59,7 +59,7 @@ function RivalriesList() {
         </div>
       </PlayerSelection>
 
-      {isFetching || pending ? (
+      {isLoading || pending ? (
         <ul className={GRID}>
           {[...Array(8)].map((_, i) => (
             <RivalryCardSkeleton key={i} />

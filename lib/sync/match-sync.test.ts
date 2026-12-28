@@ -107,6 +107,20 @@ function device(server: FakeServer, storage = new MemoryStorage(), timers = new 
 }
 
 describe("MatchSync", () => {
+  it("says when a change still on its way has reached the server, even after leaving", async () => {
+    const server = new FakeServer();
+    const d = device(server);
+    d.push(ball(0));
+    const { sent } = d.sync;
+    d.sync.destroy();
+    expect(sent).not.toBeNull();
+    expect(server.balls).toHaveLength(0);
+    await sent;
+    expect(server.balls).toHaveLength(1);
+    await settle();
+    expect(d.sync.sent).toBeNull();
+  });
+
   it("syncs each change and leaves nothing in local storage", async () => {
     const server = new FakeServer();
     const d = device(server);

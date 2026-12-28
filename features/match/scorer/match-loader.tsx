@@ -1,3 +1,5 @@
+import { useState } from "react";
+
 import { useQueryClient } from "@tanstack/react-query";
 
 import type { MatchesResponse } from "@/api-hooks/use-matches";
@@ -17,12 +19,19 @@ interface MatchLoaderProps {
 
 function MatchLoader({ matchId, userRef }: MatchLoaderProps) {
   const { canEdit, isLoading: accessLoading } = useCanEdit();
-  const { match, isLoading } = useMatch(matchId, userRef, { poll: !canEdit });
+  const { match, isLoading, isRefreshing } = useMatch(matchId, userRef, { poll: !canEdit });
 
   const qc = useQueryClient();
 
+  // The scorer copies the balls when it opens, so an out-of-date copy would put its
+  // next ball in conflict. Once open it keeps itself current, and must stay mounted.
+  const [opened, setOpened] = useState(false);
+  const ready =
+    !isLoading && !accessLoading && (opened || !canEdit || !isRefreshing);
+  if (ready && !opened) setOpened(true);
+
   // Wait for access too: the scorer can't switch between read only and scoring once mounted.
-  if (isLoading || accessLoading) {
+  if (!ready) {
     // Coming from the matches list, it's already known whether the match is finished.
     const finished = qc
       .getQueriesData<Partial<MatchesResponse>>({ queryKey: ["matches"] })

@@ -98,8 +98,9 @@ function PlayerList({
 
   useEffect(() => {
     if (!orderDirty) setPlayerData(players as Player[]);
+    // The count too: a player added to a later page leaves this page's list as it was.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [players]);
+  }, [players, playersCount]);
 
   function stopSorting() {
     setIsSorting(false);

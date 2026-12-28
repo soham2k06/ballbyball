@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
-import { queryKeys } from "@/lib/query-keys";
+import { refreshAfterMatchChanged } from "@/lib/query-refresh";
 import {
   addBall,
   canStartSuperOver,
@@ -82,11 +82,18 @@ export function useScorer(match: MatchExtended, readOnly = false, userRef: strin
       httpTransport(match.id, { userRef }),
       browserStorage(),
     );
+    const opened = s.getState();
     setSync(s);
     return () => {
+      const { balls, lineup } = s.data;
+      const changed =
+        opened.hasPending || balls !== opened.data.balls || lineup !== opened.data.lineup;
+      const sending = s.sent;
       s.destroy();
-      void qc.invalidateQueries({ queryKey: queryKeys.matches.all() });
-      void qc.invalidateQueries({ queryKey: queryKeys.matches.detail(match.id) });
+      if (!changed) return;
+      void refreshAfterMatchChanged(qc);
+      // Left while the last ball was still saving: refresh again once it's in.
+      if (sending) void sending.then(() => refreshAfterMatchChanged(qc));
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [match.id, readOnly, userRef]);

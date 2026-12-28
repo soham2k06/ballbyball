@@ -34,7 +34,7 @@ function AddTeamButton() {
 
   return (
     <>
-      <Button variant="outline" onClick={handleAddTeamClick} disabled={isLoading}>
+      <Button variant="outline" onClick={handleAddTeamClick} disabled={isLoading && !players.length}>
         <Plus className="mr-1.5 size-4" /> Add team
       </Button>
 

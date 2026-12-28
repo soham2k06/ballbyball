@@ -105,6 +105,8 @@ export class MatchSync {
   private p: Persisted;
   private listeners = new Set<() => void>();
   private sending = false;
+  /** Settles (never rejects) when the operation on its way to the server is done; null when idle. */
+  sent: Promise<void> | null = null;
   private status: SyncStatus = "saved";
   private error: string | null = null;
   private conflictRevision: number | null = null;
@@ -335,11 +337,17 @@ export class MatchSync {
 
     let res: SendResult;
     try {
-      res = await this.transport.send(op);
+      const request = this.transport.send(op);
+      this.sent = request.then(
+        () => {},
+        () => {},
+      );
+      res = await request;
     } catch {
       res = { ok: false, kind: "network" };
     }
     this.sending = false;
+    this.sent = null;
     if (this.destroyed) return;
 
     if (res.ok) {

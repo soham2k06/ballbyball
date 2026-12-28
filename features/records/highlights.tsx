@@ -405,11 +405,11 @@ function Highlights(props: RecordsProps) {
 }
 
 function HighlightsBody({ date, matches }: RecordsProps) {
-  const { data: h, isFetching } = useHighlights({ matches, date });
+  const { data: h, isLoading } = useHighlights({ matches, date });
   // The board in the "view all" sheet, kept after closing so the sheet can animate out.
   const [viewing, setViewing] = useState<BoardDef | null>(null);
   const [open, setOpen] = useState(false);
-  const loading = isFetching || !h;
+  const loading = isLoading || !h;
   const bf = h?.batFirst;
   const decided = bf ? bf.batFirstWins + bf.chaseWins : 0;
   const pct = (n: number) => (decided ? Math.round((n / decided) * 100) : 0);

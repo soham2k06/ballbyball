@@ -11,6 +11,7 @@ import axios from "axios";
 import { useUserRef } from "@/lib/hooks/use-user-ref";
 import { withOwner } from "@/lib/owner-url";
 import { queryKeys } from "@/lib/query-keys";
+import { refreshAfterMatchChanged } from "@/lib/query-refresh";
 import {
   CreateMatchSchema,
   UpdateMatchSchema,
@@ -94,7 +95,7 @@ const LIVE_POLL_MS = 4000;
  */
 export function useMatch(id: string, userRef?: string | null, { poll = !!userRef }: { poll?: boolean } = {}) {
   const qc = useQueryClient();
-  const { data: match, isLoading, isFetched } = useQuery({
+  const { data: match, isLoading, isFetched, isFetching, failureCount } = useQuery({
     ...getMatchDetailQueryOptions(id, userRef),
     enabled: !!id,
   });
@@ -125,7 +126,13 @@ export function useMatch(id: string, userRef?: string | null, { poll = !!userRef
       });
   }, [latest, match, id, qc]);
 
-  return { match, isLoading, isFetched };
+  return {
+    match,
+    isLoading,
+    isFetched,
+    /** Newer data is on its way. False once a try fails, so bad signal doesn't hold anything up. */
+    isRefreshing: isFetching && !failureCount,
+  };
 }
 
 export function useCreateMatch() {
@@ -136,8 +143,7 @@ export function useCreateMatch() {
       const { data } = await axios.post<{ id: string }>(withOwner("/api/matches", userRef), payload);
       return data;
     },
-    onSuccess: () =>
-      qc.invalidateQueries({ queryKey: queryKeys.matches.all() }),
+    onSuccess: () => refreshAfterMatchChanged(qc),
   });
 }
 
@@ -149,10 +155,7 @@ export function useUpdateMatch() {
       const { data } = await axios.patch(withOwner(`/api/matches/${id}`, userRef), payload);
       return data;
     },
-    onSuccess: (_data, vars) => {
-      qc.invalidateQueries({ queryKey: queryKeys.matches.all() });
-      qc.invalidateQueries({ queryKey: queryKeys.matches.detail(vars.id) });
-    },
+    onSuccess: () => refreshAfterMatchChanged(qc),
   });
 }
 
@@ -164,7 +167,9 @@ export function useDeleteMatch() {
       const { data } = await axios.delete(withOwner(`/api/matches/${id}`, userRef));
       return data;
     },
-    onSuccess: () =>
-      qc.invalidateQueries({ queryKey: queryKeys.matches.all() }),
+    onSuccess: (_data, id) => {
+      qc.removeQueries({ queryKey: queryKeys.matches.detail(id) });
+      return refreshAfterMatchChanged(qc);
+    },
   });
 }

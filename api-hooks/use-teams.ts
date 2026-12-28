@@ -9,6 +9,10 @@ import axios from "axios";
 import { useUserRef } from "@/lib/hooks/use-user-ref";
 import { withOwner } from "@/lib/owner-url";
 import { queryKeys } from "@/lib/query-keys";
+import {
+  refreshAfterTeamAdded,
+  refreshAfterTeamChanged,
+} from "@/lib/query-refresh";
 import { CreateTeamSchema, UpdateTeamSchema } from "@/lib/validation/team";
 import { TeamWithPlayers } from "@/types";
 
@@ -75,7 +79,7 @@ export function useCreateTeam() {
       const { data } = await axios.post<{ name: string }>(withOwner("/api/teams", userRef), payload);
       return data;
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: queryKeys.teams.all() }),
+    onSuccess: () => refreshAfterTeamAdded(qc),
   });
 }
 
@@ -89,7 +93,7 @@ export function useCreateMultipleTeams() {
       });
       return data;
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: queryKeys.teams.all() }),
+    onSuccess: () => refreshAfterTeamAdded(qc),
   });
 }
 
@@ -101,7 +105,7 @@ export function useUpdateTeam() {
       const { data } = await axios.patch<{ name: string }>(withOwner(`/api/teams/${id}`, userRef), payload);
       return data;
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: queryKeys.teams.all() }),
+    onSuccess: () => refreshAfterTeamChanged(qc),
   });
 }
 
@@ -113,6 +117,6 @@ export function useDeleteTeam() {
       const { data } = await axios.delete(withOwner(`/api/teams/${id}`, userRef));
       return data;
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: queryKeys.teams.all() }),
+    onSuccess: () => refreshAfterTeamChanged(qc),
   });
 }

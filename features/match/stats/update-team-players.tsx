@@ -32,7 +32,8 @@ function UpdateTeamPlayersDialog({
   setOpen,
   team,
 }: UpdateTeamPlayersDialogProps) {
-  const { players: cachedPlayers, isLoading } = usePlayers();
+  const { players: cachedPlayers, isLoading: isFetching } = usePlayers();
+  const isLoading = isFetching && !cachedPlayers.length;
   const { mutateAsync: createPlayerAsync, isPending: isCreatingPlayer } =
     useCreatePlayer();
   const { mutate: updateTeamMutate, isPending: isSaving } = useUpdateTeam();

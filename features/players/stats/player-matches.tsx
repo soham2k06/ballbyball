@@ -237,7 +237,7 @@ const DESCRIPTION = "Every match this player was part of.";
 function PlayerMatches({ playerId, setPlayerMatchesOpen }: PlayerMatchesProps) {
   const userRef = useUserRef();
   const isMobile = useMediaQuery("(max-width: 640px)");
-  const { data = [], isFetching } = usePlayerMatches(playerId);
+  const { data = [], isLoading: isFetching } = usePlayerMatches(playerId);
   const onOpenChange = (open: boolean) =>
     !open && setPlayerMatchesOpen(undefined);
 

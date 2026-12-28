@@ -624,7 +624,7 @@ function BestSpells() {
 
 /** All-time leaders, independent of the records filters below. Each card opens its full leaderboard. */
 function AllTimeLeaders() {
-  const { records = [], isFetching } = useRecords({
+  const { records = [], isLoading: isFetching } = useRecords({
     matches: "all",
     date: null,
   });

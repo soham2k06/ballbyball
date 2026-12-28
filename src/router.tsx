@@ -1,6 +1,7 @@
-import { QueryClient } from "@tanstack/react-query";
 import { createRouter } from "@tanstack/react-router";
 import { setupRouterSsrQueryIntegration } from "@tanstack/react-router-ssr-query";
+
+import { createQueryClient } from "@/lib/query-client";
 
 import ErrorPage from "@/components/error-page";
 import FullPageLoader from "@/components/full-page-loader";
@@ -33,15 +34,7 @@ function stringifySearch(search: Record<string, unknown>) {
 }
 
 export function getRouter() {
-  const queryClient = new QueryClient({
-    defaultOptions: {
-      queries: {
-        staleTime: 60 * 1000 * 5,
-        refetchOnWindowFocus: false,
-        refetchOnMount: false,
-      },
-    },
-  });
+  const queryClient = createQueryClient();
 
   const router = createRouter({
     routeTree,

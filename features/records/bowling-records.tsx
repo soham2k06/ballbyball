@@ -9,7 +9,7 @@ import OverallBowlingRecords from "./overall-bowling-records";
 import { RecordsTable } from "./records-table";
 
 function BowlingRecords({ date, matches }: RecordsProps) {
-  const { records = [], isFetching } = useRecords({ matches, date });
+  const { records = [], isLoading: isFetching } = useRecords({ matches, date });
 
   const bowlingRecords = records
     .map((player) => {

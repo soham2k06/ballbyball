@@ -9,7 +9,7 @@ import OverallMVPRecords from "./overall-mvp-records";
 import { RecordsTable } from "./records-table";
 
 function MVP({ date, matches }: RecordsProps) {
-  const { records = [], isFetching } = useRecords({ matches, date });
+  const { records = [], isLoading: isFetching } = useRecords({ matches, date });
 
   const mvpRecords = getMVP(records);
 

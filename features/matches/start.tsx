@@ -40,7 +40,8 @@ function StartMatchButton({
     <>
       <Button
         onClick={handleStartButtonClick}
-        disabled={isLoading}
+        // Too few teams might just be an old list that is still refreshing.
+        disabled={isLoading && teams.length < 2}
         className="max-sm:w-full w-fit"
       >
         Start match

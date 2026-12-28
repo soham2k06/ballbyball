@@ -10,6 +10,10 @@ import axios from "axios";
 import { useUserRef } from "@/lib/hooks/use-user-ref";
 import { withOwner } from "@/lib/owner-url";
 import { queryKeys } from "@/lib/query-keys";
+import {
+  refreshAfterPlayerAdded,
+  refreshAfterPlayerChanged,
+} from "@/lib/query-refresh";
 import { calcBestPerformance, getMVP } from "@/lib/utils";
 import {
   CreatePlayerSchema,
@@ -115,8 +119,7 @@ export function useCreatePlayer() {
       );
       return data;
     },
-    onSuccess: () =>
-      qc.invalidateQueries({ queryKey: queryKeys.players.all() }),
+    onSuccess: () => refreshAfterPlayerAdded(qc),
   });
 }
 
@@ -128,8 +131,7 @@ export function useCreateMultiplePlayers() {
       const { data } = await axios.post(withOwner("/api/players/multiple", userRef), { names });
       return data;
     },
-    onSuccess: () =>
-      qc.invalidateQueries({ queryKey: queryKeys.players.all() }),
+    onSuccess: () => refreshAfterPlayerAdded(qc),
   });
 }
 
@@ -141,8 +143,7 @@ export function useUpdatePlayer() {
       const { data } = await axios.patch(withOwner(`/api/players/${id}`, userRef), payload);
       return data;
     },
-    onSuccess: () =>
-      qc.invalidateQueries({ queryKey: queryKeys.players.all() }),
+    onSuccess: () => refreshAfterPlayerChanged(qc),
   });
 }
 
@@ -154,8 +155,7 @@ export function useDeletePlayer() {
       const { data } = await axios.delete(withOwner(`/api/players/${id}`, userRef));
       return data;
     },
-    onSuccess: () =>
-      qc.invalidateQueries({ queryKey: queryKeys.players.all() }),
+    onSuccess: () => refreshAfterPlayerChanged(qc),
   });
 }
 
@@ -167,7 +167,6 @@ export function useSortPlayers() {
       const { data } = await axios.patch(withOwner("/api/players/sort", userRef), { players });
       return data;
     },
-    onSuccess: () =>
-      qc.invalidateQueries({ queryKey: queryKeys.players.all() }),
+    onSuccess: () => refreshAfterPlayerChanged(qc),
   });
 }
