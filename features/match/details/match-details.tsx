@@ -1,11 +1,8 @@
 import { useState } from "react";
 
-import { Link } from "@tanstack/react-router";
-
-import { ArrowLeft, Award, Flame, Undo2 } from "lucide-react";
+import { Award, Flame, Undo2 } from "lucide-react";
 
 import { useOwnerRef } from "@/lib/hooks/use-owner-ref";
-import { useUserRef } from "@/lib/hooks/use-user-ref";
 import {
   inningsLabel,
   resultOf,
@@ -20,7 +17,7 @@ import { shareUrl } from "@/lib/share";
 import { cn } from "@/lib/utils";
 import type { MatchExtended } from "@/types";
 
-import { Button, buttonVariants } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 import {
@@ -28,7 +25,7 @@ import {
   BowlingCard,
   PartnershipsCard,
 } from "@/features/match/player-scores/score";
-import ShareCardButton from "@/features/match/scorer/share-card-button";
+import ShareMatchButton from "@/features/match/share-match-button";
 import FullOverSummary from "@/features/match/stats/full-over-summary";
 import OverStats from "@/features/match/stats/over-stats";
 import {
@@ -87,7 +84,6 @@ function MatchDetails({
   onSuperOver,
   status,
 }: MatchDetailsProps) {
-  const userRef = useUserRef();
   const ownerRef = useOwnerRef();
   const [innings, setInnings] = useState<0 | 1>(
     !hasEnded && state.current === 1 ? 1 : 0,
@@ -130,18 +126,8 @@ function MatchDetails({
 
   return (
     <div className={DETAILS_PAGE}>
-      <div className="flex min-h-10 items-center justify-between gap-2">
-        <Link
-          to="/matches"
-          search={{ user: userRef ?? undefined }}
-          className={buttonVariants({
-            variant: "ghost",
-            className: "-ml-2 h-10 px-2",
-          })}
-        >
-          <ArrowLeft className="mr-1.5 size-4" /> Matches
-        </Link>
-        <div className="flex items-center gap-2">
+      {(status || onUndo) && (
+        <div className="flex items-center justify-end gap-2">
           {status}
           {onUndo && (
             <Button
@@ -153,21 +139,23 @@ function MatchDetails({
               {undoLabel}
             </Button>
           )}
-          <ShareCardButton
-            matchId={match.id}
-            matchName={match.name}
-            ownerRef={ownerRef}
-            result={result?.text ?? null}
-            className="h-10 px-3"
-          />
         </div>
-      </div>
+      )}
 
       <Scoreboard
         match={match}
         state={state}
         result={result}
         onSuperOver={onSuperOver}
+        share={
+          <ShareMatchButton
+            matchId={match.id}
+            matchName={match.name}
+            ownerRef={ownerRef}
+            result={result?.text}
+            className="-mr-2"
+          />
+        }
       />
 
       <Tabs defaultValue="summary">

@@ -53,10 +53,7 @@ function RankedPlayers({
       {players.length ? (
         <ol className="divide-y">
           {(showAll ? players : players.slice(0, TOP)).map((p, i) => (
-            <li
-              key={p.id}
-              className="relative flex items-center gap-3 px-3 py-2.5 hover:bg-muted/50"
-            >
+            <li key={p.id} className="flex items-center gap-3 px-3 py-2.5">
               <span className="w-4 shrink-0 text-center text-sm font-semibold tabular-nums text-muted-foreground">
                 {i + 1}
               </span>
@@ -64,12 +61,11 @@ function RankedPlayers({
                 <p className="truncate text-sm font-medium">
                   {loaded ? (
                     <>
-                      {/* The whole row is the target. */}
                       <Link
                         to="/players/$playerId"
                         params={{ playerId: p.id }}
                         search={{ user: userRef ?? undefined }}
-                        className="after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-ring"
+                        className="rounded-sm underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
                       >
                         {p.name}
                       </Link>

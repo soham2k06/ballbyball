@@ -28,7 +28,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import CapBadge from "@/components/cap-badge";
 
-import { useOpenProfile } from "./profile/player-profile";
+import { PlayerName } from "./profile/player-profile";
 
 interface PlayerProps {
   player: Player;
@@ -52,7 +52,6 @@ function PlayerCard({
   setPlayerMatchesOpen,
 }: PlayerProps) {
   const { canEdit } = useCanEdit();
-  const openProfile = useOpenProfile();
   const navigate = useNavigate();
   const userRef = useUserRef();
   const {
@@ -100,18 +99,18 @@ function PlayerCard({
   }
 
   return (
-    <li className="relative flex items-center rounded-lg border bg-card text-card-foreground transition-colors hover:border-primary/40">
-      <button
-        type="button"
-        onClick={() => openProfile?.({ id: player.id, name: player.name })}
-        className="flex min-w-0 flex-1 items-center gap-2.5 rounded-lg py-1.5 pl-2 pr-10 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-      >
+    <li className="relative flex items-center rounded-lg border bg-card text-card-foreground">
+      <div className="flex min-w-0 flex-1 items-center gap-2.5 py-1.5 pl-2 pr-10">
         <Initials name={player.name} className="size-7 text-[10px]" />
         <span className="flex min-w-0 flex-1 items-center gap-1">
-          <span className="truncate text-sm font-medium">{player.name}</span>
+          <PlayerName
+            id={player.id}
+            name={player.name}
+            className="truncate py-1 text-sm font-medium"
+          />
           <CapBadge playerId={player.id} />
         </span>
-      </button>
+      </div>
 
       <DropdownMenu>
         <DropdownMenuTrigger

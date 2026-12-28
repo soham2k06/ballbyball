@@ -30,22 +30,20 @@ function Column({
   title,
   rows,
 }: {
+  /** Read by screen readers only; the figures make it clear on screen. */
   title: string;
   rows: { id: string; name: string; main: string; sub: string }[];
 }) {
   return (
     <div className="min-w-0 py-2">
-      <h3 className="px-3 pb-1 text-[11px] font-bold uppercase tracking-wide text-muted-foreground">
-        {title}
-      </h3>
-      <ul>
+      <ul aria-label={title}>
         {rows.map((r) => (
           <li
             key={r.id}
-            className="relative flex items-baseline justify-between gap-2 px-3 py-1.5 text-sm"
+            className="flex items-baseline justify-between gap-2 px-3 py-1.5 text-sm"
           >
             <span className="flex min-w-0 items-center gap-1">
-              <PlayerName id={r.id} name={r.name} fill className="truncate" />
+              <PlayerName id={r.id} name={r.name} className="truncate" />
               <CapBadge playerId={r.id} />
             </span>
             <span className="shrink-0 tabular-nums">

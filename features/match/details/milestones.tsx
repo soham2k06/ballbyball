@@ -61,10 +61,7 @@ function Milestones({
         {(showAll ? milestones : milestones.slice(0, TOP)).map((m) => {
           const { icon: Icon, tone } = KIND[m.kind];
           return (
-            <li
-              key={m.id}
-              className="relative flex items-center gap-3 px-3 py-2.5"
-            >
+            <li key={m.id} className="flex items-center gap-3 px-3 py-2.5">
               <span
                 aria-hidden
                 className={cn(
@@ -79,12 +76,7 @@ function Milestones({
                   {m.playerIds.map((id, i) => (
                     <Fragment key={id}>
                       {i > 0 && " & "}
-                      {/* A stand has two names, so each is its own target. */}
-                      <PlayerName
-                        id={id}
-                        name={nameOf(id)}
-                        fill={m.playerIds.length === 1}
-                      />
+                      <PlayerName id={id} name={nameOf(id)} />
                     </Fragment>
                   ))}
                   {m.playerIds.length === 1 && (

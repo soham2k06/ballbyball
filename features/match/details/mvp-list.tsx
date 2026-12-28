@@ -40,7 +40,7 @@ function MvpList({
             // A player on both teams has a line for each side.
             <li
               key={`${p.playerId}-${p.team}`}
-              className="relative flex items-center gap-3 px-3 py-2.5"
+              className="flex items-center gap-3 px-3 py-2.5"
             >
               <span
                 className={cn(
@@ -55,7 +55,7 @@ function MvpList({
               <div className="min-w-0 flex-1">
                 <div className="flex items-baseline justify-between gap-2">
                   <p className="truncate text-sm font-medium">
-                    <PlayerName id={p.playerId} name={p.name} fill />
+                    <PlayerName id={p.playerId} name={p.name} />
                     <CapBadge playerId={p.playerId} className="mx-1" />{" "}
                     <span className="text-xs font-normal text-muted-foreground">
                       ({p.team})

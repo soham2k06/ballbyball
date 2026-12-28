@@ -3,8 +3,15 @@ import { Link } from "@tanstack/react-router";
 import { Edit, Eye, MoreVertical, Play, Trash2 } from "lucide-react";
 
 import { useCanEdit } from "@/lib/hooks/use-can-edit";
+import { useOwnerRef } from "@/lib/hooks/use-owner-ref";
 import { matchSetup } from "@/lib/hooks/use-scorer";
-import { currentInnings, oversStr, replay, resultOf, round } from "@/lib/scoring";
+import {
+  currentInnings,
+  oversStr,
+  replay,
+  resultOf,
+  round,
+} from "@/lib/scoring";
 import { cn } from "@/lib/utils";
 import { UpdateMatchSchema } from "@/lib/validation/match";
 import { useUserRef } from "@/lib/hooks/use-user-ref";
@@ -18,6 +25,8 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+
+import ShareMatchButton from "@/features/match/share-match-button";
 
 type Team = { teams: { id: string }[] };
 
@@ -37,6 +46,7 @@ const dateFmt = new Intl.DateTimeFormat("en-IN", {
 
 function MatchCard({ match, setMatchToDelete, setMatchToUpdate }: MatchProps) {
   const userRef = useUserRef();
+  const ownerRef = useOwnerRef();
   const { canEdit } = useCanEdit();
 
   const state =
@@ -108,41 +118,53 @@ function MatchCard({ match, setMatchToDelete, setMatchToUpdate }: MatchProps) {
           {dateFmt.format(new Date(match.createdAt))} · {match.overs} ov
         </span>
 
-        {canEdit && (
-          <DropdownMenu>
-            <DropdownMenuTrigger
-              render={
-                <Button
-                  size="icon"
-                  variant="ghost"
-                  className="-mr-2 ml-auto size-8 shrink-0"
-                  aria-label={`More actions for ${match.name}`}
-                />
-              }
-            >
-              <MoreVertical size={16} />
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              <DropdownMenuItem
-                onClick={() =>
-                  setMatchToUpdate({
-                    ...match,
-                    teamIds: match.teams.map((t) => t.id),
-                  })
+        <div className="-mr-2 ml-auto flex shrink-0 items-center">
+          {/* The card image needs both teams. */}
+          {state && (
+            <ShareMatchButton
+              matchId={match.id}
+              matchName={match.name}
+              ownerRef={ownerRef}
+              result={result?.text}
+              className="size-8"
+            />
+          )}
+          {canEdit && (
+            <DropdownMenu>
+              <DropdownMenuTrigger
+                render={
+                  <Button
+                    size="icon"
+                    variant="ghost"
+                    className="size-8 shrink-0"
+                    aria-label={`More actions for ${match.name}`}
+                  />
                 }
               >
-                <Edit /> Edit
-              </DropdownMenuItem>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem
-                variant="destructive"
-                onClick={() => setMatchToDelete(match.id)}
-              >
-                <Trash2 /> Delete
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-        )}
+                <MoreVertical size={16} />
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuItem
+                  onClick={() =>
+                    setMatchToUpdate({
+                      ...match,
+                      teamIds: match.teams.map((t) => t.id),
+                    })
+                  }
+                >
+                  <Edit /> Edit
+                </DropdownMenuItem>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem
+                  variant="destructive"
+                  onClick={() => setMatchToDelete(match.id)}
+                >
+                  <Trash2 /> Delete
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          )}
+        </div>
       </div>
 
       <Link
@@ -188,7 +210,11 @@ function MatchCard({ match, setMatchToDelete, setMatchToUpdate }: MatchProps) {
                     {so && (
                       <span
                         className="mr-1.5 rounded bg-muted px-1 py-px text-[11px] font-medium text-muted-foreground"
-                        title={state.superOvers.length > 1 ? `Super over ${so.round}` : "Super over"}
+                        title={
+                          state.superOvers.length > 1
+                            ? `Super over ${so.round}`
+                            : "Super over"
+                        }
                       >
                         SO {so.balls.length ? `${so.runs}/${so.wickets}` : "–"}
                       </span>
@@ -230,7 +256,9 @@ function MatchCard({ match, setMatchToDelete, setMatchToUpdate }: MatchProps) {
                 : " ")}
         </p>
         {match.scoredByName && (
-          <p className="mt-1 text-xs text-muted-foreground">Scored by {match.scoredByName}</p>
+          <p className="mt-1 text-xs text-muted-foreground">
+            Scored by {match.scoredByName}
+          </p>
         )}
       </Link>
 

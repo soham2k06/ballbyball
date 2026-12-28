@@ -54,12 +54,9 @@ export const useOpenProfile = () => useContext(OpenProfileContext);
 export function PlayerName({
   id,
   name,
-  fill,
   className,
   children,
 }: ProfilePlayer & {
-  /** Makes the whole closest `relative` parent tappable, not just the name. */
-  fill?: boolean;
   className?: string;
   /** Shown instead of the plain name. */
   children?: ReactNode;
@@ -72,10 +69,7 @@ export function PlayerName({
       aria-haspopup="dialog"
       onClick={() => open({ id, name })}
       className={cn(
-        "text-left underline-offset-4 hover:underline focus-visible:outline-none",
-        fill
-          ? "after:absolute after:inset-0 after:content-[''] focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-ring"
-          : "rounded-sm focus-visible:ring-2 focus-visible:ring-ring",
+        "rounded-sm text-left underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
         className,
       )}
     >

@@ -5,13 +5,14 @@ import {
   battingLine,
   battingOrder,
   bowlingLine,
-  dismissalText,
+  dismissalParts,
   fallOfWickets,
   isRetirement,
   oversStr,
   partnerships,
   type InningsState,
   type Partnership,
+  type Wicket,
 } from "@/lib/scoring";
 import { cn } from "@/lib/utils";
 import type { PlayerSimplified } from "@/types";
@@ -53,6 +54,24 @@ export function InningsHeader({ innings }: { innings: InningsState }) {
   );
 }
 
+/** How they got out, with the bowler's and fielder's names opening their profiles. */
+function Dismissal({
+  wicket,
+  bowlerId,
+  nameOf,
+}: {
+  wicket: Pick<Wicket, "kind" | "fielderId">;
+  bowlerId: string;
+  nameOf: NameOf;
+}) {
+  const ids = { bowler: bowlerId, fielder: wicket.fielderId };
+  return dismissalParts(wicket.kind, !!wicket.fielderId).map((part, i) => {
+    if (typeof part === "string") return part;
+    const id = ids[part.who]!;
+    return <PlayerName key={i} id={id} name={nameOf(id)} />;
+  });
+}
+
 export function BattingCard({
   innings,
   nameOf,
@@ -73,8 +92,7 @@ export function BattingCard({
   const { extras } = innings;
 
   return (
-    <section>
-      <SectionHead>Batting</SectionHead>
+    <section aria-label="Batting">
       <table className="w-full table-fixed text-sm">
         <thead>
           <tr className="border-b text-xs text-muted-foreground">
@@ -96,19 +114,15 @@ export function BattingCard({
             const d = line.dismissal;
             return (
               <tr key={id} className="border-b align-middle last:border-0">
-                <td className="relative px-3 py-2">
+                <td className="px-3 py-2">
                   <p className={cn("truncate font-medium", notOut && "text-primary")}>
-                    <PlayerName id={id} name={nameOf(id)} fill />
+                    <PlayerName id={id} name={nameOf(id)} />
                     {notOut && "*"}
                     <CapBadge playerId={id} className="ml-1" />
                   </p>
                   <p className="truncate text-xs text-muted-foreground">
                     {d
-                      ? dismissalText(
-                          d.wicket.kind,
-                          nameOf(d.bowlerId),
-                          d.wicket.fielderId ? nameOf(d.wicket.fielderId) : null,
-                        )
+                      ? <Dismissal wicket={d.wicket} bowlerId={d.bowlerId} nameOf={nameOf} />
                       : retired
                         ? "retired hurt"
                         : "not out"}
@@ -175,8 +189,7 @@ export function BowlingCard({ innings, nameOf }: { innings: InningsState; nameOf
   const fow = fallOfWickets(innings.balls);
 
   return (
-    <section>
-      <SectionHead>Bowling</SectionHead>
+    <section aria-label="Bowling" className="pt-3">
       <table className="w-full table-fixed text-sm">
         <thead>
           <tr className="border-b text-xs text-muted-foreground">
@@ -193,8 +206,8 @@ export function BowlingCard({ innings, nameOf }: { innings: InningsState; nameOf
             const line = bowlingLine(innings.balls, id);
             return (
               <tr key={id} className="border-b last:border-0">
-                <td className="relative truncate px-3 py-2.5 font-medium">
-                  <PlayerName id={id} name={nameOf(id)} fill />
+                <td className="truncate px-3 py-2.5 font-medium">
+                  <PlayerName id={id} name={nameOf(id)} />
                   <CapBadge playerId={id} className="ml-1" />
                 </td>
                 <td className={cn(NUM, "py-2.5")}>{oversStr(line.balls)}</td>
@@ -221,7 +234,10 @@ export function BowlingCard({ innings, nameOf }: { innings: InningsState; nameOf
                   {w.score}/{w.wicketNo}
                 </span>{" "}
                 <span className="text-muted-foreground">
-                  {abbreviateName(nameOf(w.playerOutId))}, {oversStr(w.legalBalls, true)}
+                  <PlayerName id={w.playerOutId} name={nameOf(w.playerOutId)}>
+                    {abbreviateName(nameOf(w.playerOutId))}
+                  </PlayerName>
+                  , {oversStr(w.legalBalls, true)}
                 </span>
               </li>
             ))}
@@ -249,9 +265,9 @@ function PartnerShare({
 }) {
   if (!batter) return <div />;
   return (
-    <div className={cn("relative min-w-0", align === "right" && "text-right")}>
+    <div className={cn("min-w-0", align === "right" && "text-right")}>
       <p className="truncate font-medium">
-        <PlayerName id={batter.id} name={nameOf(batter.id)} fill />
+        <PlayerName id={batter.id} name={nameOf(batter.id)} />
       </p>
       <p className="text-xs tabular-nums text-muted-foreground">
         <span className="font-semibold text-foreground">{batter.runs}</span> ({batter.balls})

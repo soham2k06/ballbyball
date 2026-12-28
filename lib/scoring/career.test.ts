@@ -13,7 +13,7 @@ import {
   hasBatted,
   type RecordBall,
 } from "./career";
-import { dismissalText, battingOrder } from "./format";
+import { dismissalParts, dismissalText, battingOrder } from "./format";
 import { buildRivalries, dominance } from "./rivalry";
 
 let seq = 0;
@@ -147,6 +147,9 @@ describe("format", () => {
     expect(dismissalText("RUN_OUT", "Amit", "Rahul")).toBe("run out (Rahul)");
     expect(dismissalText("STUMPED", "Amit", "Keeper")).toBe("st Keeper b Amit");
     expect(dismissalText("LBW", "Amit")).toBe("lbw b Amit");
+    expect(dismissalText("CAUGHT", "Amit")).toBe("c ? b Amit");
+    expect(dismissalText("RUN_OUT", "Amit")).toBe("run out");
+    expect(dismissalParts("CAUGHT", true)).toEqual(["c ", { who: "fielder" }, " b ", { who: "bowler" }]);
   });
 
   it("batting order follows first appearance", () => {

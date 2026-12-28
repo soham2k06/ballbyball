@@ -11,30 +11,41 @@ export function abbreviateEntity(input: string) {
   return words.map((w) => w[0]).join("");
 }
 
-/** Scorecard dismissal text, e.g. "c Rahul b Amit", "run out (Rahul)", "lbw b Amit". */
-export function dismissalText(
-  kind: WicketKind,
-  bowler: string,
-  fielder?: string | null,
-) {
+type Credited = "bowler" | "fielder";
+
+/**
+ * Scorecard dismissal, with the players left as placeholders so the scorecard can
+ * make their names tappable: ["c ", {who: "fielder"}, " b ", {who: "bowler"}].
+ */
+export function dismissalParts(kind: WicketKind, hasFielder: boolean): (string | { who: Credited })[] {
+  const bowler = { who: "bowler" } as const;
+  const fielder = hasFielder ? ({ who: "fielder" } as const) : "?";
   switch (kind) {
     case "BOWLED":
-      return `b ${bowler}`;
+      return ["b ", bowler];
     case "LBW":
-      return `lbw b ${bowler}`;
+      return ["lbw b ", bowler];
     case "CAUGHT":
-      return `c ${fielder ?? "?"} b ${bowler}`;
+      return ["c ", fielder, " b ", bowler];
     case "CAUGHT_AND_BOWLED":
-      return `c & b ${bowler}`;
+      return ["c & b ", bowler];
     case "RUN_OUT":
-      return fielder ? `run out (${fielder})` : "run out";
+      return hasFielder ? ["run out (", fielder, ")"] : ["run out"];
     case "STUMPED":
-      return `st ${fielder ?? "?"} b ${bowler}`;
+      return ["st ", fielder, " b ", bowler];
     case "HIT_WICKET":
-      return `hit wkt b ${bowler}`;
+      return ["hit wkt b ", bowler];
     case "RETIRED_HURT":
-      return "retired hurt";
+      return ["retired hurt"];
   }
+}
+
+/** Scorecard dismissal text, e.g. "c Rahul b Amit", "run out (Rahul)", "lbw b Amit". */
+export function dismissalText(kind: WicketKind, bowler: string, fielder?: string | null) {
+  const names = { bowler, fielder };
+  return dismissalParts(kind, !!fielder)
+    .map((p) => (typeof p === "string" ? p : names[p.who]))
+    .join("");
 }
 
 /** Order in which players came out to bat in an innings. */

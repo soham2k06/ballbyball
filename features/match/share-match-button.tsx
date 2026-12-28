@@ -4,6 +4,7 @@ import { Loader2, Share2 } from "lucide-react";
 import { toast } from "sonner";
 
 import { share, shareUrl } from "@/lib/share";
+import { cn } from "@/lib/utils";
 
 import { Button } from "@/components/ui/button";
 
@@ -12,7 +13,7 @@ import { Button } from "@/components/ui/button";
  * phones) with a link to the full match page, or downloads it and copies the
  * link where sharing files isn't supported.
  */
-function ShareCardButton({
+function ShareMatchButton({
   matchId,
   matchName,
   ownerRef,
@@ -45,18 +46,31 @@ function ShareCardButton({
         file: new File([blob], fileName, { type: "image/png" }),
       });
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Couldn't share the match card");
+      toast.error(
+        err instanceof Error ? err.message : "Couldn't share the match card",
+      );
     } finally {
       setBusy(false);
     }
   }
 
   return (
-    <Button onClick={handleShare} disabled={busy} className={className}>
-      {busy ? <Loader2 className="mr-2 size-4 animate-spin" /> : <Share2 className="mr-2 size-4" />}
-      Share card
+    <Button
+      variant="ghost"
+      size="icon"
+      onClick={handleShare}
+      disabled={busy}
+      aria-label={`Share ${matchName}`}
+      title="Share"
+      className={cn("shrink-0", className)}
+    >
+      {busy ? (
+        <Loader2 className="size-4 animate-spin" />
+      ) : (
+        <Share2 className="size-4" />
+      )}
     </Button>
   );
 }
 
-export default ShareCardButton;
+export default ShareMatchButton;

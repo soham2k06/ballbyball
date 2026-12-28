@@ -18,11 +18,13 @@ interface BatsmanScoresProps {
 export const ROW = "grid grid-cols-[minmax(0,1fr)_2rem_2rem_2rem_2rem_2.75rem] items-center gap-x-1 px-3";
 export const HEAD = "text-[11px] font-bold uppercase tracking-wide text-muted-foreground";
 
-/** Name column on the left, then the stat columns. */
+/** Stat column names. The title is for screen readers only; the columns make it clear on screen. */
 export function TableHead({ title, cols }: { title: string; cols: string[] }) {
   return (
     <div className={cn(ROW, HEAD, "pb-0.5 text-right")}>
-      <span className="text-left">{title}</span>
+      <span>
+        <span className="sr-only">{title}</span>
+      </span>
       {cols.map((c) => (
         <span key={c}>{c}</span>
       ))}
@@ -46,7 +48,7 @@ export function PlayerRow({
   label: string;
   children: React.ReactNode;
 }) {
-  if (!onSelect) return <div className={cn(ROW, PLAYER_ROW, "relative")}>{children}</div>;
+  if (!onSelect) return <div className={cn(ROW, PLAYER_ROW)}>{children}</div>;
   return (
     <button
       type="button"
@@ -62,7 +64,7 @@ export function PlayerRow({
 /** The name opens the player's profile, unless the row is already a button that does something else. */
 export function NameCell({ plain, ...props }: { id: string; name: string; plain: boolean; className: string }) {
   if (plain) return <span className={props.className}>{props.name}</span>;
-  return <PlayerName fill {...props} />;
+  return <PlayerName {...props} />;
 }
 
 function BatsmanScores({ players, lineup, balls, onSelect }: BatsmanScoresProps) {
