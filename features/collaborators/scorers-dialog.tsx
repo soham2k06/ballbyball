@@ -17,6 +17,7 @@ import {
   useRemoveCollaborator,
   useResetInvite,
 } from "@/api-hooks/use-collaborators";
+import { track } from "@/lib/analytics";
 import { share } from "@/lib/share";
 import { abbreviateEntity } from "@/lib/utils";
 
@@ -93,6 +94,7 @@ function ScorersDialog({
     if (!token) return;
     try {
       await share({
+        content: "invite_link",
         title: "Score with me on BallByBall",
         text: "Join to score matches on my BallByBall profile",
         url: inviteUrl(token),
@@ -106,6 +108,7 @@ function ScorersDialog({
     if (!token) return;
     await navigator.clipboard.writeText(inviteUrl(token));
     toast.success("Invite link copied");
+    track("content_shared", { content: "invite_link", method: "copy" });
   }
 
   return (

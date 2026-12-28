@@ -1,6 +1,8 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { Link, type ErrorComponentProps } from "@tanstack/react-router";
+
+import { trackError } from "@/lib/analytics";
 
 import { Button, buttonVariants } from "@/components/ui/button";
 import {
@@ -16,6 +18,8 @@ export default function ErrorPage({
 }: ErrorComponentProps) {
   const error = thrown instanceof Error ? thrown : new Error(String(thrown));
   const [errCopied, setErrCopied] = useState(false);
+
+  useEffect(() => trackError(thrown), [thrown]);
 
   const copyError = () => {
     navigator.clipboard.writeText(error.message + " " + error.stack);

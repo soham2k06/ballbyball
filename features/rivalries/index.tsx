@@ -1,3 +1,5 @@
+import { useEffect } from "react";
+
 import { Swords } from "lucide-react";
 import { useQueryState } from "nuqs";
 
@@ -5,6 +7,7 @@ import { useRivalries } from "@/api-hooks/use-rivalries";
 import { usePlayers } from "@/lib/hooks";
 import { useOwnerRef } from "@/lib/hooks/use-owner-ref";
 import { useUserRef } from "@/lib/hooks/use-user-ref";
+import { track } from "@/lib/analytics";
 import { shareUrl } from "@/lib/share";
 
 import DatePicker from "../records/date-picker";
@@ -37,6 +40,14 @@ function RivalriesList() {
     enabled: !pending,
   });
   const hasQuery = !!player || !!batsman || !!bowler || !!allState;
+
+  useEffect(() => {
+    if (pending || !hasQuery) return;
+    const by = Object.entries({ player, batsman, bowler, all: allState })
+      .filter(([, v]) => v)
+      .map(([k]) => k);
+    track("rivalries_searched", { by, filtered_by_date: !!date });
+  }, [pending, hasQuery, player, batsman, bowler, allState, date]);
 
   return (
     <div className="w-full">

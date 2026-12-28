@@ -40,6 +40,7 @@ function ShareMatchButton({
       const blob = await res.blob();
       const fileName = `${matchName.replace(/[^\w-]+/g, "-").replace(/^-|-$/g, "") || "match"}.png`;
       await share({
+        content: "match_card",
         title: matchName,
         text: `${matchName}${result ? `: ${result}` : ""}. Full scorecard and stats:`,
         url: shareUrl(`/match/${matchId}`, ownerRef),

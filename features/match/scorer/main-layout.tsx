@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { useMatchRivalries } from "@/api-hooks/use-match-rivalries";
 import { useRecords } from "@/api-hooks/use-records";
 import { StatsOpenProvider } from "@/contexts/stats-open-context";
+import { track } from "@/lib/analytics";
 import { useScorer } from "@/lib/hooks/use-scorer";
 import {
   allTimeBests,
@@ -87,6 +88,21 @@ function ScorerLayout({ match, userRef, readOnly }: { match: MatchExtended; user
   const history = useMatchRivalries(match, !readOnly);
   const pairs = useMemo(() => (history ? withMatch(history, statBalls) : []), [history, statBalls]);
   const [hiddenBattles, setHiddenBattles] = useState<number[]>([]);
+
+  useEffect(() => {
+    track("match_opened", {
+      match_id: match.id,
+      mode: readOnly ? "view" : "score",
+      status: ended ? "finished" : balls.length ? "live" : "not_started",
+      overs: match.overs,
+    });
+  }, [match.id]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const inConflict = sync.status === "conflict";
+  useEffect(() => {
+    if (inConflict)
+      track("sync_conflict_shown", { match_id: match.id, pending_balls: sync.pendingBalls });
+  }, [inConflict]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Announce innings / match completion when it happens (not on load).
   const prev = useRef({ current: state.current, isOver: state.isOver, ready: scorer.ready });

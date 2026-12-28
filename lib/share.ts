@@ -1,6 +1,11 @@
 import { toast } from "sonner";
 
+import { track } from "@/lib/analytics";
+import type { AnalyticsEvents } from "@/lib/analytics/events";
+
 interface ShareInput {
+  /** What's being shared, for analytics. */
+  content: AnalyticsEvents["content_shared"]["content"];
   title: string;
   text: string;
   /** Absolute link to open the full view. */
@@ -33,16 +38,18 @@ function download(file: File) {
  * Opens the native share sheet with the text and link (plus the image when given).
  * Where sharing isn't supported, the image is downloaded and the text copied instead.
  */
-export async function share({ title, text, url, file }: ShareInput) {
+export async function share({ content, title, text, url, file }: ShareInput) {
   // Many apps (WhatsApp included) drop `url` when files are attached, so the link rides in the text.
   const message = `${text}\n${url}`;
   try {
     if (file && navigator.canShare?.({ files: [file] })) {
       await navigator.share({ files: [file], title, text: message });
+      track("content_shared", { content, method: "native" });
       return;
     }
     if (!file && navigator.share) {
       await navigator.share({ title, text, url });
+      track("content_shared", { content, method: "native" });
       return;
     }
   } catch (err) {
@@ -54,6 +61,7 @@ export async function share({ title, text, url, file }: ShareInput) {
   if (file) download(file);
   if (await copy(message)) toast.success(file ? "Image saved, link copied" : "Link copied");
   else if (!file) throw new Error("Couldn't share or copy the link");
+  track("content_shared", { content, method: file ? "download" : "copy" });
 }
 
 /** Absolute app link that opens for anyone, carrying the owner's `?u=` ref. */

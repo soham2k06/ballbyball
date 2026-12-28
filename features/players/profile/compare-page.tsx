@@ -1,3 +1,5 @@
+import { useEffect } from "react";
+
 import { Link } from "@tanstack/react-router";
 
 import { Users } from "lucide-react";
@@ -6,6 +8,7 @@ import { parseAsString, useQueryStates } from "nuqs";
 import { usePlayerMatches } from "@/api-hooks/use-player-matches";
 import { usePlayerStats } from "@/api-hooks/use-player-stats";
 import { useRecords } from "@/api-hooks/use-records";
+import { track } from "@/lib/analytics";
 import { usePlayers } from "@/lib/hooks";
 import { useUserRef } from "@/lib/hooks/use-user-ref";
 import { rivalLines } from "@/lib/scoring";
@@ -260,6 +263,9 @@ function ComparePage() {
     b: parseAsString,
   });
   const { players } = usePlayers();
+  useEffect(() => {
+    if (a && b) track("players_compared");
+  }, [a, b]);
   const first = useSide(a);
   const second = useSide(b);
   const nameOf = (id: string | null) =>

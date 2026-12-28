@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import axios from "axios";
 
+import { track } from "@/lib/analytics";
 import { useAppSession } from "@/lib/auth/use-session";
 import { queryKeys } from "@/lib/query-keys";
 import type {
@@ -26,8 +27,10 @@ export function useResetInvite() {
   return useMutation({
     mutationFn: async () =>
       (await axios.post<{ token: string }>("/api/collaborators/invite")).data,
-    onSuccess: () =>
-      qc.invalidateQueries({ queryKey: queryKeys.collaborators }),
+    onSuccess: () => {
+      track("invite_link_created");
+      return qc.invalidateQueries({ queryKey: queryKeys.collaborators });
+    },
   });
 }
 
@@ -36,8 +39,10 @@ export function useDisableInvite() {
   return useMutation({
     mutationFn: async () =>
       (await axios.delete("/api/collaborators/invite")).data,
-    onSuccess: () =>
-      qc.invalidateQueries({ queryKey: queryKeys.collaborators }),
+    onSuccess: () => {
+      track("invite_link_disabled");
+      return qc.invalidateQueries({ queryKey: queryKeys.collaborators });
+    },
   });
 }
 
@@ -47,8 +52,10 @@ export function useRemoveCollaborator() {
   return useMutation({
     mutationFn: async (id: string) =>
       (await axios.delete(`/api/collaborators/${id}`)).data,
-    onSuccess: () =>
-      qc.invalidateQueries({ queryKey: queryKeys.collaborators }),
+    onSuccess: () => {
+      track("collaborator_removed");
+      return qc.invalidateQueries({ queryKey: queryKeys.collaborators });
+    },
   });
 }
 
@@ -66,7 +73,9 @@ export function useAcceptInvite(token: string) {
   return useMutation({
     mutationFn: async () =>
       (await axios.post<{ ownerCode: string }>(`/api/invite/${token}`)).data,
-    onSuccess: () =>
-      qc.invalidateQueries({ queryKey: queryKeys.collaborators }),
+    onSuccess: () => {
+      track("invite_accepted");
+      return qc.invalidateQueries({ queryKey: queryKeys.collaborators });
+    },
   });
 }

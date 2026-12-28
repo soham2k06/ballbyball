@@ -72,6 +72,7 @@ function RivalryCard({
       if (!res.ok) throw new Error("Couldn't create the rivalry card");
       const fileName = `${title.replace(/[^\w-]+/g, "-").replace(/^-|-$/g, "") || "rivalry"}.png`;
       await share({
+        content: "rivalry_card",
         title,
         text: rivalryText(rivalry, inMatch),
         url: shareUrl!,

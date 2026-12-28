@@ -6,6 +6,7 @@ import {
   type ReactNode,
 } from "react";
 
+import { track } from "@/lib/analytics";
 import { cn } from "@/lib/utils";
 
 import PlayerMatches from "@/features/players/stats/player-matches";
@@ -28,6 +29,7 @@ export function PlayerProfileProvider({ children }: { children: ReactNode }) {
   const show = useCallback((next: ProfilePlayer) => {
     setPlayer(next);
     setOpen(true);
+    track("player_profile_opened");
   }, []);
 
   return (

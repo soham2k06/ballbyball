@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { Target, Undo2 } from "lucide-react";
 import { toast } from "sonner";
 
+import { track } from "@/lib/analytics";
 import { deleteCookie, getCookie, setCookie } from "@/lib/cookies";
 import { haptic, hapticForBall } from "@/lib/haptics";
 import { currentOver, inningsTotals, teamMilestones } from "@/lib/scoring";
@@ -95,6 +96,7 @@ function ScorerLayout() {
   /** Records a new ball, with a buzz and any milestone it brings up. */
   function add(ball: BallView) {
     const next = [...balls, ball];
+    if (!balls.length) track("instant_scoring_started", { chasing: chaseMode });
     update(next);
     const events = teamMilestones(next, {
       anonymous: true,
@@ -131,6 +133,7 @@ function ScorerLayout() {
     setTotalOvers(o);
     setCookie("chase_target", String(t));
     setCookie("chase_overs", String(o));
+    track("instant_target_set", { target: t, overs: o });
     setShowChaseSetup(false);
   };
 
@@ -171,6 +174,7 @@ function ScorerLayout() {
             <DangerActions
               handleRestart={() => {
                 toast.dismiss(MILESTONE_TOAST_ID);
+                track("instant_scoring_restarted", { balls: balls.length });
                 update([]);
               }}
               backLink="/"

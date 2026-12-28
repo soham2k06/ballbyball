@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
+import { track } from "@/lib/analytics";
 import { refreshAfterMatchChanged } from "@/lib/query-refresh";
 import {
   addBall,
@@ -70,6 +71,7 @@ const noopSubscribe = () => () => {};
  */
 export function useScorer(match: MatchExtended, readOnly = false, userRef: string | null = null) {
   const qc = useQueryClient();
+  const matchId = match.id;
   const [sync, setSync] = useState<MatchSync | null>(null);
 
   // Created in an effect (not during render) so that React strict mode's
@@ -177,13 +179,19 @@ export function useScorer(match: MatchExtended, readOnly = false, userRef: strin
     () => ({
       score: (input: BallInput) => apply((d) => addBall(setup, d, input)),
       retire: (playerId: string) => apply((d) => retire(setup, d, playerId)),
-      undo: () => apply((d) => undo(setup, d)),
+      undo: () => {
+        const last = sync?.data.balls.at(-1);
+        if (!apply((d) => undo(setup, d))) return false;
+        if (last) track("ball_undone", { match_id: matchId, innings: last.innings });
+        return true;
+      },
       selectBatsmen: (ids: string[]) => apply((d) => selectBatsmen(setup, d, ids)),
       selectBowler: (id: string) => apply((d) => selectBowler(setup, d, id)),
       setBatsmen: (strikerId: string | null, nonStrikerId: string | null) =>
         apply((d) => setBatsmen(setup, d, strikerId, nonStrikerId)),
       swapStrike: () => apply((d) => swapStrike(d)),
       restart: () => {
+        track("match_restarted", { match_id: matchId, balls: sync?.data.balls.length ?? 0 });
         setSuperOvers(0);
         return apply(() => ({ balls: [], lineup: EMPTY_LINEUP }));
       },
@@ -193,12 +201,14 @@ export function useScorer(match: MatchExtended, readOnly = false, userRef: strin
         const now = replay(setup, sync.data.balls);
         if (!canStartSuperOver(now)) return false;
         setSuperOvers(now.superOvers.length + 1);
+        track("super_over_started", { match_id: matchId });
         return true;
       },
       retrySync: () => sync?.retryNow(),
       keepLocal: async () => {
         try {
           await sync?.keepLocal();
+          track("sync_conflict_resolved", { match_id: matchId, kept: "local" });
         } catch {
           toast.error("Couldn't reach the server. Try again when online.");
         }
@@ -206,12 +216,13 @@ export function useScorer(match: MatchExtended, readOnly = false, userRef: strin
       useServer: async () => {
         try {
           await sync?.useServer();
+          track("sync_conflict_resolved", { match_id: matchId, kept: "server" });
         } catch {
           toast.error("Couldn't reach the server. Try again when online.");
         }
       },
     }),
-    [apply, setup, sync],
+    [apply, setup, sync, matchId],
   );
 
   return {

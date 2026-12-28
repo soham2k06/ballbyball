@@ -1,5 +1,7 @@
 import { useQueryState } from "nuqs";
 
+import { track } from "@/lib/analytics";
+
 import BattingRecords from "@/features/records/batting-records";
 import BowlingRecords from "@/features/records/bowling-records";
 import DatePicker from "@/features/records/date-picker";
@@ -18,7 +20,10 @@ function RecordsList() {
     <Tabs
       defaultValue="runs"
       value={tab ?? "runs"}
-      onValueChange={(val) => setTab(val)}
+      onValueChange={(val) => {
+        setTab(val);
+        track("records_tab_viewed", { tab: String(val) });
+      }}
     >
       <div className="mb-4 space-y-2 sm:flex sm:items-center sm:justify-between sm:gap-2 sm:space-y-0">
         <TabsList className="grid h-auto w-full grid-cols-4 sm:inline-grid sm:w-auto">
@@ -36,12 +41,24 @@ function RecordsList() {
           </TabsTrigger>
         </TabsList>
         <div className="grid grid-cols-2 gap-2 sm:flex">
-          <DatePicker date={date} setDate={setDate} />
+          <DatePicker
+            date={date}
+            setDate={(next) => {
+              setDate(next);
+              track("records_filtered", { filter: "date", value: next ?? "all" });
+            }}
+          />
           <Select
             aria-label="Matches to include"
             className="h-9 px-2 sm:w-40"
             value={matches ?? "all"}
-            onChange={(e) => setMatches(e.target.value)}
+            onChange={(e) => {
+              setMatches(e.target.value);
+              track("records_filtered", {
+                filter: "matches",
+                value: e.target.value,
+              });
+            }}
           >
             <option value="all">All matches</option>
             <option value="5">Last 5 matches</option>

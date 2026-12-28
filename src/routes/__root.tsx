@@ -14,6 +14,7 @@ import "@fontsource/lato/400.css";
 
 import { getSession } from "@/lib/auth/session.functions";
 
+import AnalyticsTracker from "@/components/analytics-tracker";
 import { Provider } from "@/components/providers";
 
 import "../styles.css";
@@ -178,9 +179,18 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       ],
     }),
     shellComponent: RootDocument,
-    component: Outlet,
+    component: Root,
   },
 );
+
+function Root() {
+  return (
+    <>
+      <AnalyticsTracker />
+      <Outlet />
+    </>
+  );
+}
 
 function RootDocument({ children }: { children: ReactNode }) {
   return (

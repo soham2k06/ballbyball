@@ -12,6 +12,8 @@ import {
   X,
 } from "lucide-react";
 
+import { track } from "@/lib/analytics";
+import type { AnalyticsEvents } from "@/lib/analytics/events";
 import { useStatsOpenContext } from "@/contexts/stats-open-context";
 import { haptic, hapticsEnabled, setHapticsEnabled } from "@/lib/haptics";
 import { useSwipeSelect } from "@/lib/hooks/use-swipe";
@@ -185,7 +187,11 @@ function StatsAndSettings({ match, scorer, readOnly }: StatsAndSettingsProps) {
     .map((id) => `${nameOf(id)}${id === data.lineup.strikerId ? "*" : ""}`)
     .join(", ");
 
-  const openStat = (show: (o: boolean) => void) => () => show(true);
+  const openStat =
+    (stat: AnalyticsEvents["match_stat_opened"]["stat"], show: (o: boolean) => void) => () => {
+      track("match_stat_opened", { stat });
+      show(true);
+    };
 
   return (
     <>
@@ -279,25 +285,25 @@ function StatsAndSettings({ match, scorer, readOnly }: StatsAndSettingsProps) {
                   icon={<ListOrdered className="size-[18px]" />}
                   title="Over summaries"
                   subtitle="Every over, ball by ball"
-                  onClick={openStat(handleShowOverSummaries)}
+                  onClick={openStat("over_summaries", handleShowOverSummaries)}
                 />
                 <SettingsRow
                   icon={<LineChart className="size-[18px]" />}
                   title="Worm chart"
                   subtitle="Both innings, run by run"
-                  onClick={openStat(handleShowWormChart)}
+                  onClick={openStat("worm_chart", handleShowWormChart)}
                 />
                 <SettingsRow
                   icon={<BarChartBig className="size-[18px]" />}
                   title="Run rate"
                   subtitle="Runs and wickets per over"
-                  onClick={openStat(handleShowRunrateChart)}
+                  onClick={openStat("run_rate", handleShowRunrateChart)}
                 />
                 <SettingsRow
                   icon={<Swords className="size-[18px]" />}
                   title="Rivalries"
                   subtitle="Batter vs bowler match-ups"
-                  onClick={openStat(handleShowPlayerRivalries)}
+                  onClick={openStat("rivalries", handleShowPlayerRivalries)}
                 />
               </SettingsGroup>
             </div>

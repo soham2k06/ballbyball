@@ -1,6 +1,8 @@
 import { Check, Monitor, Moon, Sun } from "lucide-react";
 import { useTheme } from "next-themes";
 
+import { track } from "@/lib/analytics";
+
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -26,7 +28,13 @@ export default function DarkModeToggle() {
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="min-w-[9rem]">
         {options.map(({ value, label, icon: Icon }) => (
-          <DropdownMenuItem key={value} onClick={() => setTheme(value)}>
+          <DropdownMenuItem
+            key={value}
+            onClick={() => {
+              setTheme(value);
+              track("theme_changed", { theme: value });
+            }}
+          >
             <Icon /> {label}
             {theme === value && <Check className="ml-auto !text-primary" />}
           </DropdownMenuItem>

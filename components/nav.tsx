@@ -5,6 +5,7 @@ import { Link, useLocation, useNavigate } from "@tanstack/react-router";
 import { Eye, Link2, LogOut, Menu, PenLine, Users, X } from "lucide-react";
 import { toast } from "sonner";
 
+import { track } from "@/lib/analytics";
 import { signOut } from "@/lib/auth/client";
 import { useAppSession } from "@/lib/auth/use-session";
 import { navItems } from "@/lib/constants";
@@ -66,6 +67,7 @@ function Nav() {
     const link = own ? shareUrl(pathname, code, params) : shareUrl("/", code);
     navigator.clipboard.writeText(link);
     toast.success("Link copied to clipboard");
+    track("content_shared", { content: "profile_link", method: "copy" });
   }
 
   return (

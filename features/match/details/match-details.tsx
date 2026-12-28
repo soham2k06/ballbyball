@@ -13,6 +13,7 @@ import {
   type Lineup,
   type MatchState,
 } from "@/lib/scoring";
+import { track } from "@/lib/analytics";
 import { shareUrl } from "@/lib/share";
 import { cn } from "@/lib/utils";
 import type { MatchExtended } from "@/types";
@@ -173,7 +174,10 @@ function MatchDetails({
         }
       />
 
-      <Tabs defaultValue="summary">
+      <Tabs
+        defaultValue="summary"
+        onValueChange={(tab) => track("match_tab_viewed", { tab: String(tab) })}
+      >
         <TabsList className="sticky top-0 z-20 flex h-auto w-full justify-start overflow-x-auto overflow-y-hidden rounded-none border-b bg-background p-0">
           {TABS.map((t) => (
             <TabsTrigger
