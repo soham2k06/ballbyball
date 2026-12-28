@@ -17,6 +17,7 @@ import { shareUrl } from "@/lib/share";
 import { cn } from "@/lib/utils";
 import type { MatchExtended } from "@/types";
 
+import AlertNote from "@/components/alert-note";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
@@ -90,6 +91,7 @@ function MatchDetails({
   );
   const [oversView, setOversView] = useState("overs");
   const [playersView, setPlayersView] = useState("details");
+  const [confirmUndo, setConfirmUndo] = useState(false);
 
   const result = hasEnded ? resultOf(state, hasEnded) : null;
   const awards = result ? matchAwards(match, state, result) : null;
@@ -132,7 +134,10 @@ function MatchDetails({
           {onUndo && (
             <Button
               variant="outline"
-              onClick={onUndo}
+              // Undoing takes a ball off a finished match; resuming only reopens it.
+              onClick={() =>
+                undoLabel === "Undo" ? setConfirmUndo(true) : onUndo()
+              }
               className="h-10 px-3 text-destructive"
             >
               <Undo2 className="mr-1.5 size-4" />
@@ -140,6 +145,16 @@ function MatchDetails({
             </Button>
           )}
         </div>
+      )}
+
+      {onUndo && (
+        <AlertNote
+          open={confirmUndo}
+          setOpen={setConfirmUndo}
+          onConfirm={onUndo}
+          content="This removes the last ball and opens the match for scoring again. The result and awards go until it's finished once more."
+          noLoading
+        />
       )}
 
       <Scoreboard

@@ -156,8 +156,7 @@ function Career({ kind }: { kind: "batting" | "bowling" }) {
   );
 }
 
-export type ProfileTab =
-  "overview" | "batting" | "bowling" | "matches" | "rivals";
+export type ProfileTab = "overview" | "batting" | "bowling" | "rivals";
 
 /** A tab before its player arrives, built from the same parts so it's the same height. */
 function TabSkeleton({ tab, playerId }: { tab: ProfileTab; playerId: string }) {
@@ -165,10 +164,6 @@ function TabSkeleton({ tab, playerId }: { tab: ProfileTab; playerId: string }) {
     <div aria-busy="true" aria-label="Loading player">
       {tab === "overview" ? (
         <Overview playerId={playerId} />
-      ) : tab === "matches" ? (
-        <SectionCard title="All matches">
-          <MatchList data={[]} isFetching loadingRows={10} userRef={null} />
-        </SectionCard>
       ) : tab === "rivals" ? (
         <Rivals playerId={playerId} records={undefined} />
       ) : (

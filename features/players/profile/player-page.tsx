@@ -10,14 +10,12 @@ import { usePlayerMatches } from "@/api-hooks/use-player-matches";
 import { usePlayerStats } from "@/api-hooks/use-player-stats";
 import { useRecords } from "@/api-hooks/use-records";
 import { useUserRef } from "@/lib/hooks/use-user-ref";
-import type { PlayerMatches } from "@/types";
 
 import { ListEmpty } from "@/components/list-page";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
-import SectionCard from "@/features/match/details/section-card";
-import { MatchList } from "@/features/players/stats/player-matches";
+import PlayerMatches from "@/features/players/stats/player-matches";
 
 import BattingTab from "./batting-tab";
 import BowlingTab from "./bowling-tab";
@@ -26,42 +24,7 @@ import PlayerHero from "./player-hero";
 import TabSkeleton from "./profile-skeleton";
 import Rivals from "./rivals";
 
-const TABS = ["overview", "batting", "bowling", "matches", "rivals"] as const;
-
-/** Shown at a time in the Matches tab. */
-const PAGE = 20;
-
-function MatchesTab({
-  matches,
-  isLoading,
-  userRef,
-}: {
-  matches: PlayerMatches[];
-  isLoading: boolean;
-  userRef: string | null;
-}) {
-  const [shown, setShown] = useState(PAGE);
-  return (
-    <SectionCard title="All matches">
-      <MatchList
-        data={matches.slice(0, shown)}
-        isFetching={isLoading}
-        userRef={userRef}
-      />
-      {matches.length > shown && (
-        <div className="border-t">
-          <Button
-            variant="ghost"
-            className="h-11 w-full rounded-none text-primary"
-            onClick={() => setShown((n) => n + PAGE)}
-          >
-            Show more
-          </Button>
-        </div>
-      )}
-    </SectionCard>
-  );
-}
+const TABS = ["overview", "batting", "bowling", "rivals"] as const;
 
 /** A player's full profile: who they are up top, then one tab per part of their game. */
 function PlayerPage({ playerId }: { playerId: string }) {
@@ -71,6 +34,7 @@ function PlayerPage({ playerId }: { playerId: string }) {
     "tab",
     parseAsStringLiteral(TABS).withDefault("overview"),
   );
+  const [showMatches, setShowMatches] = useState(false);
   const { data, error } = usePlayerStats(playerId);
   const { data: matches = [], isLoading: matchesLoading } =
     usePlayerMatches(playerId);
@@ -104,6 +68,7 @@ function PlayerPage({ playerId }: { playerId: string }) {
         data={ready ? data : undefined}
         matches={matches}
         records={records}
+        onShowMatches={() => setShowMatches(true)}
       />
       <Tabs value={tab} onValueChange={(t) => setTab(t)}>
         <TabsList className="flex h-auto w-full justify-start overflow-x-auto overflow-y-hidden rounded-none border-b bg-transparent p-0">
@@ -131,6 +96,7 @@ function PlayerPage({ playerId }: { playerId: string }) {
                 matchesLoading={matchesLoading}
                 userRef={userRef}
                 onOpenTab={setTab}
+                onShowMatches={() => setShowMatches(true)}
               />
             </TabsContent>
             <TabsContent value="batting" className="mt-4">
@@ -150,19 +116,16 @@ function PlayerPage({ playerId }: { playerId: string }) {
                 insights={insights}
               />
             </TabsContent>
-            <TabsContent value="matches" className="mt-4">
-              <MatchesTab
-                matches={matches}
-                isLoading={matchesLoading}
-                userRef={userRef}
-              />
-            </TabsContent>
             <TabsContent value="rivals" className="mt-4">
               <Rivals playerId={playerId} records={records} />
             </TabsContent>
           </>
         )}
       </Tabs>
+      <PlayerMatches
+        playerId={showMatches ? playerId : undefined}
+        setPlayerMatchesOpen={(id) => setShowMatches(!!id)}
+      />
     </div>
   );
 }

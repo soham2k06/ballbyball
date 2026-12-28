@@ -1,12 +1,14 @@
 import type { ReactNode } from "react";
 
+import { ChevronRight } from "lucide-react";
+
 import type { PlayerMatches, PlayerStats, RecordType } from "@/types";
 import { rankBy, careerBatting, careerBowling } from "@/lib/scoring";
 
 import CapBadge from "@/components/cap-badge";
 import { Initials } from "@/components/list-page";
 
-import { playedStr, winRate } from "./numbers";
+import { playedLine, winRate } from "./numbers";
 import { Blank } from "./stat-blocks";
 
 function Tile({
@@ -30,12 +32,13 @@ function Tile({
   );
 }
 
-/** Who they are and the four numbers that sum them up. */
+/** Who they are, a way into their matches, and the three numbers that sum them up. */
 function PlayerHero({
   playerId,
   data,
   matches,
   records,
+  onShowMatches,
 }: {
   playerId: string;
   /** Undefined while loading. */
@@ -43,6 +46,7 @@ function PlayerHero({
   /** Latest first. */
   matches: PlayerMatches[];
   records: RecordType[] | undefined;
+  onShowMatches: () => void;
 }) {
   const place = (total: (r: RecordType) => number) => {
     const rank = records && rankBy(records, playerId, total);
@@ -64,10 +68,21 @@ function PlayerHero({
             </span>
             <CapBadge playerId={playerId} />
           </h1>
+          <button
+            type="button"
+            aria-haspopup="dialog"
+            disabled={!data}
+            onClick={onShowMatches}
+            className="-ml-1 mt-0.5 flex max-w-full items-center gap-0.5 rounded-md px-1 py-1 text-sm font-medium text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <span className="truncate">
+              {data ? playedLine(data) : <Blank>00 matches played</Blank>}
+            </span>
+            {data && <ChevronRight aria-hidden className="size-4 shrink-0" />}
+          </button>
         </div>
       </div>
-      <div className="grid grid-cols-4 divide-x border-t">
-        <Tile label="Matches" value={data ? playedStr(data) : <Blank />} />
+      <div className="grid grid-cols-3 divide-x border-t">
         <Tile
           label="Runs"
           value={data ? data.batting.runs : <Blank />}

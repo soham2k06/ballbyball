@@ -93,13 +93,15 @@ function OverviewTab({
   matchesLoading,
   userRef,
   onOpenTab,
+  onShowMatches,
 }: {
   playerId: string;
   data: PlayerStats;
   matches: PlayerMatches[];
   matchesLoading: boolean;
   userRef: string | null;
-  onOpenTab: (tab: "batting" | "bowling" | "matches") => void;
+  onOpenTab: (tab: "batting" | "bowling") => void;
+  onShowMatches: () => void;
 }) {
   return (
     <div className="space-y-4">
@@ -163,9 +165,7 @@ function OverviewTab({
           />
           {matches.length > RECENT && (
             <div className="border-t">
-              <More onClick={() => onOpenTab("matches")}>
-                All {matches.length} matches
-              </More>
+              <More onClick={onShowMatches}>All {matches.length} matches</More>
             </div>
           )}
         </SectionCard>
