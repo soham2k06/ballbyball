@@ -1,6 +1,7 @@
 // Deeper numbers for one innings: side-by-side team totals, phases of play, and
 // how each player got their runs or bowled. All derived from the ball log.
 
+import type { RecordBall } from "./career";
 import {
   batsmanRuns,
   isFacedByBatsman,
@@ -83,7 +84,10 @@ export function phaseScore(
 }
 
 /** How a batter scored in one innings. Dots are balls faced without a run off the bat. */
-export function battingDetail(balls: Ball[], playerId: string) {
+export function battingDetail<T extends Omit<RecordBall, "matchId">>(
+  balls: T[],
+  playerId: string,
+) {
   const line = battingLine(balls, playerId);
   const faced = balls.filter(
     (b) => b.batsmanId === playerId && isFacedByBatsman(b),

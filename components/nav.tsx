@@ -77,11 +77,11 @@ function Nav() {
           className="inline-flex items-center gap-2"
         >
           <img src="/logo.png" alt="Logo" width={40} height={40} />
-          <h2 className="hidden text-2xl font-semibold tracking-tighter lg:block">
+          <h2 className="hidden text-2xl font-semibold tracking-tighter xl:block">
             ballbyball.
           </h2>
         </Link>
-        <ul className="hidden md:flex">
+        <ul className="hidden whitespace-nowrap lg:flex">
           {navItems.map((item) => (
             <NavItem key={item.name} to={item.href}>
               {item.name}
@@ -166,7 +166,7 @@ function Nav() {
             ) : (
               <GoogleButton />
             )}
-            <DrawerTrigger className="md:hidden">
+            <DrawerTrigger className="lg:hidden">
               <Menu />
             </DrawerTrigger>
           </div>

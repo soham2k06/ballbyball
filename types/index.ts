@@ -2,7 +2,7 @@ import { Dispatch, SetStateAction } from "react";
 
 import { Match, Player, Team } from "@prisma/client";
 
-import type { Ball, Lineup, RecordBall, Rivalry, WicketKind } from "@/lib/scoring";
+import type { Ball, Lineup, Partner, PlayerInsights, RecordBall, Rivalry, WicketKind } from "@/lib/scoring";
 
 type OverlayStateProps = {
   open: boolean;
@@ -110,6 +110,10 @@ type PlayerStats = {
 };
 
 type RivalStat = { id: string; name: string; runs: number; balls: number; wickets?: number };
+
+type PlayerInsightsResponse = Omit<PlayerInsights, "partners"> & {
+  partners: (Partner & { name: string })[];
+};
 
 type PlayerMatches = {
   id: string;
@@ -237,6 +241,7 @@ export type {
   TeamWithPlayers,
   TeamRecord,
   MatchExtended,
+  PlayerInsightsResponse,
   PlayerMatches,
   PlayerScore,
   PlayerSimplified,

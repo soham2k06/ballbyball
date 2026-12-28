@@ -24,6 +24,7 @@ import { Route as ApiRivalryCardRouteImport } from './routes/api/rivalry-card'
 import { Route as MatchMatchIdRouteImport } from './routes/match/$matchId'
 import { Route as AppInviteTokenRouteImport } from './routes/_app/invite/$token'
 import { Route as AppPlayersPlayerIdRouteImport } from './routes/_app/players_.$playerId'
+import { Route as AppPlayersCompareRouteImport } from './routes/_app/players_.compare'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 import { Route as ApiCollaboratorsIndexRouteImport } from './routes/api/collaborators/index'
 import { Route as ApiCollaboratorsIdRouteImport } from './routes/api/collaborators/$id'
@@ -47,6 +48,7 @@ import { Route as ApiMatchesIdCardRouteImport } from './routes/api/matches/$id/c
 import { Route as ApiMatchesIdRevisionRouteImport } from './routes/api/matches/$id/revision'
 import { Route as ApiMatchesIdRivalriesRouteImport } from './routes/api/matches/$id/rivalries'
 import { Route as ApiMatchesIdSyncRouteImport } from './routes/api/matches/$id/sync'
+import { Route as ApiPlayersInsightsIdRouteImport } from './routes/api/players/insights/$id'
 import { Route as ApiPlayersMatchesIdRouteImport } from './routes/api/players/matches/$id'
 import { Route as ApiPlayersStatsIdRouteImport } from './routes/api/players/stats/$id'
 
@@ -122,6 +124,11 @@ const AppInviteTokenRoute = AppInviteTokenRouteImport.update({
 const AppPlayersPlayerIdRoute = AppPlayersPlayerIdRouteImport.update({
   id: '/players_/$playerId',
   path: '/players/$playerId',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppPlayersCompareRoute = AppPlayersCompareRouteImport.update({
+  id: '/players_/compare',
+  path: '/players/compare',
   getParentRoute: () => AppRoute,
 } as any)
 const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
@@ -239,6 +246,11 @@ const ApiMatchesIdSyncRoute = ApiMatchesIdSyncRouteImport.update({
   path: '/api/matches/$id/sync',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPlayersInsightsIdRoute = ApiPlayersInsightsIdRouteImport.update({
+  id: '/api/players/insights/$id',
+  path: '/api/players/insights/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPlayersMatchesIdRoute = ApiPlayersMatchesIdRouteImport.update({
   id: '/api/players/matches/$id',
   path: '/api/players/matches/$id',
@@ -265,6 +277,7 @@ export interface FileRoutesByFullPath {
   '/match/$matchId': typeof MatchMatchIdRoute
   '/invite/$token': typeof AppInviteTokenRoute
   '/players/$playerId': typeof AppPlayersPlayerIdRoute
+  '/players/compare': typeof AppPlayersCompareRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/collaborators/$id': typeof ApiCollaboratorsIdRoute
   '/api/collaborators/invite': typeof ApiCollaboratorsInviteRoute
@@ -287,6 +300,7 @@ export interface FileRoutesByFullPath {
   '/api/matches/$id/revision': typeof ApiMatchesIdRevisionRoute
   '/api/matches/$id/rivalries': typeof ApiMatchesIdRivalriesRoute
   '/api/matches/$id/sync': typeof ApiMatchesIdSyncRoute
+  '/api/players/insights/$id': typeof ApiPlayersInsightsIdRoute
   '/api/players/matches/$id': typeof ApiPlayersMatchesIdRoute
   '/api/players/stats/$id': typeof ApiPlayersStatsIdRoute
   '/api/matches/$id/': typeof ApiMatchesIdIndexRoute
@@ -306,6 +320,7 @@ export interface FileRoutesByTo {
   '/match/$matchId': typeof MatchMatchIdRoute
   '/invite/$token': typeof AppInviteTokenRoute
   '/players/$playerId': typeof AppPlayersPlayerIdRoute
+  '/players/compare': typeof AppPlayersCompareRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/collaborators/$id': typeof ApiCollaboratorsIdRoute
   '/api/collaborators/invite': typeof ApiCollaboratorsInviteRoute
@@ -328,6 +343,7 @@ export interface FileRoutesByTo {
   '/api/matches/$id/revision': typeof ApiMatchesIdRevisionRoute
   '/api/matches/$id/rivalries': typeof ApiMatchesIdRivalriesRoute
   '/api/matches/$id/sync': typeof ApiMatchesIdSyncRoute
+  '/api/players/insights/$id': typeof ApiPlayersInsightsIdRoute
   '/api/players/matches/$id': typeof ApiPlayersMatchesIdRoute
   '/api/players/stats/$id': typeof ApiPlayersStatsIdRoute
   '/api/matches/$id': typeof ApiMatchesIdIndexRoute
@@ -349,6 +365,7 @@ export interface FileRoutesById {
   '/match/$matchId': typeof MatchMatchIdRoute
   '/_app/invite/$token': typeof AppInviteTokenRoute
   '/_app/players_/$playerId': typeof AppPlayersPlayerIdRoute
+  '/_app/players_/compare': typeof AppPlayersCompareRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/collaborators/$id': typeof ApiCollaboratorsIdRoute
   '/api/collaborators/invite': typeof ApiCollaboratorsInviteRoute
@@ -371,6 +388,7 @@ export interface FileRoutesById {
   '/api/matches/$id/revision': typeof ApiMatchesIdRevisionRoute
   '/api/matches/$id/rivalries': typeof ApiMatchesIdRivalriesRoute
   '/api/matches/$id/sync': typeof ApiMatchesIdSyncRoute
+  '/api/players/insights/$id': typeof ApiPlayersInsightsIdRoute
   '/api/players/matches/$id': typeof ApiPlayersMatchesIdRoute
   '/api/players/stats/$id': typeof ApiPlayersStatsIdRoute
   '/api/matches/$id/': typeof ApiMatchesIdIndexRoute
@@ -392,6 +410,7 @@ export interface FileRouteTypes {
     | '/match/$matchId'
     | '/invite/$token'
     | '/players/$playerId'
+    | '/players/compare'
     | '/api/auth/$'
     | '/api/collaborators/$id'
     | '/api/collaborators/invite'
@@ -414,6 +433,7 @@ export interface FileRouteTypes {
     | '/api/matches/$id/revision'
     | '/api/matches/$id/rivalries'
     | '/api/matches/$id/sync'
+    | '/api/players/insights/$id'
     | '/api/players/matches/$id'
     | '/api/players/stats/$id'
     | '/api/matches/$id/'
@@ -433,6 +453,7 @@ export interface FileRouteTypes {
     | '/match/$matchId'
     | '/invite/$token'
     | '/players/$playerId'
+    | '/players/compare'
     | '/api/auth/$'
     | '/api/collaborators/$id'
     | '/api/collaborators/invite'
@@ -455,6 +476,7 @@ export interface FileRouteTypes {
     | '/api/matches/$id/revision'
     | '/api/matches/$id/rivalries'
     | '/api/matches/$id/sync'
+    | '/api/players/insights/$id'
     | '/api/players/matches/$id'
     | '/api/players/stats/$id'
     | '/api/matches/$id'
@@ -475,6 +497,7 @@ export interface FileRouteTypes {
     | '/match/$matchId'
     | '/_app/invite/$token'
     | '/_app/players_/$playerId'
+    | '/_app/players_/compare'
     | '/api/auth/$'
     | '/api/collaborators/$id'
     | '/api/collaborators/invite'
@@ -497,6 +520,7 @@ export interface FileRouteTypes {
     | '/api/matches/$id/revision'
     | '/api/matches/$id/rivalries'
     | '/api/matches/$id/sync'
+    | '/api/players/insights/$id'
     | '/api/players/matches/$id'
     | '/api/players/stats/$id'
     | '/api/matches/$id/'
@@ -532,6 +556,7 @@ export interface RootRouteChildren {
   ApiMatchesIdRevisionRoute: typeof ApiMatchesIdRevisionRoute
   ApiMatchesIdRivalriesRoute: typeof ApiMatchesIdRivalriesRoute
   ApiMatchesIdSyncRoute: typeof ApiMatchesIdSyncRoute
+  ApiPlayersInsightsIdRoute: typeof ApiPlayersInsightsIdRoute
   ApiPlayersMatchesIdRoute: typeof ApiPlayersMatchesIdRoute
   ApiPlayersStatsIdRoute: typeof ApiPlayersStatsIdRoute
   ApiMatchesIdIndexRoute: typeof ApiMatchesIdIndexRoute
@@ -642,6 +667,13 @@ declare module '@tanstack/react-router' {
       path: '/players/$playerId'
       fullPath: '/players/$playerId'
       preLoaderRoute: typeof AppPlayersPlayerIdRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/players_/compare': {
+      id: '/_app/players_/compare'
+      path: '/players/compare'
+      fullPath: '/players/compare'
+      preLoaderRoute: typeof AppPlayersCompareRouteImport
       parentRoute: typeof AppRoute
     }
     '/api/auth/$': {
@@ -805,6 +837,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiMatchesIdSyncRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/players/insights/$id': {
+      id: '/api/players/insights/$id'
+      path: '/api/players/insights/$id'
+      fullPath: '/api/players/insights/$id'
+      preLoaderRoute: typeof ApiPlayersInsightsIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/players/matches/$id': {
       id: '/api/players/matches/$id'
       path: '/api/players/matches/$id'
@@ -831,6 +870,7 @@ interface AppRouteChildren {
   AppTeamsRoute: typeof AppTeamsRoute
   AppInviteTokenRoute: typeof AppInviteTokenRoute
   AppPlayersPlayerIdRoute: typeof AppPlayersPlayerIdRoute
+  AppPlayersCompareRoute: typeof AppPlayersCompareRoute
 }
 
 const AppRouteChildren: AppRouteChildren = {
@@ -842,6 +882,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppTeamsRoute: AppTeamsRoute,
   AppInviteTokenRoute: AppInviteTokenRoute,
   AppPlayersPlayerIdRoute: AppPlayersPlayerIdRoute,
+  AppPlayersCompareRoute: AppPlayersCompareRoute,
 }
 
 const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)
@@ -876,6 +917,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiMatchesIdRevisionRoute: ApiMatchesIdRevisionRoute,
   ApiMatchesIdRivalriesRoute: ApiMatchesIdRivalriesRoute,
   ApiMatchesIdSyncRoute: ApiMatchesIdSyncRoute,
+  ApiPlayersInsightsIdRoute: ApiPlayersInsightsIdRoute,
   ApiPlayersMatchesIdRoute: ApiPlayersMatchesIdRoute,
   ApiPlayersStatsIdRoute: ApiPlayersStatsIdRoute,
   ApiMatchesIdIndexRoute: ApiMatchesIdIndexRoute,

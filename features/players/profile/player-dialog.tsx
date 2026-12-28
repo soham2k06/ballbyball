@@ -1,13 +1,15 @@
 import { Link } from "@tanstack/react-router";
 
+import { usePlayerMatches } from "@/api-hooks/use-player-matches";
 import { usePlayerStats } from "@/api-hooks/use-player-stats";
 import { useMediaQuery } from "@/lib/hooks/use-media-query";
 import { useUserRef } from "@/lib/hooks/use-user-ref";
-import { cn, getOverStr } from "@/lib/utils";
+import { cn } from "@/lib/utils";
 import type { PlayerStats } from "@/types";
 
 import CapBadge from "@/components/cap-badge";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { Initials } from "@/components/list-page";
+import { buttonVariants } from "@/components/ui/button";
 import {
   Dialog,
   DialogContent,
@@ -22,112 +24,134 @@ import {
   DrawerHeader,
   DrawerTitle,
 } from "@/components/ui/drawer";
-import { Skeleton } from "@/components/ui/skeleton";
 
 import { FormGuide } from "@/features/players/stats/form-guide";
-import { Stat } from "@/features/players/stats/stat";
 
 import {
   batAverage,
   batStrikeRate,
+  bestFigures,
+  bestFiguresOvers,
+  bestScore,
+  bestScoreBalls,
   economy,
+  oversBowled,
   playedLine,
   playedStr,
-} from "./career";
+  winRate,
+} from "./numbers";
+import {
+  Blank,
+  blankStats,
+  Figure,
+  Headline,
+  type StatItem,
+} from "./stat-blocks";
 
 export interface ProfilePlayer {
   id: string;
   name: string;
 }
 
-/** The numbers people look for first; the rest is on the full profile. */
-const ROWS: {
-  title: string;
-  stats: [string, (d: PlayerStats) => number | string][];
-}[] = [
-  {
-    title: "Matches",
-    stats: [
-      ["Played", playedStr],
-      ["Won", (d) => d.matchesWon],
-      ["POTM", (d) => d.potm],
-      ["Catches", (d) => d.fielding.catches],
-    ],
-  },
-  {
-    title: "Batting",
-    stats: [
-      ["Runs", (d) => d.batting.runs],
-      ["Avg", batAverage],
-      ["SR", batStrikeRate],
-      [
-        "Best",
-        ({ batting: { highestScore: h } }) =>
-          h ? `${h.runs}${h.isNotout ? "*" : ""}` : "-",
-      ],
-    ],
-  },
-  {
-    title: "Bowling",
-    stats: [
-      ["Wickets", (d) => d.bowling.wickets],
-      ["Overs", (d) => getOverStr(d.bowling.balls)],
-      ["Econ", economy],
-      [
-        "Best",
-        ({ bowling: { bestSpell: b } }) =>
-          b.wickets ? `${b.runs}/${b.wickets}` : "-",
-      ],
-    ],
-  },
-];
+function Row({ title, stats }: { title: string; stats: StatItem[] }) {
+  return (
+    <section>
+      <h4 className="bg-muted/40 px-3 py-1.5 text-xs font-semibold text-muted-foreground">
+        {title}
+      </h4>
+      <Headline stats={stats} className="border-t [&>div]:py-2" />
+    </section>
+  );
+}
 
+/** The numbers people look for first; the rest is on the full profile. */
 function Content({
   player,
   data,
-  isLoading,
   onClose,
   onShowMatches,
 }: {
   player: ProfilePlayer;
+  /** Undefined while loading. */
   data: PlayerStats | undefined;
-  isLoading: boolean;
   onClose: () => void;
   onShowMatches: () => void;
 }) {
   const userRef = useUserRef();
+  const { data: matches } = usePlayerMatches(player.id);
+  const won = matches && winRate(matches).percent;
+  const loading = !data || !matches;
   return (
-    <div className="space-y-3">
-      <FormGuide playerId={player.id} onNavigate={onClose} />
-      {ROWS.map(({ title, stats }) => (
-        <section key={title}>
-          <h4 className="mb-1.5 text-sm font-semibold">{title}</h4>
-          <div className="grid grid-cols-4 gap-1.5">
-            {stats.map(([label, value]) => (
-              <Stat
-                key={label}
-                dataKey={label}
-                isLoading={isLoading}
-                data={data && value(data)}
-              />
-            ))}
-          </div>
-        </section>
-      ))}
-      <div className="!mt-4 grid grid-cols-2 gap-2">
-        <Button variant="outline" className="h-11" onClick={onShowMatches}>
-          View all matches
-        </Button>
-        <Link
-          to="/players/$playerId"
-          params={{ playerId: player.id }}
-          search={{ user: userRef ?? undefined }}
-          onClick={onClose}
-          className={cn(buttonVariants(), "h-11")}
-        >
-          View full profile
-        </Link>
+    <div className="space-y-4">
+      <FormGuide
+        playerId={player.id}
+        onNavigate={onClose}
+        onShowAll={onShowMatches}
+      />
+      <div className="divide-y overflow-hidden rounded-xl border bg-card">
+        <Row
+          title="Overall"
+          stats={
+            loading
+              ? blankStats(["Matches", "Win rate", "POTM", "Catches"])
+              : [
+                  ["Matches", playedStr(data)],
+                  ["Win rate", won === null ? "-" : `${won}%`],
+                  ["POTM", data.potm],
+                  ["Catches", data.fielding.catches],
+                ]
+          }
+        />
+        <Row
+          title="Batting"
+          stats={
+            loading
+              ? blankStats(["Runs", "Average", "Strike rate", "Best"])
+              : [
+                  ["Runs", data.batting.runs],
+                  ["Average", batAverage(data)],
+                  ["Strike rate", batStrikeRate(data)],
+                  [
+                    "Best",
+                    <Figure
+                      key="best"
+                      main={bestScore(data)}
+                      off={bestScoreBalls(data)}
+                    />,
+                  ],
+                ]
+          }
+        />
+        <Row
+          title="Bowling"
+          stats={
+            loading
+              ? blankStats(["Wickets", "Overs", "Economy", "Best"])
+              : [
+                  ["Wickets", data.bowling.wickets],
+                  ["Overs", oversBowled(data)],
+                  ["Economy", economy(data)],
+                  [
+                    "Best",
+                    <Figure
+                      key="best"
+                      main={bestFigures(data)}
+                      off={bestFiguresOvers(data)}
+                    />,
+                  ],
+                ]
+          }
+        />
       </div>
+      <Link
+        to="/players/$playerId"
+        params={{ playerId: player.id }}
+        search={{ user: userRef ?? undefined }}
+        onClick={onClose}
+        className={cn(buttonVariants(), "h-11 w-full")}
+      >
+        View full profile
+      </Link>
     </div>
   );
 }
@@ -155,8 +179,8 @@ function PlayerDialog({
       <CapBadge playerId={player?.id} />
     </>
   );
-  const played = isLoading ? (
-    <Skeleton className="inline-block h-4 w-28 align-middle" />
+  const about = isLoading ? (
+    <Blank>00 matches played</Blank>
   ) : (
     data && playedLine(data)
   );
@@ -164,7 +188,6 @@ function PlayerDialog({
     <Content
       player={player}
       data={data}
-      isLoading={isLoading}
       onClose={() => onOpenChange(false)}
       onShowMatches={onShowMatches}
     />
@@ -174,11 +197,16 @@ function PlayerDialog({
     return (
       <Drawer open={open} onOpenChange={onOpenChange}>
         <DrawerContent className="max-h-[92dvh] px-4 pb-6 pt-0">
-          <DrawerHeader className="!px-0 text-left">
-            <DrawerTitle className="flex items-center gap-1.5">
-              {title}
-            </DrawerTitle>
-            <DrawerDescription render={<div />}>{played}</DrawerDescription>
+          <DrawerHeader className="flex items-center gap-3 !px-0 text-left">
+            <Initials name={player?.name ?? ""} className="size-11 text-sm" />
+            <div className="min-w-0">
+              <DrawerTitle className="flex items-center gap-1.5">
+                {title}
+              </DrawerTitle>
+              <DrawerDescription render={<div />} className="truncate">
+                {about}
+              </DrawerDescription>
+            </div>
           </DrawerHeader>
           <div className="overflow-y-auto overscroll-contain">{content}</div>
         </DrawerContent>
@@ -188,11 +216,16 @@ function PlayerDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-md">
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-1.5">
-            {title}
-          </DialogTitle>
-          <DialogDescription render={<div />}>{played}</DialogDescription>
+        <DialogHeader className="flex-row items-center gap-3 space-y-0">
+          <Initials name={player?.name ?? ""} className="size-11 text-sm" />
+          <div className="min-w-0 space-y-1">
+            <DialogTitle className="flex items-center gap-1.5">
+              {title}
+            </DialogTitle>
+            <DialogDescription render={<div />} className="truncate">
+              {about}
+            </DialogDescription>
+          </div>
         </DialogHeader>
         {content}
       </DialogContent>

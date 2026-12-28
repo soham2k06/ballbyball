@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
 
-import { TrendingUp } from "lucide-react";
+import { ChevronRight, TrendingUp } from "lucide-react";
 
 import { usePlayerMatches } from "@/api-hooks/use-player-matches";
 import { getOverStr } from "@/lib/utils";
@@ -38,22 +38,35 @@ const played = (m: PlayerMatches) =>
 export function FormGuide({
   playerId,
   onNavigate,
+  onShowAll,
 }: {
   playerId: string;
   /** Called when a match is opened, e.g. to close the dialog this is in. */
   onNavigate?: () => void;
+  /** Adds a "View all matches" button beside the title. */
+  onShowAll?: () => void;
 }) {
   const userRef = useUserRef();
   const { data, isLoading } = usePlayerMatches(playerId);
   const recent = (data ?? []).filter(played).slice(0, FORM_SIZE);
 
-  if (!isLoading && !recent.length) return null;
-
   return (
     <section>
-      <h4 className="mb-1.5 flex items-center gap-1.5 text-sm font-semibold">
-        <TrendingUp className="size-4 text-primary" /> Form
-      </h4>
+      <div className="mb-1.5 flex items-center justify-between">
+        <h4 className="flex items-center gap-1.5 text-sm font-semibold">
+          <TrendingUp className="size-4 text-primary" /> Form
+        </h4>
+        {onShowAll && (
+          <button
+            type="button"
+            onClick={onShowAll}
+            // Taller than it looks, for an easy tap.
+            className="-my-2.5 flex h-10 items-center gap-0.5 rounded-md pl-3 text-sm font-medium text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            View all matches <ChevronRight className="size-4" />
+          </button>
+        )}
+      </div>
       <ul className="grid grid-cols-5 gap-1.5">
         {isLoading
           ? [...Array(FORM_SIZE)].map((_, i) => (
@@ -71,7 +84,12 @@ export function FormGuide({
                 </span>
               </li>
             ))
-          : recent.map((m) => {
+          : !recent.length ? (
+              // As tall as a tile, so an empty form doesn't shrink what's around it.
+              <li className="col-span-5 flex h-[49.25px] items-center justify-center rounded-lg bg-muted/60 text-sm text-muted-foreground">
+                No matches yet
+              </li>
+            ) : recent.map((m) => {
               const batted =
                 m.batScore.totalBalls > 0 || m.batScore.wickets > 0;
               const bowled = m.bowlScore.totalBalls > 0;

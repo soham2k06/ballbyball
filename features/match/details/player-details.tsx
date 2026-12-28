@@ -11,17 +11,9 @@ import { cn } from "@/lib/utils";
 import CapBadge from "@/components/cap-badge";
 
 import { PlayerName } from "@/features/players/profile/player-profile";
+import { ShotBar, ShotKey } from "@/features/players/stats/shots";
 
 type NameOf = (id: string) => string;
-
-/** Same colours as the ball bubbles for fours and sixes. */
-const SHOTS = [
-  { key: "ones", label: "1s", runs: 1, tone: "bg-primary/40" },
-  { key: "twos", label: "2s", runs: 2, tone: "bg-primary/70" },
-  { key: "threes", label: "3s", runs: 3, tone: "bg-primary" },
-  { key: "fours", label: "4s", runs: 4, tone: "bg-emerald-500" },
-  { key: "sixes", label: "6s", runs: 6, tone: "bg-amber-500" },
-] as const;
 
 function Head({ children }: { children: React.ReactNode }) {
   return (
@@ -56,30 +48,9 @@ function Batter({
           <span className="text-xs text-muted-foreground">({d.balls})</span>
         </span>
       </div>
-      {d.runs > 0 && (
-        <div
-          aria-hidden
-          className="flex h-1.5 overflow-hidden rounded-full bg-muted"
-        >
-          {SHOTS.map((s) => (
-            <div
-              key={s.key}
-              className={s.tone}
-              style={{ width: `${((d[s.key] * s.runs) / d.runs) * 100}%` }}
-            />
-          ))}
-        </div>
-      )}
+      <ShotBar detail={d} />
       <div className="flex flex-wrap justify-between gap-x-4 gap-y-1 text-xs tabular-nums text-muted-foreground">
-        <span className="flex flex-wrap gap-x-3">
-          {SHOTS.filter((s) => d[s.key] > 0).map((s) => (
-            <span key={s.key} className="flex items-center gap-1">
-              <span aria-hidden className={cn("size-2 rounded-full", s.tone)} />
-              {s.label}{" "}
-              <span className="font-semibold text-foreground">{d[s.key]}</span>
-            </span>
-          ))}
-        </span>
+        <ShotKey detail={d} />
         <span className="flex gap-x-3">
           {d.balls > 0 && (
             <span>

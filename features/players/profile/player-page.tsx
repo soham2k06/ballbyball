@@ -2,59 +2,85 @@ import { useState } from "react";
 
 import { Link } from "@tanstack/react-router";
 
-import { ArrowLeft, UserX } from "lucide-react";
+import { UserX } from "lucide-react";
+import { parseAsStringLiteral, useQueryState } from "nuqs";
 
+import { usePlayerInsights } from "@/api-hooks/use-player-insights";
 import { usePlayerMatches } from "@/api-hooks/use-player-matches";
 import { usePlayerStats } from "@/api-hooks/use-player-stats";
+import { useRecords } from "@/api-hooks/use-records";
 import { useUserRef } from "@/lib/hooks/use-user-ref";
+import type { PlayerMatches } from "@/types";
 
-import CapBadge from "@/components/cap-badge";
-import { Initials, ListEmpty } from "@/components/list-page";
+import { ListEmpty } from "@/components/list-page";
 import { Button, buttonVariants } from "@/components/ui/button";
-import { Skeleton } from "@/components/ui/skeleton";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
-import { FormGuide } from "@/features/players/stats/form-guide";
+import SectionCard from "@/features/match/details/section-card";
 import { MatchList } from "@/features/players/stats/player-matches";
 
-import Career, { playedLine } from "./career";
+import BattingTab from "./batting-tab";
+import BowlingTab from "./bowling-tab";
+import OverviewTab from "./overview-tab";
+import PlayerHero from "./player-hero";
+import TabSkeleton from "./profile-skeleton";
+import Rivals from "./rivals";
 
-/** Shown before "Show all", so a long history doesn't bury the page. */
-const TOP = 8;
+const TABS = ["overview", "batting", "bowling", "matches", "rivals"] as const;
 
-function Matches({ playerId }: { playerId: string }) {
-  const userRef = useUserRef();
-  const [showAll, setShowAll] = useState(false);
-  const { data = [], isLoading } = usePlayerMatches(playerId);
+/** Shown at a time in the Matches tab. */
+const PAGE = 20;
+
+function MatchesTab({
+  matches,
+  isLoading,
+  userRef,
+}: {
+  matches: PlayerMatches[];
+  isLoading: boolean;
+  userRef: string | null;
+}) {
+  const [shown, setShown] = useState(PAGE);
   return (
-    <section>
-      <h2 className="mb-1.5 text-sm font-semibold">Match history</h2>
-      <div className="overflow-hidden rounded-xl border bg-card">
-        <MatchList
-          data={showAll ? data : data.slice(0, TOP)}
-          isFetching={isLoading}
-          userRef={userRef}
-        />
-        {data.length > TOP && (
-          <div className="border-t p-1">
-            <Button
-              variant="ghost"
-              className="h-10 w-full"
-              aria-expanded={showAll}
-              onClick={() => setShowAll((v) => !v)}
-            >
-              {showAll ? "Show less" : `Show all ${data.length}`}
-            </Button>
-          </div>
-        )}
-      </div>
-    </section>
+    <SectionCard title="All matches">
+      <MatchList
+        data={matches.slice(0, shown)}
+        isFetching={isLoading}
+        userRef={userRef}
+      />
+      {matches.length > shown && (
+        <div className="border-t">
+          <Button
+            variant="ghost"
+            className="h-11 w-full rounded-none text-primary"
+            onClick={() => setShown((n) => n + PAGE)}
+          >
+            Show more
+          </Button>
+        </div>
+      )}
+    </SectionCard>
   );
 }
 
-/** A player's full profile: career numbers with their matches alongside. */
+/** A player's full profile: who they are up top, then one tab per part of their game. */
 function PlayerPage({ playerId }: { playerId: string }) {
   const userRef = useUserRef();
-  const { data, isLoading, error } = usePlayerStats(playerId);
+  // In the URL, so coming back from a match lands on the same tab.
+  const [tab, setTab] = useQueryState(
+    "tab",
+    parseAsStringLiteral(TABS).withDefault("overview"),
+  );
+  const { data, error } = usePlayerStats(playerId);
+  const { data: matches = [], isLoading: matchesLoading } =
+    usePlayerMatches(playerId);
+  const { data: insights } = usePlayerInsights(playerId);
+  const { records } = useRecords({ matches: "all", date: null });
+  const record = records?.find((r) => r.id === playerId);
+  // No record once loaded means they never touched a ball, not that it's still coming.
+  const balls = records && (record ?? { batBalls: [], bowlBalls: [] });
+  // Both at once: the header and most tabs need the matches too.
+  const ready = !!data && !matchesLoading;
   const search = { user: userRef ?? undefined };
 
   if (error)
@@ -73,47 +99,70 @@ function PlayerPage({ playerId }: { playerId: string }) {
 
   return (
     <div className="mx-auto w-full max-w-6xl space-y-4">
-      <Link
-        to="/players"
-        search={search}
-        className={buttonVariants({
-          variant: "ghost",
-          className: "-ml-2 h-10 px-2",
-        })}
-      >
-        <ArrowLeft className="mr-1.5 size-4" /> Players
-      </Link>
-
-      <header className="flex items-center gap-3">
-        <Initials name={data?.name ?? ""} className="size-14 text-lg" />
-        <div className="min-w-0">
-          {data ? (
-            <>
-              <h1 className="flex h-8 items-center gap-1.5 text-2xl font-bold tracking-tight">
-                <span className="truncate">{data.name}</span>
-                <CapBadge playerId={playerId} />
-              </h1>
-              <p className="h-5 text-sm text-muted-foreground">
-                {playedLine(data)}
-              </p>
-            </>
-          ) : (
-            // Same heights as the text, so nothing jumps on load.
-            <>
-              <Skeleton className="my-1 h-6 w-40" />
-              <Skeleton className="my-[3px] h-3.5 w-28" />
-            </>
-          )}
-        </div>
-      </header>
-
-      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_24rem] lg:items-start">
-        <div className="min-w-0 space-y-5">
-          <FormGuide playerId={playerId} />
-          <Career data={data} isLoading={isLoading} />
-        </div>
-        <Matches playerId={playerId} />
-      </div>
+      <PlayerHero
+        playerId={playerId}
+        data={ready ? data : undefined}
+        matches={matches}
+        records={records}
+      />
+      <Tabs value={tab} onValueChange={(t) => setTab(t)}>
+        <TabsList className="flex h-auto w-full justify-start overflow-x-auto overflow-y-hidden rounded-none border-b bg-transparent p-0">
+          {TABS.map((t) => (
+            <TabsTrigger
+              key={t}
+              value={t}
+              className="h-11 flex-1 rounded-none border-b-2 border-transparent px-2 capitalize focus-visible:ring-inset focus-visible:ring-offset-0 data-[active]:border-primary data-[active]:bg-transparent data-[active]:text-primary data-[active]:shadow-none sm:flex-none sm:px-5"
+            >
+              {t}
+            </TabsTrigger>
+          ))}
+        </TabsList>
+        {!ready ? (
+          <TabsContent value={tab} className="mt-4">
+            <TabSkeleton tab={tab} playerId={playerId} />
+          </TabsContent>
+        ) : (
+          <>
+            <TabsContent value="overview" className="mt-4">
+              <OverviewTab
+                playerId={playerId}
+                data={data}
+                matches={matches}
+                matchesLoading={matchesLoading}
+                userRef={userRef}
+                onOpenTab={setTab}
+              />
+            </TabsContent>
+            <TabsContent value="batting" className="mt-4">
+              <BattingTab
+                playerId={playerId}
+                data={data}
+                matches={matches}
+                balls={balls?.batBalls}
+                insights={insights}
+              />
+            </TabsContent>
+            <TabsContent value="bowling" className="mt-4">
+              <BowlingTab
+                data={data}
+                matches={matches}
+                balls={balls?.bowlBalls}
+                insights={insights}
+              />
+            </TabsContent>
+            <TabsContent value="matches" className="mt-4">
+              <MatchesTab
+                matches={matches}
+                isLoading={matchesLoading}
+                userRef={userRef}
+              />
+            </TabsContent>
+            <TabsContent value="rivals" className="mt-4">
+              <Rivals playerId={playerId} records={records} />
+            </TabsContent>
+          </>
+        )}
+      </Tabs>
     </div>
   );
 }

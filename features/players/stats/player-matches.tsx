@@ -87,6 +87,7 @@ export function MatchList({
   userRef,
   onNavigate,
   className,
+  loadingRows = 6,
 }: {
   data: MatchesData;
   isFetching: boolean;
@@ -94,11 +95,13 @@ export function MatchList({
   /** Called when a match is opened, e.g. to close the dialog this is in. */
   onNavigate?: () => void;
   className?: string;
+  /** Placeholders to show; match how many will come if you know. */
+  loadingRows?: number;
 }) {
   return (
     <ul className={cn("divide-y", className)}>
       {isFetching ? (
-        Array.from({ length: 6 }).map((_, i) => (
+        Array.from({ length: loadingRows }).map((_, i) => (
           <li key={i} className="flex items-center gap-3 px-4 py-3" aria-hidden>
             <Skeleton className="size-8 shrink-0 rounded-full" />
             <div className="min-w-0 flex-1">

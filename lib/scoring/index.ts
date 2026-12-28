@@ -14,3 +14,5 @@ export * from "./all-time";
 export * from "./projection";
 export * from "./match-stats";
 export * from "./match-milestones";
+export * from "./profile";
+export * from "./player-insights";

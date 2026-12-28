@@ -1,16 +1,19 @@
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { Player } from "@prisma/client";
+import { useNavigate } from "@tanstack/react-router";
 import {
   Edit,
   GripVertical,
   LandPlot,
   MoreVertical,
   Trash2,
+  UserRound,
 } from "lucide-react";
 import { toast } from "sonner";
 
 import { useCanEdit } from "@/lib/hooks/use-can-edit";
+import { useUserRef } from "@/lib/hooks/use-user-ref";
 import { cn } from "@/lib/utils";
 import { UpdatePlayerSchema } from "@/lib/validation/player";
 
@@ -50,6 +53,8 @@ function PlayerCard({
 }: PlayerProps) {
   const { canEdit } = useCanEdit();
   const openProfile = useOpenProfile();
+  const navigate = useNavigate();
+  const userRef = useUserRef();
   const {
     attributes,
     listeners,
@@ -122,6 +127,17 @@ function PlayerCard({
           <MoreVertical size={16} />
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
+          <DropdownMenuItem
+            onClick={() =>
+              navigate({
+                to: "/players/$playerId",
+                params: { playerId: player.id },
+                search: { user: userRef ?? undefined },
+              })
+            }
+          >
+            <UserRound /> View full profile
+          </DropdownMenuItem>
           <DropdownMenuItem onClick={() => setPlayerMatchesOpen(player.id)}>
             <LandPlot /> Matches
           </DropdownMenuItem>
