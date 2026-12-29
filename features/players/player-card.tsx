@@ -103,10 +103,11 @@ function PlayerCard({
       <div className="flex min-w-0 flex-1 items-center gap-2.5 py-1.5 pl-2 pr-10">
         <Initials name={player.name} className="size-7 text-[10px]" />
         <span className="flex min-w-0 flex-1 items-center gap-1">
+          {/* The ::after covers the whole card, so a tap anywhere but the menu opens the profile. */}
           <PlayerName
             id={player.id}
             name={player.name}
-            className="truncate py-1 text-sm font-medium"
+            className="truncate py-1 text-sm font-medium after:absolute after:inset-0 after:rounded-lg after:content-['']"
           />
           <CapBadge playerId={player.id} />
         </span>
