@@ -7,6 +7,7 @@ import { loadMatchesWithBalls } from "@/lib/server/records";
 import { createOrUpdateWithUniqueName } from "@/lib/server/auth";
 import { createTeamSchema } from "@/lib/validation/team";
 import type { TeamRecord, TeamWithPlayers } from "@/types";
+import { pagingOf } from "@/lib/server/paging";
 import { getOwnerId } from "@/lib/server/user-ref";
 
 /** Win/loss record per team, from finished matches (replayed, so results match the scorer). */
@@ -40,8 +41,6 @@ export const Route = createFileRoute("/api/teams/")({
       GET: async ({ request: req }) => {
         try {
           const userId = await getOwnerId(req);
-          const pageParam = new URL(req.url).searchParams.get("page");
-          const pageSizeParam = new URL(req.url).searchParams.get("pageSize");
           const sort = new URL(req.url).searchParams.get("sort") ?? "desc";
           const search = new URL(req.url).searchParams.get("search") ?? "";
 
@@ -52,9 +51,7 @@ export const Route = createFileRoute("/api/teams/")({
               : {}),
           };
 
-          const paginated = !!pageSizeParam;
-          const page = parseInt(pageParam ?? "1");
-          const pageSize = parseInt(pageSizeParam ?? "0");
+          const paging = pagingOf(new URL(req.url).searchParams);
 
           const [rawTeams, count] = await Promise.all([
             prisma.team.findMany({
@@ -68,15 +65,13 @@ export const Route = createFileRoute("/api/teams/")({
                 },
               },
               orderBy: { createdAt: sort === "asc" ? "asc" : "desc" },
-              ...(paginated
-                ? { skip: (page - 1) * pageSize, take: pageSize }
-                : {}),
+              ...paging,
             }),
             prisma.team.count({ where }),
           ]);
 
           // Only the teams page (paginated) shows records; the match-start picker skips the cost.
-          const records = paginated
+          const records = paging.take
             ? await teamRecords(
                 userId,
                 rawTeams.map((t) => t.id),

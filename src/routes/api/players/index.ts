@@ -5,6 +5,7 @@ import { getWriteAccess } from "@/lib/server/write-access";
 import { errorResponse } from "@/lib/server/http";
 import { createOrUpdateWithUniqueName } from "@/lib/server/auth";
 import { createPlayerSchema } from "@/lib/validation/player";
+import { pagingOf } from "@/lib/server/paging";
 import { getOwnerId } from "@/lib/server/user-ref";
 import { newPlayerCodes } from "@/lib/server/player-code";
 import { nextPlayerOrder } from "@/lib/server/player-order";
@@ -15,8 +16,6 @@ export const Route = createFileRoute("/api/players/")({
       GET: async ({ request: req }) => {
         try {
           const userId = await getOwnerId(req);
-          const pageParam = new URL(req.url).searchParams.get("page");
-          const pageSizeParam = new URL(req.url).searchParams.get("pageSize");
           const search = new URL(req.url).searchParams.get("search") ?? "";
 
           const where = {
@@ -26,9 +25,7 @@ export const Route = createFileRoute("/api/players/")({
               : {}),
           };
 
-          const paginated = !!pageSizeParam;
-          const page = parseInt(pageParam ?? "1");
-          const pageSize = parseInt(pageSizeParam ?? "0");
+          const paging = pagingOf(new URL(req.url).searchParams);
 
           const [players, count] = await Promise.all([
             prisma.player.findMany({
@@ -36,9 +33,7 @@ export const Route = createFileRoute("/api/players/")({
               select: { id: true, name: true, code: true, order: true },
               // id breaks ties so pages and the reorder view agree when orders repeat
               orderBy: [{ order: "asc" as const }, { id: "asc" as const }],
-              ...(paginated
-                ? { skip: (page - 1) * pageSize, take: pageSize }
-                : {}),
+              ...paging,
             }),
             prisma.player.count({ where }),
           ]);

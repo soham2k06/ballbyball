@@ -10,8 +10,8 @@ import { useCanEdit } from "@/lib/hooks/use-can-edit";
 import { useUserRef } from "@/lib/hooks/use-user-ref";
 
 import {
-  getMatchDetailQueryOptions,
   getMatchesQueryOptions,
+  seedMatchDetails,
 } from "@/api-hooks/use-matches";
 import { useDeleteMatch, useMatches, useTeams } from "@/lib/hooks";
 import { UpdateMatchSchema } from "@/lib/validation/match";
@@ -78,7 +78,7 @@ function MatchList({ sharedName }: { sharedName?: string | null }) {
     isLoading: isTeamsLoading,
     isFetching: isTeamsFetching,
   } = useTeams();
-  const { matches, matchesCount, isLoading } = useMatches({
+  const { matches, matchesCount, freshSince, isLoading } = useMatches({
     page: String(page),
     pageSize: String(pageSize),
     sort,
@@ -94,12 +94,10 @@ function MatchList({ sharedName }: { sharedName?: string | null }) {
 
   const totalPages = Math.max(1, Math.ceil(matchesCount / pageSize));
 
-  // Prefetch first 3 match details once the list loads
+  // The latest matches are the likeliest to be opened, so have them ready.
   useEffect(() => {
-    matches.slice(0, 3).forEach((match) => {
-      qc.prefetchQuery(getMatchDetailQueryOptions(match.id, userRef));
-    });
-  }, [matches]);
+    if (freshSince) seedMatchDetails(qc, matches.slice(0, 3), freshSince);
+  }, [matches, freshSince, qc]);
 
   const prefetchTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 

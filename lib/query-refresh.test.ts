@@ -25,10 +25,9 @@ const KEYS = {
   teams: queryKeys.teams.all({ page: "1" }),
   matches: queryKeys.matches.all({ page: "1" }),
   match: queryKeys.matches.detail("m1"),
-  records: ["records", null, "all", null],
+  history: queryKeys.history(null),
   form: [...queryKeys.players.performance, null],
-  stats: ["playerStats", "p1", null],
-  rivalries: ["matchRivalries", "m1", ["p1"]],
+  rivalries: ["rivalries", null],
 };
 
 /** Names of the cached queries a refresh leaves out of date. */
@@ -66,7 +65,7 @@ describe("refresh after a change", () => {
   });
 
   it("only touches the list itself for new players and teams", () => {
-    expect(staleAfter(refreshAfterPlayerAdded)).toEqual(["players", "form"]);
+    expect(staleAfter(refreshAfterPlayerAdded)).toEqual(["players", "history", "form"]);
     qc.clear();
     expect(staleAfter(refreshAfterTeamAdded)).toEqual(["teams"]);
   });

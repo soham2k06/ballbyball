@@ -6,6 +6,8 @@ export const queryKeys = {
   teams: {
     all: (params?: object) => ["teams", params ?? {}] as const,
   },
+  /** Every match on a profile; records and profiles are worked out from it. */
+  history: (userRef?: string | null) => ["history", userRef ?? null] as const,
   collaborators: ["collaborators"] as const,
   invite: (token: string) => ["invite", token] as const,
   matches: {

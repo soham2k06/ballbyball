@@ -4,18 +4,27 @@ import prisma from "@/lib/db/prisma";
 import { getWriteAccess } from "@/lib/server/write-access";
 import { errorResponse, HttpError } from "@/lib/server/http";
 import { findMatch, setupOf } from "@/lib/server/match";
+import { NO_STORE, sharedCache } from "@/lib/server/shared-cache";
 import { isSuperOverInnings, minOversFor, replay, sharedPlayerIds } from "@/lib/scoring";
 import { createOrUpdateWithUniqueName } from "@/lib/server/auth";
 import { updateMatchSchema } from "@/lib/validation/match";
 import { getOwnerId } from "@/lib/server/user-ref";
 
-/** Updates match settings. Scoring state is only changed through /sync. */
+/**
+ * GET: the match. Viewers of a share link add `rev`, the revision they were told
+ * about, so everyone fetching the same new ball shares one cached answer. It's
+ * kept briefly, because renames and roster changes don't make a new revision.
+ *
+ * PATCH: match settings. Scoring state is only changed through /sync.
+ */
 
 export const Route = createFileRoute("/api/matches/$id/")({
   server: {
     handlers: {
       GET: async ({ request: req, params }) => {
         try {
+          const query = new URL(req.url).searchParams;
+          const rev = query.get("rev");
           const userId = await getOwnerId(req);
           const { id } = params;
           const match = await findMatch(id, userId);
@@ -23,7 +32,9 @@ export const Route = createFileRoute("/api/matches/$id/")({
           // lastOpId is internal to the sync protocol.
           // eslint-disable-next-line @typescript-eslint/no-unused-vars
           const { lastOpId, ...rest } = match;
-          return Response.json(rest);
+          // A copy from before that revision must not be kept under its name.
+          const shared = !!query.get("user") && !!rev && match.revision >= Number(rev);
+          return Response.json(rest, { headers: shared ? sharedCache(20) : NO_STORE });
         } catch (err) {
           return errorResponse(err);
         }

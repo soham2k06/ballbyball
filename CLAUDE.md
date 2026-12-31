@@ -38,6 +38,7 @@ api-hooks/use-*.ts     React Query hooks + query options that call /api/*
 lib/scoring/           PURE cricket engine: types, rules, replay, stats, career, milestones (well tested)
 lib/sync/              Local-first match sync (localStorage + ordered idempotent ops)
 lib/server/            Server-only helpers: auth, http errors, match loading, records, share cards
+lib/history/           Records, profiles and head-to-heads, worked out in the browser from one GET /api/history
 lib/validation/        zod schemas shared by client and server
 lib/auth/              Better Auth server/client, session, route guards
 lib/query-keys.ts      All React Query keys

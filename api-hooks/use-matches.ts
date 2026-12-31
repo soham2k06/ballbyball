@@ -3,6 +3,7 @@ import {
   useMutation,
   useQuery,
   useQueryClient,
+  type QueryClient,
 } from "@tanstack/react-query";
 import { useEffect } from "react";
 
@@ -58,13 +59,15 @@ export function getMatchesQueryOptions(params: MatchesParams = {}) {
 }
 
 export function useMatches(params: MatchesParams = {}) {
-  const { data, isFetching, isFetched } = useQuery({
+  const { data, dataUpdatedAt, isStale, isPlaceholderData, isFetching, isFetched } = useQuery({
     ...getMatchesQueryOptions(params),
     placeholderData: keepPreviousData,
   });
   return {
     matches: data?.matches ?? NO_ITEMS,
     matchesCount: data?.count ?? 0,
+    /** When this list came from the server, or null while it's out of date or for another page. */
+    freshSince: isStale || isPlaceholderData ? null : dataUpdatedAt,
     isLoading: isFetching,
     isFetched,
   };
@@ -73,17 +76,33 @@ export function useMatches(params: MatchesParams = {}) {
 export function getMatchDetailQueryOptions(
   id: string,
   userRef?: string | null,
+  /** Viewers only: the revision they were last told about. */
+  latestRevision?: () => number | undefined,
 ) {
-  const params = userRef ? `?user=${userRef}` : "";
   return {
     queryKey: queryKeys.matches.detail(id),
     queryFn: async () => {
+      const rev = userRef ? latestRevision?.() : undefined;
       const { data } = await axios.get<MatchExtended>(
-        `/api/matches/${id}${params}`,
+        withOwner(`/api/matches/${id}`, userRef) + (rev === undefined ? "" : `&rev=${rev}`),
       );
       return data;
     },
   };
+}
+
+/**
+ * Opens matches from a list at once: a list item holds everything the match page
+ * needs, so there's nothing to fetch. `updatedAt` is when the list was loaded, so
+ * the copy goes out of date with it. Newer or invalidated copies are left alone.
+ */
+export function seedMatchDetails(qc: QueryClient, matches: MatchExtended[], updatedAt: number) {
+  for (const match of matches) {
+    const queryKey = queryKeys.matches.detail(match.id);
+    const cached = qc.getQueryState(queryKey);
+    if (cached && (cached.isInvalidated || cached.dataUpdatedAt >= updatedAt)) continue;
+    qc.setQueryData(queryKey, match, { updatedAt });
+  }
 }
 
 /** How often shared (read-only) viewers check for new balls. */
@@ -96,7 +115,9 @@ const LIVE_POLL_MS = 4000;
 export function useMatch(id: string, userRef?: string | null, { poll = !!userRef }: { poll?: boolean } = {}) {
   const qc = useQueryClient();
   const { data: match, isLoading, isFetched, isFetching, failureCount } = useQuery({
-    ...getMatchDetailQueryOptions(id, userRef),
+    ...getMatchDetailQueryOptions(id, userRef, () =>
+      poll ? qc.getQueryData<RevisionResponse>(queryKeys.matches.revision(id))?.revision : undefined,
+    ),
     enabled: !!id,
   });
 
@@ -119,7 +140,8 @@ export function useMatch(id: string, userRef?: string | null, { poll = !!userRef
   });
 
   useEffect(() => {
-    if (match && latest && latest.revision !== match.revision)
+    // Only forwards: the cached revision can briefly lag behind the match itself.
+    if (match && latest && latest.revision > match.revision)
       void qc.invalidateQueries({
         queryKey: queryKeys.matches.detail(id),
         exact: true,

@@ -7,6 +7,7 @@ import {
 } from "@tanstack/react-query";
 import axios from "axios";
 
+import { recordsOf } from "@/lib/history";
 import { useUserRef } from "@/lib/hooks/use-user-ref";
 import { withOwner } from "@/lib/owner-url";
 import { queryKeys } from "@/lib/query-keys";
@@ -19,7 +20,8 @@ import {
   CreatePlayerSchema,
   UpdatePlayerSchema,
 } from "@/lib/validation/player";
-import { getRecords } from "@/services/get-records";
+
+import { getHistoryQueryOptions } from "./use-history";
 
 // Stable while loading, so effects depending on the list don't re-run every render.
 const NO_ITEMS: never[] = [];
@@ -73,10 +75,11 @@ export function usePlayers(params: PlayersParams = {}) {
 }
 
 /**
- * Players ranked by form: MVP points over their last 10 matches (same scoring as
- * the Records → MVP table). Players without recent matches aren't included.
+ * Players ranked by form: MVP points over all their matches (same scoring as
+ * the Records → MVP table). Players who haven't played aren't included.
  */
 export function useSortedPlayersByPerformance(options?: { enabled?: boolean }) {
+  const qc = useQueryClient();
   const userRef = useUserRef();
   const {
     data: sortedPlayers = NO_ITEMS,
@@ -87,7 +90,10 @@ export function useSortedPlayersByPerformance(options?: { enabled?: boolean }) {
     ...options,
     queryKey: [...queryKeys.players.performance, userRef],
     queryFn: async () => {
-      const records = await getRecords({ user: userRef });
+      const records = recordsOf(
+        await qc.fetchQuery({ ...getHistoryQueryOptions(userRef), staleTime: 5 * 60_000 }),
+        { matches: "all", date: null },
+      );
       return calcBestPerformance({ playersPerformance: getMVP(records) })
         .map((p) => ({
           id: p.playerId,

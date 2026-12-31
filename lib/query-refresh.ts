@@ -11,13 +11,9 @@ import type { QueryClient } from "@tanstack/react-query";
 
 /** Everything worked out from matches: records, profiles and head-to-heads. */
 const STATS_KEYS = [
-  ["records"],
+  ["history"],
   ["players", "performance"],
-  ["playerStats"],
-  ["playerInsights"],
-  ["playerMatches"],
   ["rivalries"],
-  ["matchRivalries"],
 ];
 
 type Entity = "players" | "teams" | "matches";
@@ -28,8 +24,11 @@ function refresh(qc: QueryClient, first: Entity, also: Entity[], stats: boolean)
   return qc.invalidateQueries({ queryKey: [first] });
 }
 
-/** New players aren't in any team or match yet. */
-export const refreshAfterPlayerAdded = (qc: QueryClient) => refresh(qc, "players", [], false);
+/** New players aren't in any team or match yet, but their (empty) profile can be opened. */
+export const refreshAfterPlayerAdded = (qc: QueryClient) => {
+  void qc.invalidateQueries({ queryKey: ["history"] });
+  return refresh(qc, "players", [], false);
+};
 
 /** Renamed, removed or reordered: their name and place show everywhere. */
 export const refreshAfterPlayerChanged = (qc: QueryClient) =>

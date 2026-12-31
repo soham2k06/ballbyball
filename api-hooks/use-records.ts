@@ -1,32 +1,13 @@
+import { recordsOf, type HistoryFilter } from "@/lib/history";
 
-import { useQuery } from "@tanstack/react-query";
+import { useHistory } from "./use-history";
 
-import { getRecords } from "@/services/get-records";
-
-import { useUserRef } from "@/lib/hooks/use-user-ref";
-
-export function useRecords({
-  matches,
-  date,
-}: {
-  matches: string | null;
-  date: string | null;
-}) {
-  const user = useUserRef();
-
-  const {
-    data: records,
-    isLoading,
-    isFetching,
-    error,
-  } = useQuery({
-    queryKey: ["records", user, matches, date],
-    queryFn: () => getRecords({ user, matches: matches ?? "all", date }),
-  });
-
+/** Everyone's career balls and totals, for the matches the filter covers. */
+export function useRecords(filter: HistoryFilter) {
+  const { data, isPending, isFetching, error } = useHistory();
   return {
-    records,
-    isLoading,
+    records: data && recordsOf(data, filter),
+    isLoading: isPending,
     isFetching,
     error,
   };

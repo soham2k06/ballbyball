@@ -8,6 +8,7 @@ import { createOrUpdateWithUniqueName } from "@/lib/server/auth";
 import { sharedPlayerIds } from "@/lib/scoring";
 import { createMatchSchema } from "@/lib/validation/match";
 import { MatchExtended } from "@/types";
+import { pagingOf } from "@/lib/server/paging";
 import { getOwnerId } from "@/lib/server/user-ref";
 
 export const Route = createFileRoute("/api/matches/")({
@@ -16,12 +17,6 @@ export const Route = createFileRoute("/api/matches/")({
       GET: async ({ request: req }) => {
         try {
           const userId = await getOwnerId(req);
-          const page = parseInt(
-            new URL(req.url).searchParams.get("page") ?? "1",
-          );
-          const pageSize = parseInt(
-            new URL(req.url).searchParams.get("pageSize") ?? "10",
-          );
           const sort = new URL(req.url).searchParams.get("sort") ?? "desc";
           const search = new URL(req.url).searchParams.get("search") ?? "";
 
@@ -36,8 +31,7 @@ export const Route = createFileRoute("/api/matches/")({
             prisma.match.findMany({
               where,
               orderBy: { createdAt: sort === "asc" ? "asc" : "desc" },
-              skip: (page - 1) * pageSize,
-              take: pageSize,
+              ...pagingOf(new URL(req.url).searchParams, 10),
               select: {
                 id: true,
                 name: true,
