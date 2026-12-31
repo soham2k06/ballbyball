@@ -11,25 +11,56 @@ const navItems = [
 
 const guideSteps = [
   {
-    title: "Add players",
+    title: "Add your players",
+    intro: "Everyone who might play, on either side. You only do this once.",
     notes: [
-      "Add min. 2 players",
-      "User can also add multiple players within one form",
+      "Tap Add multiple and type or paste the names, one per line.",
+      "You need at least two players for each team.",
+      "Someone new turned up? Add them any time.",
     ],
     href: "/players",
+    linkText: "Go to players",
+    screen: "players",
+    alt: "Adding five players at once by typing their names",
   },
   {
-    title: "Add teams",
-    notes: ["Add min. 2 teams", "Select players from your created players"],
-    href: "/teams",
-  },
-  {
-    title: "Add Match",
+    title: "Make two teams",
+    intro: "Players can be in as many teams as you like.",
     notes: [
-      "Select teams from your created teams",
-      "Create and click on a 'play' button to start the match and that's it",
+      "Tap Build teams to tick who's at the ground and split them into two sides.",
+      "Sort by form there to keep the sides even.",
+      "Or tap Add team to pick one side at a time.",
+    ],
+    href: "/teams",
+    linkText: "Go to teams",
+    screen: "teams",
+    alt: "Teams page with two teams, their captains and win rates",
+  },
+  {
+    title: "Start the match",
+    intro: "Pick the two teams, then who bats first and how many overs.",
+    notes: [
+      "Short a player? Leave Last player can bat alone ticked.",
+      "One person playing for both sides is fine too.",
+      "You can change the overs later from the match menu.",
     ],
     href: "/matches",
+    linkText: "Go to matches",
+    screen: "start",
+    alt: "Starting a match with two teams selected",
+  },
+  {
+    title: "Score every ball",
+    intro: "Choose the two batters and the bowler, then tap what happened.",
+    notes: [
+      "Strike changes by itself, and you're asked for a new bowler after each over.",
+      "Tapped the wrong thing? Undo takes back the last ball. Tap again to go further.",
+      "Open Stats & Settings to change batters, bowler or squads mid-match.",
+    ],
+    href: "/matches",
+    linkText: "Open your matches",
+    screen: "scorer",
+    alt: "Live scorer with the score, batters, bowler and scoring buttons",
   },
 ] as const;
 
@@ -42,7 +73,7 @@ const faqs = [
   {
     question:
       "Can I edit entities (matches, players, teams) after they've been added?",
-    answer: `Yes, you can easily edit entities at any time. Simply locate the entity you wish and select the "Edit" option from the dropdown menu. Read more about it in the "Guide" section.`,
+    answer: `Yes, you can easily edit entities at any time. Open the menu on its card and choose "Edit".`,
   },
   {
     question: "Can I analyze match statistics using Ballbyball?",
@@ -52,12 +83,12 @@ const faqs = [
   {
     question: "Does Ballbyball require adding players and teams to function?",
     answer:
-      "Not necessarily, Ballbyball requires to add player only on full-featured app, but not for normal scoring",
+      "No. Instant scoring works without players, teams or an account. Add players and teams when you want scorecards, stats and records.",
   },
   {
     question: "Does Ballbyball require an internet connection to function?",
     answer:
-      "Yes, Ballbyball requires an internet connection, but not for normal scoring",
+      "You need a connection to open the site. If it drops while you're scoring, keep going: every ball is saved on your device and syncs once you're back online.",
   },
   {
     question: "What happens when a match is tied?",

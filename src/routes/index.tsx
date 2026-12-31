@@ -1,69 +1,133 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 
 import {
-  AreaChart,
-  BadgeIndianRupee,
-  Component,
-  ExternalLink,
-  SmilePlus,
+  ArrowRight,
+  Check,
+  CloudOff,
+  Share2,
+  Swords,
   Trophy,
-  Users,
-  Zap,
+  UserPlus,
+  Wand2,
 } from "lucide-react";
 
 import { getSiteStats } from "@/lib/server-data.functions";
+import { cn } from "@/lib/utils";
 
-import BannerImage from "@/components/banner-image";
+import BallDot from "@/components/ball-dot";
 import Footer from "@/components/footer";
 import Nav from "@/components/nav";
+import {
+  BrowserShot,
+  PhoneShot,
+  type ScreenName,
+} from "@/components/screenshot";
+import StartLink from "@/components/start-link";
 import { buttonVariants } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+
+const scoringPoints = [
+  "Wides, no-balls and byes, with the runs taken off them",
+  "Every kind of dismissal, plus retired hurt",
+  "Undo any ball, as far back as you need",
+  "Target, required rate and where the other side was at this stage",
+];
+
+const screens: {
+  name: ScreenName;
+  title: string;
+  description: string;
+  alt: string;
+  className: string;
+}[] = [
+  {
+    name: "match",
+    title: "The full story of the match",
+    description:
+      "Result, scorecard, player of the match and MVP points, ready the moment the last ball is bowled.",
+    alt: "Finished match page with the result, player of the match and both innings",
+    className: "bg-blue-100/70 dark:bg-blue-950/50 lg:col-span-3",
+  },
+  {
+    name: "stats",
+    title: "See where it turned",
+    description:
+      "A worm chart of both innings, runs in every over, and how the teams compare phase by phase.",
+    alt: "Worm chart comparing both innings of a match",
+    className: "bg-emerald-100/60 dark:bg-emerald-950/40 lg:col-span-3",
+  },
+  {
+    name: "player",
+    title: "A profile for every player",
+    description: "Form, averages, strike rate and honours across all matches.",
+    alt: "Player profile with runs, wickets, win rate and recent form",
+    className: "bg-secondary lg:col-span-2",
+  },
+  {
+    name: "records",
+    title: "Orange cap, purple cap",
+    description: "Leaderboards for runs, wickets and MVP points.",
+    alt: "Records page with all-time leaders and the most runs table",
+    className: "bg-amber-100/60 dark:bg-amber-950/40 lg:col-span-2",
+  },
+  {
+    name: "rivalries",
+    title: "Settle the argument",
+    description: "Any batter against any bowler, ball by ball.",
+    alt: "Rivalries page with head-to-head records between batters and bowlers",
+    className: "bg-rose-100/60 dark:bg-rose-950/40 lg:col-span-2",
+  },
+];
 
 const steps = [
   {
-    title: "Add Players",
-    description:
-      "Add your team members to BallByBall and keep track of their performance in every match",
-    link: "/players",
+    title: "Add players",
+    description: "Type or paste everyone's names, one per line.",
+    to: "/players",
   },
   {
-    title: "Add Teams",
-    description:
-      "Create your cricket team on BallByBall and manage all your matches and scores in one place",
-    link: "/teams",
+    title: "Make teams",
+    description: "Pick two sides yourself, or split whoever turned up.",
+    to: "/teams",
   },
   {
-    title: "Start match",
-    description:
-      "Start scoring your cricket match on BallByBall and keep track of the score ball by ball",
-    link: "/matches",
+    title: "Start the match",
+    description: "Choose who bats first and the overs, then score.",
+    to: "/matches",
   },
 ] as const;
 
-const features = [
+const extras = [
   {
-    Icon: Zap,
-    title: "Instant Setup",
+    Icon: CloudOff,
+    title: "Survives bad signal",
     description:
-      "Get started with BallByBall in minutes. Start with just a single device.",
+      "Balls are saved on your phone first and sync when you're back online.",
   },
   {
-    Icon: BadgeIndianRupee,
-    title: "Free Forever",
+    Icon: Share2,
+    title: "Share the result",
     description:
-      "Completely free to use, Simply sign in and start scoring your matches.",
+      "Send a match card to the group, with a link to the full scorecard.",
   },
   {
-    Icon: AreaChart,
-    title: "Various analytics",
-    description:
-      "Visualize your cricket scores with Worm Chart, Runrate Chart, and Player Stats.",
+    Icon: UserPlus,
+    title: "Score together",
+    description: "Invite friends to score matches on your profile.",
   },
   {
-    Icon: SmilePlus,
-    title: "User-Friendly Interface",
-    description:
-      "BallByBall offers an interface that simplifies the cricket scoring process",
+    Icon: Wand2,
+    title: "Team builder",
+    description: "Tick who's at the ground and sort them by performance.",
+  },
+  {
+    Icon: Swords,
+    title: "Super overs",
+    description: "Match tied? Play one, or as many as it takes.",
+  },
+  {
+    Icon: Trophy,
+    title: "Free",
+    description: "Every feature, for as many matches as you play.",
   },
 ];
 
@@ -77,312 +141,310 @@ export const Route = createFileRoute("/")({
   component: HomePage,
 });
 
+function SectionHeading({
+  title,
+  children,
+}: {
+  title: string;
+  children: string;
+}) {
+  return (
+    <div className="mb-8 max-w-2xl md:mb-10">
+      <h2 className="text-balance text-3xl font-bold tracking-tight md:text-4xl">
+        {title}
+      </h2>
+      <p className="mt-3 text-lg text-muted-foreground">{children}</p>
+    </div>
+  );
+}
+
 function HomePage() {
   const stats = Route.useLoaderData();
   const { user } = Route.useSearch();
 
   const statItems = [
-    { label: "Users Signed Up", value: formatStat(stats.users), Icon: Users },
-    {
-      label: "Matches Scored",
-      value: formatStat(stats.matches),
-      Icon: Trophy,
-    },
-    {
-      label: "Teams Created",
-      value: formatStat(stats.teams),
-      Icon: Component,
-    },
-    {
-      label: "Players Added",
-      value: formatStat(stats.players),
-      Icon: SmilePlus,
-    },
+    { label: "matches scored", value: formatStat(stats.matches) },
+    { label: "players added", value: formatStat(stats.players) },
+    { label: "teams created", value: formatStat(stats.teams) },
+    { label: "people signed up", value: formatStat(stats.users) },
   ];
 
   return (
     <>
       <Nav />
-      <main className="mx-auto w-full max-w-7xl p-4">
+      <main className="overflow-x-clip">
         {/* Hero */}
-        <section className="flex items-center justify-between gap-12 pt-8 max-md:flex-col md:pt-8 lg:pt-16">
-          <div className="flex max-w-3xl flex-col gap-6">
-            <div className="inline-flex w-fit items-center rounded-full border bg-muted/60 px-3 py-1 text-sm text-muted-foreground">
-              🏏 Ball-by-ball cricket scoring, for free
-            </div>
-            <h1 className="text-balance text-4xl font-bold leading-tight tracking-tight md:text-6xl lg:leading-[1.1]">
-              Cricket Scoring <span className="text-primary">Made Easy</span>
-            </h1>
-            <span className="max-w-[568px] text-lg text-muted-foreground sm:text-xl">
-              Make Every Match More Memorable: Share Your Cricket Scores and
-              Relive the Excitement with Friends and Teammates
-            </span>
-
-            <div className="flex w-full items-center gap-3 md:pb-10">
-              <Link
-                to="/players"
-                search={{ user }}
-                className={buttonVariants({ size: "lg" })}
-              >
-                Start with players
-              </Link>
-              <Link
-                to="/scorer"
-                search={{ user }}
-                className={buttonVariants({ variant: "outline", size: "lg" })}
-              >
-                Instant scoring
-              </Link>
-            </div>
-          </div>
-
-          <div className="ml-8 aspect-[1/2] w-80 rounded-lg bg-muted max-md:hidden">
-            <BannerImage />
-          </div>
-        </section>
-
-        {/* Stats */}
-        <section className="mt-12 lg:mt-20">
-          <div className="grid grid-cols-2 gap-4 rounded-2xl border bg-card p-6 shadow-sm lg:grid-cols-4">
-            {statItems.map(({ label, value, Icon }) => (
-              <div
-                key={label}
-                className="flex flex-col items-center gap-2 py-4 text-center"
-              >
-                <div className="flex size-12 items-center justify-center rounded-xl bg-primary/10 text-primary">
-                  <Icon className="size-6" />
-                </div>
-                <span className="text-2xl font-bold tracking-tight">
-                  {value}
-                </span>
-                <span className="text-sm text-muted-foreground">{label}</span>
+        <section className="relative overflow-hidden border-b bg-gradient-to-b from-primary/10 to-background">
+          <div className="relative mx-auto grid max-w-7xl items-center gap-12 px-4 pb-14 pt-12 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:gap-10 lg:py-20">
+            <div>
+              <h1 className="text-balance text-5xl font-bold leading-[1.05] tracking-tight sm:text-6xl xl:text-7xl">
+                Cricket scoring,{" "}
+                <span className="text-primary">ball by ball</span>
+              </h1>
+              <p className="mt-5 max-w-lg text-lg text-muted-foreground sm:text-xl">
+                Score your match from your phone. The scorecard, charts and
+                everyone&apos;s stats take care of themselves.
+              </p>
+              <div className="mt-8 flex flex-wrap gap-3">
+                <StartLink
+                  to="/players"
+                  className={cn(
+                    buttonVariants({ size: "lg" }),
+                    "h-12 px-6 text-base",
+                  )}
+                >
+                  Set up a match
+                </StartLink>
+                <Link
+                  to="/scorer"
+                  search={{ user }}
+                  className={cn(
+                    buttonVariants({ variant: "outline", size: "lg" }),
+                    "h-12 px-6 text-base",
+                  )}
+                >
+                  Instant scoring
+                </Link>
               </div>
-            ))}
+              <p className="mt-4 text-sm text-muted-foreground">
+                Free to use. Instant scoring doesn&apos;t need an account.
+              </p>
+            </div>
+
+            <div className="relative mx-auto w-full max-w-[17rem] sm:max-w-none">
+              <BrowserShot
+                name="desktop"
+                alt="Match page on a computer, with the result, awards and both innings"
+                className="relative ml-auto w-[92%] max-sm:hidden"
+              />
+              <PhoneShot
+                name="scorer"
+                alt="Live scorer on a phone: 92 for 4, 13 needed off 8 balls"
+                className="relative sm:absolute sm:-bottom-8 sm:left-0 sm:w-[34%] sm:rounded-[1.75rem] sm:border-[5px]"
+              />
+            </div>
           </div>
         </section>
 
-        <div className="sr-only">
-          <h2>BallByBall</h2>
-          <h2>Cricket scoring</h2>
-          <h2>How to count score online</h2>
-          <h2>How to count cricket score online</h2>
-          <h2>Cricket scorer</h2>
-          <h2>Cricket scorer online</h2>
-          <h2>Your cricket scoring partner</h2>
-          <p>
-            BallByBall is a cricket scoring app that makes scoring matches easy
-            and fun. Share your scores and relive the excitement with friends
-            and teammates.
-          </p>
+        <div className="mx-auto max-w-7xl px-4">
+          {/* Stats */}
+          <section
+            aria-label="BallByBall in numbers"
+            className="py-12 lg:pt-16"
+          >
+            <dl className="grid grid-cols-2 gap-y-8 lg:grid-cols-4">
+              {statItems.map(({ label, value }) => (
+                <div
+                  key={label}
+                  className="flex flex-col-reverse border-l-2 border-primary pl-4"
+                >
+                  <dt className="text-muted-foreground">{label}</dt>
+                  <dd className="text-4xl font-bold tabular-nums tracking-tight md:text-5xl">
+                    {value}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          </section>
+
+          <div className="sr-only">
+            <h2>BallByBall</h2>
+            <h2>Cricket scoring</h2>
+            <h2>How to count score online</h2>
+            <h2>How to count cricket score online</h2>
+            <h2>Cricket scorer</h2>
+            <h2>Cricket scorer online</h2>
+            <h2>Your cricket scoring partner</h2>
+            <p>
+              BallByBall is a cricket scoring app that makes scoring matches
+              easy and fun. Share your scores and relive the excitement with
+              friends and teammates.
+            </p>
+          </div>
+
+          {/* Scoring */}
+          <section className="grid items-center gap-10 py-14 md:grid-cols-2 lg:gap-20 lg:py-20">
+            <div>
+              <h2 className="text-balance text-3xl font-bold tracking-tight md:text-4xl">
+                One tap for most balls
+              </h2>
+              <p className="mt-3 max-w-lg text-lg text-muted-foreground">
+                Big buttons you can hit without taking your eyes off the game.
+                Strike, overs and bowling figures update on their own.
+              </p>
+              <div
+                aria-hidden="true"
+                className="mt-6 flex items-center gap-2 border-y py-4"
+              >
+                {["1", "4", "0", "6", "W", "2"].map((ball, i) => (
+                  <BallDot key={i} ball={ball} />
+                ))}
+                <span className="ml-auto text-sm text-muted-foreground">
+                  <b className="text-foreground">13</b> this over
+                </span>
+              </div>
+              <ul className="mt-6 space-y-3">
+                {scoringPoints.map((point) => (
+                  <li key={point} className="flex gap-3">
+                    <Check className="mt-0.5 size-5 shrink-0 text-emerald-600 dark:text-emerald-400" />
+                    {point}
+                  </li>
+                ))}
+              </ul>
+            </div>
+            <PhoneShot
+              name="wicket"
+              alt="Choosing how the batter was out: bowled, LBW, caught, run out and more"
+              className="mx-auto w-full max-w-[17rem] lg:max-w-xs"
+            />
+          </section>
+
+          {/* Screens */}
+          <section className="py-14 lg:py-20">
+            <SectionHeading title="Then relive all of it">
+              You only score the balls. These pages build themselves.
+            </SectionHeading>
+            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-6">
+              {screens.map(({ name, title, description, alt, className }) => (
+                <div
+                  key={name}
+                  className={cn(
+                    "flex flex-col overflow-hidden rounded-2xl px-6 pt-6 md:px-8 md:pt-8 md:last:col-span-2",
+                    className,
+                  )}
+                >
+                  <h3 className="text-xl font-bold">{title}</h3>
+                  <p className="mb-8 mt-1 max-w-md text-foreground/70">
+                    {description}
+                  </p>
+                  <div className="mx-auto mt-auto h-80 w-full max-w-[19rem] overflow-hidden lg:h-96">
+                    <PhoneShot name={name} alt={alt} className="shadow-none" />
+                  </div>
+                </div>
+              ))}
+            </div>
+          </section>
+
+          <section className="sr-only">
+            <p>
+              Cricket scoring has never been easier with BallByBall, your
+              ultimate cricket scoring partner. Our platform allows you to
+              effortlessly add players, teams, and matches, and keep track of
+              the score ball by ball. Whether you&apos;re playing a friendly
+              match or an intense tournament, BallByBall ensures that every
+              moment is recorded accurately and conveniently. Share the
+              scorecard with your friends and teammates, and relive the
+              excitement of every match with ease.
+            </p>
+            <p>
+              With BallByBall, you don&apos;t need to worry about complex setups
+              or hidden fees. Our service is completely free, providing you with
+              all the tools you need to manage your cricket scoring efficiently.
+              Simply sign in and start scoring – it&apos;s that simple! The
+              intuitive interface and comprehensive features make BallByBall the
+              perfect choice for both amateur cricketers and seasoned
+              professionals. Cheers to making every match memorable with
+              BallByBall!
+            </p>
+            <p>
+              From detailed scorecards to real-time updates, BallByBall covers
+              all your cricket scoring needs. Our platform is designed to
+              enhance your cricket experience, offering features like scorecard
+              generators, templates, and live scoring options. Whether you
+              prefer using our app, software, or online tools, BallByBall is
+              here to support your cricket journey. Join us today and see why
+              we&apos;re the preferred cricket scoring partner for enthusiasts
+              worldwide.
+            </p>
+          </section>
+
+          {/* Steps */}
+          <section className="py-14 lg:py-20">
+            <SectionHeading title="Ready before the toss">
+              Set your players up once. After that, a new match takes a few
+              taps.
+            </SectionHeading>
+            <ol className="grid border-y max-md:divide-y md:grid-cols-3 md:divide-x">
+              {steps.map(({ title, description, to }, index) => (
+                <li key={to}>
+                  <StartLink
+                    to={to}
+                    className="group flex h-full w-full items-start gap-4 px-2 py-6 text-left transition-colors hover:bg-muted/60 md:p-8"
+                  >
+                    <BallDot
+                      ball={String(index + 1)}
+                      className="bg-primary text-primary-foreground dark:bg-primary"
+                    />
+                    <span className="flex-1">
+                      <span className="flex items-center gap-2 pt-1 text-xl font-bold">
+                        {title}
+                        <ArrowRight className="size-4 text-primary transition-transform group-hover:translate-x-1" />
+                      </span>
+                      <span className="mt-1 block text-muted-foreground">
+                        {description}
+                      </span>
+                    </span>
+                  </StartLink>
+                </li>
+              ))}
+            </ol>
+            <Link
+              to="/guide"
+              search={{ user }}
+              className="mt-6 inline-flex min-h-10 items-center gap-1.5 font-medium text-primary hover:underline"
+            >
+              Read the full guide <ArrowRight className="size-4" />
+            </Link>
+          </section>
+
+          {/* Extras */}
+          <section className="py-14 lg:py-20">
+            <SectionHeading title="Made for real grounds">
+              Patchy signal, uneven teams, a different scorer every innings. It
+              copes.
+            </SectionHeading>
+            <ul className="grid gap-x-10 gap-y-8 sm:grid-cols-2 lg:grid-cols-3">
+              {extras.map(({ Icon, title, description }) => (
+                <li key={title} className="flex gap-4">
+                  <Icon className="mt-0.5 size-6 shrink-0 text-primary" />
+                  <div>
+                    <h3 className="text-lg font-bold">{title}</h3>
+                    <p className="mt-1 text-muted-foreground">{description}</p>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </section>
         </div>
 
-        {/* Visualize */}
-        <section className="pt-16 lg:pt-24">
-          <div className="mb-6 flex max-w-3xl flex-col gap-2 md:mb-10">
-            <h2 className="text-balance text-2xl font-bold leading-tight tracking-tight md:text-3xl lg:leading-[1.1]">
-              Visualize Your Cricket Scores
-            </h2>
-            <span className="max-w-[568px] text-lg text-muted-foreground sm:text-xl">
-              Explore BallByBall: A Visual Journey Through Cricket Stats
-            </span>
-          </div>
-
-          <div className="overflow-hidden rounded-2xl border bg-primary/5 shadow-sm">
-            <div className="grid md:grid-cols-[8fr_4fr]">
-              <div className="group flex flex-col justify-between border-b p-6 md:border-b-0 md:border-r md:p-8">
-                <div className="mb-6">
-                  <h3 className="text-xl font-semibold">Run rate chart</h3>
-                  <p className="mt-1 text-sm text-muted-foreground">
-                    Bar chart comparing the run rates achieved by each team in
-                    every over of the match
-                  </p>
-                </div>
-                <img
-                  alt="Run rate chart"
-                  draggable="false"
-                  width="864"
-                  height="433"
-                  className="rounded-xl transition-transform duration-300 group-hover:scale-[101%]"
-                  src="/runrate-chart.png"
-                />
-              </div>
-              <div className="group flex flex-col justify-between p-6 md:p-8">
-                <div className="mb-6">
-                  <h3 className="text-xl font-semibold">Worm Chart</h3>
-                  <p className="mt-1 text-sm text-muted-foreground">
-                    Graphical representation of the cumulative runs scored by
-                    each team over time, showing the edge and flow of the game
-                  </p>
-                </div>
-                <img
-                  alt="Worm Chart"
-                  width="700"
-                  height="403"
-                  className="rounded-xl transition-transform duration-300 group-hover:scale-[101%]"
-                  src="/worm-chart.png"
-                />
-              </div>
-            </div>
-            <div className="grid border-t md:grid-cols-2">
-              <div className="group flex flex-col justify-between border-b p-6 md:border-b-0 md:border-r md:p-8">
-                <div className="mb-6">
-                  <h3 className="text-xl font-semibold">Player Stats</h3>
-                  <p className="mt-1 text-sm text-muted-foreground">
-                    Detailed statistics showcasing individual player
-                    performances, including runs, wickets, and other key metrics
-                  </p>
-                </div>
-                <img
-                  alt="Player Stats"
-                  width="700"
-                  height="403"
-                  className="rounded-xl transition-transform duration-300 group-hover:scale-[101%]"
-                  src="/player-stats.png"
-                />
-              </div>
-              <div className="group flex flex-col justify-between p-6 md:p-8">
-                <div className="mb-6">
-                  <h3 className="text-xl font-semibold">Match summary</h3>
-                  <p className="mt-1 text-sm text-muted-foreground">
-                    Comprehensive summary of the match, highlighting key
-                    statistics, scores, and outcomes for both teams, including
-                    man of the match declaration
-                  </p>
-                </div>
-                <img
-                  alt="Match summary"
-                  draggable="false"
-                  width="864"
-                  height="433"
-                  className="rounded-xl transition-transform duration-300 group-hover:scale-[101%]"
-                  src="/match-summary.png"
-                />
-              </div>
-            </div>
-          </div>
-        </section>
-
-        <section className="sr-only pt-8 text-base tracking-wide text-muted-foreground md:pt-8 md:text-xl lg:pt-16">
-          <p className="mb-4">
-            Cricket scoring has never been easier with BallByBall, your ultimate
-            cricket scoring partner. Our platform allows you to effortlessly add
-            players, teams, and matches, and keep track of the score ball by
-            ball. Whether you&apos;re playing a friendly match or an intense
-            tournament, BallByBall ensures that every moment is recorded
-            accurately and conveniently. Share the scorecard with your friends
-            and teammates, and relive the excitement of every match with ease.
-          </p>
-          <p className="mb-4">
-            With BallByBall, you don&apos;t need to worry about complex setups
-            or hidden fees. Our service is completely free, providing you with
-            all the tools you need to manage your cricket scoring efficiently.
-            Simply sign in and start scoring – it&apos;s that simple! The
-            intuitive interface and comprehensive features make BallByBall the
-            perfect choice for both amateur cricketers and seasoned
-            professionals. Cheers to making every match memorable with
-            BallByBall!
-          </p>
-          <p>
-            From detailed scorecards to real-time updates, BallByBall covers all
-            your cricket scoring needs. Our platform is designed to enhance your
-            cricket experience, offering features like scorecard generators,
-            templates, and live scoring options. Whether you prefer using our
-            app, software, or online tools, BallByBall is here to support your
-            cricket journey. Join us today and see why we&apos;re the preferred
-            cricket scoring partner for enthusiasts worldwide.
-          </p>
-        </section>
-
-        {/* Get Started */}
-        <section className="pt-16 lg:pt-24">
-          <div className="mb-6 flex max-w-3xl flex-col gap-2 md:mb-10">
-            <h2 className="text-balance text-2xl font-bold leading-tight tracking-tight md:text-3xl lg:leading-[1.1]">
-              Get started like a pro!
-            </h2>
-            <span className="text-lg text-muted-foreground sm:text-xl">
-              Starting with BallByBall is as easy as 1-2-3. Follow these simple
-              steps to get going.
-            </span>
-          </div>
-          <div className="grid gap-4 sm:grid-cols-1 lg:grid-cols-3">
-            {steps.map(({ title, description, link }, index) => (
-              <Card
-                key={index}
-                className="group relative overflow-hidden transition-shadow hover:shadow-md"
-              >
-                <CardHeader>
-                  <Link
-                    to={link}
-                    search={{ user }}
-                    className="flex items-center gap-2"
-                  >
-                    <CardTitle className="text-base transition-colors group-hover:text-primary md:text-lg">
-                      {title}
-                    </CardTitle>
-                    <ExternalLink className="size-4 text-muted-foreground" />
-                  </Link>
-                </CardHeader>
-                <hr className="mx-4" />
-                <CardContent className="pt-4">
-                  <p className="text-muted-foreground">{description}</p>
-                </CardContent>
-              </Card>
-            ))}
-          </div>
-        </section>
-
-        {/* Why Choose */}
-        <section className="pt-16 lg:pt-24">
-          <div className="mb-6 flex max-w-3xl flex-col gap-2 md:mb-10">
-            <h2 className="text-balance text-2xl font-bold leading-tight tracking-tight md:text-3xl lg:leading-[1.1]">
-              Why Choose BallByBall?
-            </h2>
-            <span className="text-lg text-muted-foreground sm:text-xl">
-              Discover the Benefits of Our Cricket Scoring Platform
-            </span>
-          </div>
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {features.map(({ Icon, title, description }, index) => (
-              <Card key={index} className="transition-shadow hover:shadow-md">
-                <CardHeader className="flex flex-row items-center gap-4 space-y-0">
-                  <div className="flex size-12 items-center justify-center rounded-xl bg-primary/10 text-primary">
-                    <Icon className="size-6" />
-                  </div>
-                  <CardTitle className="text-lg">{title}</CardTitle>
-                </CardHeader>
-                <hr className="mx-2 sm:mx-4" />
-                <CardContent className="pt-4">
-                  <p className="text-sm text-muted-foreground">{description}</p>
-                </CardContent>
-              </Card>
-            ))}
-          </div>
-        </section>
-
         {/* CTA */}
-        <section className="my-16 lg:my-24">
-          <div className="rounded-2xl border bg-primary/5 px-8 py-12 text-center shadow-sm">
-            <h2 className="text-balance text-2xl font-bold tracking-tight md:text-3xl">
-              Ready to score your next match?
+        <section className="relative mt-10 overflow-hidden border-t bg-gradient-to-t from-primary/10 to-background">
+          <div className="relative mx-auto max-w-3xl px-4 py-20 text-center lg:py-28">
+            <h2 className="text-balance text-4xl font-bold tracking-tight md:text-5xl">
+              Who&apos;s scoring your next match?
             </h2>
-            <p className="mx-auto mt-3 max-w-xl text-lg text-muted-foreground">
-              Join thousands of cricketers already using BallByBall to track
-              their games. It&apos;s free, fast, and easy to use.
+            <p className="mx-auto mt-4 max-w-xl text-lg text-muted-foreground">
+              Open the scorer now, or sign in to keep every match and stat.
             </p>
-            <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
-              <Link
+            <div className="mt-8 flex flex-wrap justify-center gap-3">
+              <StartLink
                 to="/players"
-                search={{ user }}
-                className={buttonVariants({ size: "lg" })}
+                className={cn(
+                  buttonVariants({ size: "lg" }),
+                  "h-12 px-6 text-base",
+                )}
               >
-                Get started free
-              </Link>
+                Set up a match
+              </StartLink>
               <Link
                 to="/scorer"
                 search={{ user }}
-                className={buttonVariants({ variant: "outline", size: "lg" })}
+                className={cn(
+                  buttonVariants({ variant: "outline", size: "lg" }),
+                  "h-12 px-6 text-base",
+                )}
               >
-                Try instant scoring
+                Instant scoring
               </Link>
             </div>
           </div>

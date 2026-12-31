@@ -4,7 +4,7 @@ import DarkModeToggle from "./dark-mode-toggle";
 
 function Footer() {
   return (
-    <div className="mt-4 w-full border-t bg-card/75 p-2 text-sm text-muted-foreground backdrop-blur-lg">
+    <div className="w-full border-t bg-card/75 p-2 text-sm text-muted-foreground backdrop-blur-lg">
       <div className="mx-auto flex w-full max-w-7xl items-center justify-between gap-2 max-md:flex-col">
         <div className="flex items-center gap-4">
           <Link to="/" className="inline-flex items-center gap-2">
