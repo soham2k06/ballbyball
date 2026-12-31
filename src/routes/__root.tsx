@@ -160,7 +160,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         { name: "google-adsense-account", content: "ca-pub-7226440547183724" },
       ],
       links: [
-        { rel: "author", href: "https://sohamb.tech" },
+        { rel: "author", href: "https://sohamb.com" },
         { rel: "icon", href: "/favicons/favicon.ico" },
         { rel: "icon", href: "/favicons/favicon-32x32.png", sizes: "32x32" },
         { rel: "icon", href: "/favicons/favicon-16x16.png", sizes: "16x16" },

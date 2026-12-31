@@ -203,7 +203,7 @@ function Nav() {
             <p className="mb-2 mt-auto text-center text-sm">
               Made with ❤️ by{" "}
               <a
-                href="https://sohamb.tech"
+                href="https://sohamb.com"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="underline"
