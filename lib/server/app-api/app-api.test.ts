@@ -1,0 +1,707 @@
+/**
+ * The apps' API against a real MongoDB on this computer, emptied first. Adapted
+ * from the tests of the backend it stands in for. Skipped without TEST_MONGO_URL:
+ *
+ *   mongod --replSet rs0 --port 27099 --dbpath <empty folder>   (then rs.initiate())
+ *   DATABASE_URL=<url> npx prisma db push --skip-generate
+ *   TEST_MONGO_URL="mongodb://127.0.0.1:27099/ballbyball_test?replicaSet=rs0" npx vitest run lib/server/app-api
+ */
+import { createHash, createHmac, randomBytes } from "node:crypto";
+import { gunzipSync } from "node:zlib";
+
+import { beforeAll, describe as group, expect, it } from "vitest";
+
+const url = process.env.TEST_MONGO_URL;
+if (
+  url &&
+  !/^mongodb:\/\/(localhost|127\.0\.0\.1):\d+\/\w+_test(\?|$)/.test(url)
+)
+  throw new Error(
+    "These tests empty the database: only one on this computer, ending in _test, will do",
+  );
+const describe = group.skipIf(!url);
+const SECRET = "test-secret-test-secret-test-secret";
+
+let prisma: (typeof import("@/lib/db/prisma"))["default"];
+let handle: (typeof import("."))["handleAppRequest"];
+let createAppSession: (typeof import("./session"))["createAppSession"];
+const people: Record<string, { id: string; code: string; token: string }> = {};
+const newId = () => randomBytes(12).toString("hex");
+
+type Method = "GET" | "POST" | "PATCH" | "DELETE";
+const send = (
+  method: Method,
+  path: string,
+  headers: Record<string, string> = {},
+  body?: object,
+) =>
+  handle(
+    new Request(`https://site.test/app/api${path}`, {
+      method,
+      headers,
+      body: body && JSON.stringify(body),
+    }),
+  );
+
+async function call(
+  who: string | null,
+  method: Method,
+  path: string,
+  body?: object,
+) {
+  const res = await send(
+    method,
+    path,
+    who ? { authorization: `Bearer ${people[who]!.token}` } : {},
+    body,
+  );
+  return { status: res.status, body: await res.json() };
+}
+
+/** The cookie of someone signed in to the website. */
+async function websiteCookie(userId: string) {
+  const token = randomBytes(24).toString("hex");
+  await prisma.session.create({
+    data: {
+      sessionToken: token,
+      userId,
+      expires: new Date(Date.now() + 86_400_000),
+    },
+  });
+  const signature = createHmac("sha256", SECRET).update(token).digest("base64");
+  return `__Secure-better-auth.session_token=${encodeURIComponent(`${token}.${signature}`)}`;
+}
+
+beforeAll(async () => {
+  if (!url) return;
+  Object.assign(process.env, {
+    DATABASE_URL: url,
+    BETTER_AUTH_SECRET: SECRET,
+    BETTER_AUTH_URL: "https://site.test",
+    AUTH_GOOGLE_ID: "test-client",
+    AUTH_GOOGLE_SECRET: "test-client-secret",
+  });
+  ({ default: prisma } = await import("@/lib/db/prisma"));
+  ({ handleAppRequest: handle } = await import("."));
+  ({ createAppSession } = await import("./session"));
+  for (const collection of [
+    "users",
+    "accounts",
+    "sessions",
+    "verifications",
+    "collaboratorInvites",
+    "collaborators",
+    "players",
+    "teams",
+    "teamPlayers",
+    "matches",
+    "matchTeams",
+    "ballEvents",
+  ])
+    await prisma.$runCommandRaw({
+      delete: collection,
+      deletes: [{ q: {}, limit: 0 }],
+    });
+  for (const who of ["owner", "helper", "stranger"]) {
+    const user = await prisma.user.create({
+      data: {
+        email: `${who}@example.test`,
+        name: `${who} Person`,
+        code: `code${who}`,
+      },
+    });
+    people[who] = {
+      id: user.id,
+      code: user.code!,
+      token: await createAppSession(user.id),
+    };
+  }
+});
+
+describe("squads and matches", () => {
+  let players: { id: string; name: string }[];
+  let teams: string[];
+  let match: string;
+  const ball = (seq: number, runs: number, extra: object = {}) => ({
+    seq,
+    innings: 0,
+    batsmanId: players[0]!.id,
+    nonStrikerId: players[1]!.id,
+    bowlerId: players[2]!.id,
+    runs,
+    ...extra,
+  });
+  const lineup = () => ({
+    strikerId: players[0]!.id,
+    nonStrikerId: players[1]!.id,
+    bowlerId: players[2]!.id,
+  });
+  const sync = (who: string, over: object, q = "") =>
+    call(who, "POST", `/matches/${match}/sync${q}`, {
+      opId: randomBytes(8).toString("hex"),
+      baseRevision: 0,
+      fromSeq: 0,
+      balls: [],
+      lineup: lineup(),
+      ...over,
+    });
+
+  it("needs a session", async () => {
+    expect((await call(null, "GET", "/players")).status).toBe(401);
+    expect((await call(null, "POST", "/players", { name: "X" })).status).toBe(
+      401,
+    );
+  });
+
+  it("adds players at the end, with unique names", async () => {
+    const { status, body } = await call("owner", "POST", "/players/multiple", {
+      names: ["Asha", "Bala", "Chitra", "Dev", "asha "],
+    });
+    expect(status).toBe(201);
+    players = body.players;
+    expect(players.map((p) => p.name)).toEqual([
+      "Asha",
+      "Bala",
+      "Chitra",
+      "Dev",
+      "asha (1)",
+    ]);
+    const list = await call("owner", "GET", "/players");
+    expect(list.body.players.map((p: { order: number }) => p.order)).toEqual([
+      0, 1, 2, 3, 4,
+    ]);
+  });
+
+  it("creates teams in the picked order", async () => {
+    const [a, b, c, d] = players.map((p) => p.id);
+    const t1 = await call("owner", "POST", "/teams", {
+      name: "Tigers",
+      playerIds: [b, a],
+      captain: a,
+    });
+    const t2 = await call("owner", "POST", "/teams", {
+      name: "tigers",
+      playerIds: [c, d],
+      captain: a,
+    });
+    expect(t2.body.name).toBe("tigers (1)");
+    teams = [t1.body.id, t2.body.id];
+    const list = (await call("owner", "GET", "/teams?records=true")).body.teams;
+    const tigers = list.find((t: { id: string }) => t.id === teams[0]);
+    expect(tigers.players.map((p: { name: string }) => p.name)).toEqual([
+      "Bala",
+      "Asha",
+    ]);
+    expect(tigers.record).toEqual({ played: 0, won: 0, lost: 0, tied: 0 });
+    // A captain who isn't in the team is dropped.
+    expect(
+      list.find((t: { id: string }) => t.id === teams[1]).captain,
+    ).toBeNull();
+  });
+
+  it("won't use someone else's players or teams", async () => {
+    expect(
+      (
+        await call("stranger", "POST", "/teams", {
+          name: "X",
+          playerIds: [players[0]!.id],
+        })
+      ).status,
+    ).toBe(400);
+    expect(
+      (
+        await call("stranger", "POST", "/matches", {
+          name: "X",
+          overs: 1,
+          teamIds: teams,
+          batFirst: teams[0],
+        })
+      ).status,
+    ).toBe(400);
+  });
+
+  it("refuses teams that share players until told", async () => {
+    const third = await call("owner", "POST", "/teams", {
+      name: "Mixed",
+      playerIds: [players[0]!.id, players[3]!.id],
+    });
+    const body = {
+      name: "Shared",
+      overs: 1,
+      teamIds: [teams[0], third.body.id],
+      batFirst: teams[0],
+    };
+    expect((await call("owner", "POST", "/matches", body)).status).toBe(400);
+    expect(
+      (
+        await call("owner", "POST", "/matches", {
+          ...body,
+          allowSharedPlayers: true,
+        })
+      ).status,
+    ).toBe(201);
+  });
+
+  it("creates two teams at once, or neither", async () => {
+    const [a, b, c, d] = players.map((p) => p.id);
+    const made = await call("owner", "POST", "/teams/multiple", {
+      teams: [
+        { name: "Reds", playerIds: [a, b], captain: a },
+        { name: "Blues", playerIds: [c, d], captain: c },
+      ],
+    });
+    expect(made.status).toBe(201);
+    expect(made.body.teams.map((t: { name: string }) => t.name)).toEqual([
+      "Reds",
+      "Blues",
+    ]);
+    const count = await prisma.team.count();
+    const bad = await call("owner", "POST", "/teams/multiple", {
+      teams: [
+        { name: "Greens", playerIds: [a] },
+        { name: "Greys", playerIds: [newId()] },
+      ],
+    });
+    expect(bad.status).toBe(400);
+    expect(await prisma.team.count()).toBe(count);
+    for (const t of made.body.teams)
+      expect((await call("owner", "DELETE", `/teams/${t.id}`)).status).toBe(
+        200,
+      );
+  });
+
+  it("lets the teams and settings change until scoring starts", async () => {
+    const id = (
+      await call("owner", "POST", "/matches", {
+        name: "Draft",
+        overs: 1,
+        teamIds: teams,
+        batFirst: teams[0],
+      })
+    ).body.id;
+    expect(
+      (
+        await call("owner", "PATCH", `/matches/${id}`, {
+          teamIds: teams,
+          batFirst: teams[1],
+          overs: 3,
+        })
+      ).status,
+    ).toBe(200);
+    const saved = (await call("owner", "GET", `/matches/${id}`)).body;
+    expect(saved.overs).toBe(3);
+    expect(saved.teams.find((t: { batFirst: boolean }) => t.batFirst).id).toBe(
+      teams[1],
+    );
+    expect(
+      (await call("stranger", "PATCH", `/matches/${id}`, { overs: 5 })).status,
+    ).toBe(404);
+    expect((await call("owner", "DELETE", `/matches/${id}`)).status).toBe(200);
+  });
+
+  it("scores a match through sync", async () => {
+    match = (
+      await call("owner", "POST", "/matches", {
+        name: "Final",
+        overs: 1,
+        teamIds: teams,
+        batFirst: teams[0],
+      })
+    ).body.id;
+    const op = { opId: "op-first-ball", balls: [ball(0, 4)] };
+    expect((await sync("owner", op)).body).toEqual({
+      revision: 1,
+      hasEnded: false,
+    });
+    // The same operation again changes nothing.
+    expect((await sync("owner", op)).body).toEqual({
+      revision: 1,
+      hasEnded: false,
+    });
+    expect((await sync("owner", { balls: [ball(0, 6)] })).body).toEqual({
+      error: "conflict",
+      revision: 1,
+    });
+    expect(
+      (await sync("owner", { baseRevision: 1, fromSeq: 3, balls: [] })).status,
+    ).toBe(400);
+    expect(
+      (
+        await sync("owner", {
+          baseRevision: 1,
+          fromSeq: 1,
+          balls: [ball(1, 1, { bowlerId: newId() })],
+        })
+      ).status,
+    ).toBe(400);
+    expect(
+      (
+        await sync("owner", {
+          baseRevision: 1,
+          fromSeq: 1,
+          balls: [ball(1, 1, { innings: 1 })],
+        })
+      ).status,
+    ).toBe(200);
+    // Undo: replace from ball 1 with nothing.
+    expect(
+      (await sync("owner", { baseRevision: 2, fromSeq: 1 })).body.revision,
+    ).toBe(3);
+    // A super over nobody has reached.
+    expect(
+      (
+        await sync("owner", {
+          baseRevision: 3,
+          fromSeq: 1,
+          balls: [ball(1, 1, { innings: 2 })],
+        })
+      ).status,
+    ).toBe(400);
+  });
+
+  it("lets only one of two simultaneous writes win", async () => {
+    const both = await Promise.all(
+      [1, 2].map((r) =>
+        sync("owner", { baseRevision: 3, fromSeq: 1, balls: [ball(1, r)] }),
+      ),
+    );
+    expect(both.map((r) => r.status).sort()).toEqual([200, 409]);
+    expect(await prisma.ballEvent.count({ where: { matchId: match } })).toBe(2);
+  });
+
+  it("records a bowler's own catch as caught & bowled, and ends the match", async () => {
+    const wicket = {
+      kind: "CAUGHT",
+      playerOutId: players[0]!.id,
+      fielderId: players[2]!.id,
+    };
+    // Two-player sides are all out after one wicket; the chase then needs 6.
+    const chase = {
+      innings: 1,
+      batsmanId: players[2]!.id,
+      nonStrikerId: players[3]!.id,
+      bowlerId: players[0]!.id,
+    };
+    const res = await sync("owner", {
+      baseRevision: 4,
+      fromSeq: 1,
+      balls: [ball(1, 0, { wicket }), ball(2, 6, chase)],
+    });
+    expect(res.body).toEqual({ revision: 5, hasEnded: true });
+    const saved = (await call("owner", "GET", `/matches/${match}`)).body;
+    expect(saved.ballEvents[1].wicket).toEqual({
+      kind: "CAUGHT_AND_BOWLED",
+      playerOutId: players[0]!.id,
+      fielderId: null,
+    });
+    expect(saved).not.toHaveProperty("lastOpId");
+    const [t1, t2] = (
+      await call("owner", "GET", "/teams?records=true&sort=asc")
+    ).body.teams;
+    expect([t1.record.lost, t2.record.won]).toEqual([1, 1]);
+  });
+
+  it("reports records, highlights, rivalries and profiles", async () => {
+    const records = (await call("owner", "GET", "/records")).body;
+    expect(
+      records.find((r: { name: string }) => r.name === "Chitra").batting.sixes,
+    ).toBe(1);
+    expect(
+      (
+        await call(
+          "owner",
+          "GET",
+          "/records?from=2001-01-01T00:00:00Z&to=2001-01-01T23:59:59Z",
+        )
+      ).body,
+    ).toEqual([]);
+    expect(
+      (await call("owner", "GET", "/records/highlights")).body.highestChases[0]
+        .target,
+    ).toBe(5);
+    // Every entry by default, zipped for whoever can read that.
+    const get = (path: string, encoding = "") =>
+      send("GET", path, {
+        authorization: `Bearer ${people.owner!.token}`,
+        ...(encoding && { "accept-encoding": encoding }),
+      });
+    const plain = await get("/records/highlights");
+    const zipped = await get("/records/highlights", "gzip, br");
+    expect(plain.headers.get("content-encoding")).toBeNull();
+    expect(zipped.headers.get("content-encoding")).toBe("gzip");
+    const all = await plain.text();
+    expect(gunzipSync(Buffer.from(await zipped.arrayBuffer())).toString()).toBe(
+      all,
+    );
+    expect(
+      (await (await get("/records/highlights?limit=1")).json()).highestScores,
+    ).toHaveLength(1);
+    expect(JSON.parse(all).highestScores.length).toBeGreaterThan(1);
+    expect(
+      (await call("owner", "GET", `/rivalries?batsman=${players[0]!.id}`))
+        .body[0],
+    ).toMatchObject({ bowler: "Chitra", runs: 4, wickets: 1 });
+    const profile = (
+      await call("owner", "GET", `/players/${players[2]!.id}/profile`)
+    ).body;
+    expect(profile).toMatchObject({
+      record: { potm: 1, matchesWon: 1 },
+      wicketKinds: { CAUGHT_AND_BOWLED: 1 },
+    });
+    expect(
+      (await call("owner", "GET", `/matches/${match}/context`)).body,
+    ).toMatchObject({
+      pairs: [],
+      bests: { highestScore: null },
+      before: { highestScore: null },
+      caps: [],
+    });
+    const caps = (await call("owner", "GET", "/caps")).body;
+    expect(
+      caps.find((c: { id: string }) => c.id === players[2]!.id),
+    ).toMatchObject({ runs: 6, wickets: 1 });
+    expect((await call("owner", "GET", "/me")).body.webUrl).toBe(
+      "https://site.test",
+    );
+  });
+
+  it("protects history", async () => {
+    expect(
+      (await call("owner", "DELETE", `/players/${players[0]!.id}`)).status,
+    ).toBe(409);
+    expect((await call("owner", "DELETE", `/teams/${teams[0]}`)).status).toBe(
+      409,
+    );
+    expect(
+      (await call("owner", "DELETE", `/players/${players[4]!.id}`)).status,
+    ).toBe(200);
+    expect(
+      (
+        await call("owner", "PATCH", `/matches/${match}`, {
+          batFirst: teams[1],
+        })
+      ).status,
+    ).toBe(400);
+    expect(
+      (await call("owner", "PATCH", `/matches/${match}`, { overs: 2 })).status,
+    ).toBe(200);
+  });
+
+  it("share links read but never write; collaborators do both", async () => {
+    const q = `?user=${people.owner!.code}`;
+    expect((await call(null, "GET", `/matches/${match}${q}`)).status).toBe(200);
+    expect((await call("stranger", "GET", `/matches/${match}`)).status).toBe(
+      404,
+    );
+    expect(
+      (await call("stranger", "GET", "/players?user=nosuch")).body.count,
+    ).toBe(0);
+    expect(
+      (await call("stranger", "POST", `/players${q}`, { name: "Sneaky" }))
+        .status,
+    ).toBe(403);
+    expect(
+      (await call("stranger", "DELETE", `/matches/${match}${q}`)).status,
+    ).toBe(403);
+
+    const { token } = (await call("owner", "POST", "/collaborators/invite"))
+      .body;
+    expect((await call(null, "GET", `/invite/${token}`)).body).toMatchObject({
+      ownerName: "owner Person",
+      joined: false,
+    });
+    expect(
+      (await call("helper", "POST", `/invite/${token}`)).body.ownerCode,
+    ).toBe(people.owner!.code);
+    expect(
+      (await sync("helper", { baseRevision: 5, fromSeq: 3 }, q)).status,
+    ).toBe(200);
+    const listed = (await call("owner", "GET", "/matches?search=fin")).body;
+    expect([listed.count, listed.matches[0].scoredByName]).toEqual([
+      1,
+      "helper",
+    ]);
+    const [member] = (await call("owner", "GET", "/collaborators")).body
+      .collaborators;
+    await call("owner", "DELETE", `/collaborators/${member.id}`);
+    expect(
+      (await call("helper", "POST", `/players${q}`, { name: "Late" })).status,
+    ).toBe(403);
+    await call("owner", "POST", "/collaborators/invite");
+    expect((await call("helper", "POST", `/invite/${token}`)).status).toBe(404);
+  });
+});
+
+describe("app sign-in", () => {
+  const verifier = randomBytes(32).toString("base64url");
+  const challenge = createHash("sha256").update(verifier).digest("base64url");
+  const started = `app_sign_in=${challenge}`;
+  const done = async (cookie: string, query = "") =>
+    (
+      await send("GET", `/mobile/done?challenge=${challenge}${query}`, {
+        cookie,
+      })
+    ).headers.get("location")!;
+  const codeFor = async (who: string) =>
+    new URL(
+      await done(`${started}; ${await websiteCookie(people[who]!.id)}`),
+    ).searchParams.get("code");
+
+  it("starts at Google, and always asks which account", async () => {
+    const res = await send("GET", `/mobile/sign-in?challenge=${challenge}`);
+    const google = new URL(res.headers.get("location")!);
+    expect([
+      res.status,
+      google.host,
+      google.searchParams.get("prompt"),
+    ]).toEqual([302, "accounts.google.com", "select_account"]);
+    expect(google.searchParams.get("redirect_uri")).toBe(
+      "https://site.test/api/auth/callback/google",
+    );
+    const cookies = res.headers.getSetCookie();
+    expect(
+      cookies.some(
+        (c) => c.startsWith(started) && /HttpOnly/.test(c) && /Secure/.test(c),
+      ),
+    ).toBe(true);
+    expect(cookies.some((c) => c.includes("better-auth"))).toBe(true);
+    expect((await send("GET", "/mobile/sign-in?challenge=short")).status).toBe(
+      400,
+    );
+  });
+
+  it("trades a code once, and only with the right secret", async () => {
+    const code = await codeFor("owner");
+    const { body } = await call(null, "POST", "/mobile/token", {
+      code,
+      verifier,
+    });
+    people.app = { ...people.owner!, token: body.token };
+    expect((await call("app", "GET", "/me")).body.id).toBe(people.owner!.id);
+    expect(
+      (await call(null, "POST", "/mobile/token", { code, verifier })).status,
+    ).toBe(400);
+
+    const stolen = await codeFor("owner");
+    expect(
+      (
+        await call(null, "POST", "/mobile/token", {
+          code: stolen,
+          verifier: "x".repeat(43),
+        })
+      ).status,
+    ).toBe(400);
+    expect(
+      (await call(null, "POST", "/mobile/token", { code: stolen, verifier }))
+        .status,
+    ).toBe(400);
+  });
+
+  it("gives no code without a session, or for a sign-in that wasn't started here", async () => {
+    const failed = "ballbyball://auth?error=sign_in_failed";
+    const cookie = await websiteCookie(people.owner!.id);
+    expect(await done(started)).toBe(failed);
+    expect(await done(cookie)).toBe(failed);
+    expect(await done(`app_sign_in=${"x".repeat(43)}; ${cookie}`)).toBe(failed);
+    expect(await done(`${started}; ${cookie}`, "&error=access_denied")).toBe(
+      failed,
+    );
+  });
+
+  it("keeps website and app sessions apart", async () => {
+    const token = `web-${randomBytes(16).toString("hex")}`;
+    await prisma.session.create({
+      data: {
+        sessionToken: token,
+        userId: people.owner!.id,
+        expires: new Date(Date.now() + 60_000),
+      },
+    });
+    expect(
+      (await send("GET", "/me", { authorization: `Bearer ${token}` })).status,
+    ).toBe(401);
+    expect(
+      (
+        await send("GET", "/me", {
+          cookie: await websiteCookie(people.owner!.id),
+        })
+      ).status,
+    ).toBe(401);
+  });
+
+  it("ends old sessions, renews used ones, and signs out", async () => {
+    const token = await createAppSession(people.stranger!.id);
+    const at = { where: { sessionToken: token } };
+    people.phone = { ...people.stranger!, token };
+    await prisma.session.update({
+      ...at,
+      data: { expires: new Date(Date.now() + 5 * 86_400_000) },
+    });
+    expect((await call("phone", "GET", "/me")).status).toBe(200);
+    expect(
+      (await prisma.session.findUniqueOrThrow(at)).expires.getTime(),
+    ).toBeGreaterThan(Date.now() + 50 * 86_400_000);
+    await prisma.session.update({
+      ...at,
+      data: { expires: new Date(Date.now() - 1000) },
+    });
+    expect((await call("phone", "GET", "/me")).status).toBe(401);
+    people.phone.token = await createAppSession(people.stranger!.id);
+    expect((await call("phone", "POST", "/auth/sign-out", {})).status).toBe(
+      200,
+    );
+    expect((await call("phone", "GET", "/me")).status).toBe(401);
+  });
+
+  it("has no development sign-in unless it's turned on", async () => {
+    expect((await call(null, "POST", "/dev/sign-in")).status).toBe(404);
+  });
+
+  it("answers bad ids and paths without falling over", async () => {
+    expect((await call("owner", "GET", "/matches/nope")).status).toBe(404);
+    expect((await call("owner", "GET", "/rivalries?player=nope")).status).toBe(
+      400,
+    );
+    expect((await call("owner", "GET", "/nothing/here")).status).toBe(404);
+    expect((await call("owner", "POST", "/players")).status).toBe(400);
+  });
+
+  it("deletes the account and everything on it, only when confirmed", async () => {
+    // Something of someone else's that this account scored must stay.
+    const kept = await prisma.match.create({
+      data: {
+        userId: people.stranger!.id,
+        name: "Kept",
+        overs: 1,
+        scoredById: people.owner!.id,
+      },
+    });
+    expect(
+      (await call("owner", "DELETE", "/me", { confirm: "yes" })).status,
+    ).toBe(400);
+    expect(
+      (await call("owner", "DELETE", "/me", { confirm: "DELETE" })).status,
+    ).toBe(200);
+    expect((await call("app", "GET", "/me")).status).toBe(401);
+    const mine = { where: { userId: people.owner!.id } };
+    expect(
+      await Promise.all([
+        prisma.match.count(mine),
+        prisma.player.count(mine),
+        prisma.team.count(mine),
+        prisma.ballEvent.count(),
+        prisma.teamPlayer.count(),
+        prisma.matchTeam.count(),
+        prisma.session.count(mine),
+        prisma.collaboratorInvite.count({
+          where: { ownerId: people.owner!.id },
+        }),
+      ]),
+    ).toEqual([0, 0, 0, 0, 0, 0, 0, 0]);
+    expect(
+      (await prisma.match.findUniqueOrThrow({ where: { id: kept.id } }))
+        .scoredById,
+    ).toBeNull();
+    expect((await call("stranger", "GET", "/me")).status).toBe(200);
+  });
+});

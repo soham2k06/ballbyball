@@ -43,6 +43,7 @@ import { Route as ApiSuperAdminUsersRouteImport } from './routes/api/super-admin
 import { Route as ApiTeamsIndexRouteImport } from './routes/api/teams/index'
 import { Route as ApiTeamsIdRouteImport } from './routes/api/teams/$id'
 import { Route as ApiTeamsMultipleRouteImport } from './routes/api/teams/multiple'
+import { Route as AppApiSplatRouteImport } from './routes/app/api/$'
 import { Route as ApiMatchesIdIndexRouteImport } from './routes/api/matches/$id/index'
 import { Route as ApiMatchesIdCardRouteImport } from './routes/api/matches/$id/card'
 import { Route as ApiMatchesIdRevisionRouteImport } from './routes/api/matches/$id/revision'
@@ -221,6 +222,11 @@ const ApiTeamsMultipleRoute = ApiTeamsMultipleRouteImport.update({
   path: '/api/teams/multiple',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AppApiSplatRoute = AppApiSplatRouteImport.update({
+  id: '/app/api/$',
+  path: '/app/api/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiMatchesIdIndexRoute = ApiMatchesIdIndexRouteImport.update({
   id: '/api/matches/$id/',
   path: '/api/matches/$id/',
@@ -291,6 +297,7 @@ export interface FileRoutesByFullPath {
   '/api/super-admin/users': typeof ApiSuperAdminUsersRoute
   '/api/teams/$id': typeof ApiTeamsIdRoute
   '/api/teams/multiple': typeof ApiTeamsMultipleRoute
+  '/app/api/$': typeof AppApiSplatRoute
   '/api/collaborators/': typeof ApiCollaboratorsIndexRoute
   '/api/matches/': typeof ApiMatchesIndexRoute
   '/api/players/': typeof ApiPlayersIndexRoute
@@ -334,6 +341,7 @@ export interface FileRoutesByTo {
   '/api/super-admin/users': typeof ApiSuperAdminUsersRoute
   '/api/teams/$id': typeof ApiTeamsIdRoute
   '/api/teams/multiple': typeof ApiTeamsMultipleRoute
+  '/app/api/$': typeof AppApiSplatRoute
   '/api/collaborators': typeof ApiCollaboratorsIndexRoute
   '/api/matches': typeof ApiMatchesIndexRoute
   '/api/players': typeof ApiPlayersIndexRoute
@@ -379,6 +387,7 @@ export interface FileRoutesById {
   '/api/super-admin/users': typeof ApiSuperAdminUsersRoute
   '/api/teams/$id': typeof ApiTeamsIdRoute
   '/api/teams/multiple': typeof ApiTeamsMultipleRoute
+  '/app/api/$': typeof AppApiSplatRoute
   '/api/collaborators/': typeof ApiCollaboratorsIndexRoute
   '/api/matches/': typeof ApiMatchesIndexRoute
   '/api/players/': typeof ApiPlayersIndexRoute
@@ -424,6 +433,7 @@ export interface FileRouteTypes {
     | '/api/super-admin/users'
     | '/api/teams/$id'
     | '/api/teams/multiple'
+    | '/app/api/$'
     | '/api/collaborators/'
     | '/api/matches/'
     | '/api/players/'
@@ -467,6 +477,7 @@ export interface FileRouteTypes {
     | '/api/super-admin/users'
     | '/api/teams/$id'
     | '/api/teams/multiple'
+    | '/app/api/$'
     | '/api/collaborators'
     | '/api/matches'
     | '/api/players'
@@ -511,6 +522,7 @@ export interface FileRouteTypes {
     | '/api/super-admin/users'
     | '/api/teams/$id'
     | '/api/teams/multiple'
+    | '/app/api/$'
     | '/api/collaborators/'
     | '/api/matches/'
     | '/api/players/'
@@ -547,6 +559,7 @@ export interface RootRouteChildren {
   ApiSuperAdminUsersRoute: typeof ApiSuperAdminUsersRoute
   ApiTeamsIdRoute: typeof ApiTeamsIdRoute
   ApiTeamsMultipleRoute: typeof ApiTeamsMultipleRoute
+  AppApiSplatRoute: typeof AppApiSplatRoute
   ApiCollaboratorsIndexRoute: typeof ApiCollaboratorsIndexRoute
   ApiMatchesIndexRoute: typeof ApiMatchesIndexRoute
   ApiPlayersIndexRoute: typeof ApiPlayersIndexRoute
@@ -802,6 +815,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiTeamsMultipleRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/app/api/$': {
+      id: '/app/api/$'
+      path: '/app/api/$'
+      fullPath: '/app/api/$'
+      preLoaderRoute: typeof AppApiSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/matches/$id/': {
       id: '/api/matches/$id/'
       path: '/api/matches/$id'
@@ -908,6 +928,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiSuperAdminUsersRoute: ApiSuperAdminUsersRoute,
   ApiTeamsIdRoute: ApiTeamsIdRoute,
   ApiTeamsMultipleRoute: ApiTeamsMultipleRoute,
+  AppApiSplatRoute: AppApiSplatRoute,
   ApiCollaboratorsIndexRoute: ApiCollaboratorsIndexRoute,
   ApiMatchesIndexRoute: ApiMatchesIndexRoute,
   ApiPlayersIndexRoute: ApiPlayersIndexRoute,
