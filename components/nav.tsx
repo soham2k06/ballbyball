@@ -24,6 +24,7 @@ import {
 
 import DarkModeToggle from "./dark-mode-toggle";
 import GoogleButton from "./google-button";
+import Logo from "./logo";
 import NavItem from "./nav-item";
 import { Avatar, AvatarFallback, AvatarImage } from "./ui/avatar";
 import { Button } from "./ui/button";
@@ -77,8 +78,9 @@ function Nav() {
           to="/"
           search={{ user: userRef ?? undefined }}
           className="inline-flex items-center gap-2"
+          aria-label="BallByBall home"
         >
-          <img src="/logo.png" alt="Logo" width={40} height={40} />
+          <Logo />
           <h2 className="hidden text-2xl font-semibold tracking-tighter xl:block">
             ballbyball.
           </h2>
@@ -183,7 +185,7 @@ function Nav() {
             </Button>
             <DrawerHeader className="mb-4 text-left">
               <Link to="/" className="inline-flex items-center gap-2">
-                <img src="/logo.png" alt="Logo" width={40} height={40} />
+                <Logo />
                 <TypographyH2 className="text-2xl font-semibold tracking-tighter">
                   ballbyball.
                 </TypographyH2>

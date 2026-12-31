@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router";
 
 import DarkModeToggle from "./dark-mode-toggle";
+import Logo from "./logo";
 
 function Footer() {
   return (
@@ -8,7 +9,7 @@ function Footer() {
       <div className="mx-auto flex w-full max-w-7xl items-center justify-between gap-2 max-md:flex-col">
         <div className="flex items-center gap-4">
           <Link to="/" className="inline-flex items-center gap-2">
-            <img src="/logo.png" alt="Logo" width={40} height={40} />
+            <Logo />
             <h2 className="text-xl font-semibold tracking-tight">
               &copy; BallByBall.
             </h2>
