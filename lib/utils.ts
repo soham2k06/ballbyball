@@ -167,20 +167,6 @@ function calcBestPerformance({ playersPerformance }: { playersPerformance: Playe
   return playersPerformance.sort((a, b) => (b.points ?? 0) - (a.points ?? 0));
 }
 
-function getBowlerBestSpellStr(
-  bestSpell:
-    | {
-        wickets: number;
-        runs: number;
-        balls?: number;
-      }
-    | undefined,
-) {
-  return bestSpell
-    ? `${bestSpell.runs}/${bestSpell.wickets}${bestSpell.balls ? ` (${getOverStr(bestSpell.balls)})` : ""}`
-    : "-";
-}
-
 export {
   cn,
   round,
@@ -195,5 +181,4 @@ export {
   MVP_POINTS,
   STRIKE_RATE_BANDS,
   ECONOMY_BANDS,
-  getBowlerBestSpellStr,
 };

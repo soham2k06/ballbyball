@@ -29,13 +29,25 @@ export const summaryVariants = cva("flex shrink-0 items-center justify-center te
   defaultVariants: { variant: "default", radius: "full", size: "default" },
 });
 
+const BOARD_TONES: Record<ReturnType<typeof ballTone>, string> = {
+  dot: "bg-white/10",
+  runs: "bg-white/20 text-white",
+  extra: "bg-white/20 text-white",
+  four: "bg-emerald-600 text-white dark:bg-emerald-600",
+  six: "bg-amber-600 text-white dark:bg-amber-600",
+  wicket: "bg-red-600 text-white",
+};
+
 /** One ball bubble. Renders an empty placeholder when `ball` is undefined. */
 function BallSummary({
   ball,
   size = "default",
   radius = "full",
+  onBoard,
 }: {
   ball?: BallView;
+  /** On the dark score board, which looks the same in both themes. */
+  onBoard?: boolean;
   size?: "xs" | "sm" | "default";
   radius?: "full" | "sm";
 }) {
@@ -43,15 +55,15 @@ function BallSummary({
     return (
       <li
         aria-hidden
-        className={cn(summaryVariants({ size, radius }), "border border-dashed border-muted-foreground/30")}
+        className={cn(summaryVariants({ size, radius }), "border border-dashed border-muted-foreground/30", onBoard && "border-white/30 bg-transparent")}
       />
     );
   const variant = ballTone(ball);
   return (
-    <li className={summaryVariants({ variant, size, radius })}>
+    <li className={cn(summaryVariants({ variant, size, radius }), onBoard && BOARD_TONES[variant])}>
       {variant === "dot" ? (
         <span
-          className={cn("rounded-full bg-muted-foreground", {
+          className={cn("rounded-full bg-muted-foreground", onBoard && "bg-board-muted", {
             "size-1.5": size === "xs",
             "size-2": size === "sm",
             "size-2.5": size === "default",

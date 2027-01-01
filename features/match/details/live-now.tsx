@@ -67,7 +67,7 @@ function LiveNow({
               return (
                 <li
                   key={number}
-                  className="flex items-center gap-3 px-3 py-2 text-sm"
+                  className="flex items-center min-h-11 gap-3 px-4 py-2 text-sm"
                 >
                   <span className="w-14 shrink-0 text-muted-foreground">
                     Over {number}

@@ -4,8 +4,8 @@ import type { PlayerSimplified } from "@/types";
 import { NameCell, PlayerRow, TableHead } from "./batsman";
 import CapBadge from "@/components/cap-badge";
 
-export const BOWLING_COLS = ["O", "M", "R", "W", "Econ"];
-export const BowlingHead = () => <TableHead title="Bowling" cols={BOWLING_COLS} />;
+const BOWLING_COLS = ["O", "M", "R", "W", "Econ"];
+const BowlingHead = () => <TableHead title="Bowler" cols={BOWLING_COLS} />;
 
 interface BowlerScoresProps {
   player: PlayerSimplified | undefined;
@@ -23,7 +23,6 @@ function BowlerScores({ player, balls, onSelect }: BowlerScoresProps) {
       {player && line ? (
         <PlayerRow onSelect={onSelect} label={`Change bowler (${player.name})`}>
           <span className="flex min-w-0 items-center gap-1.5 text-left">
-            <span className="size-1.5 shrink-0" />
             <NameCell id={player.id} name={player.name} plain={!!onSelect} className="truncate font-semibold" />
             <CapBadge playerId={player.id} />
           </span>
@@ -34,7 +33,7 @@ function BowlerScores({ player, balls, onSelect }: BowlerScoresProps) {
           <span className="text-muted-foreground">{line.economy}</span>
         </PlayerRow>
       ) : (
-        <p className="px-3 py-1 text-sm text-muted-foreground">No bowler selected</p>
+        <p className="px-4 py-1 text-sm text-muted-foreground">No bowler selected</p>
       )}
     </div>
   );

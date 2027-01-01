@@ -3,7 +3,9 @@ import { z } from "zod";
 import prisma from "@/lib/db/prisma";
 import { findInvite, newInviteToken } from "@/lib/server/collaborators";
 import { HttpError } from "@/lib/server/http";
+import { loadSettings, saveSettings } from "@/lib/server/settings";
 import { ensureUserCode } from "@/lib/server/user-code";
+import { settingsSchema } from "@/lib/validation/settings";
 
 import type { AppRoute } from "./request";
 
@@ -82,6 +84,14 @@ export const accountRoutes: AppRoute[] = [
       await deleteAccount(userId);
       return { ok: true };
     },
+  ],
+  // Anyone who sees a profile sees it the way its owner chose. Only the owner chooses.
+  ["GET", "/settings", async (req) => loadSettings(await req.owner())],
+  [
+    "PATCH",
+    "/settings",
+    async (req) =>
+      saveSettings(await req.user(), await req.body(settingsSchema)),
   ],
   [
     "GET",

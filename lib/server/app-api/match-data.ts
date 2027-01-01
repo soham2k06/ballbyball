@@ -92,3 +92,28 @@ export async function matchIdsOf(teamIds: string[]) {
   });
   return [...new Set(rows.map((r) => r.matchId))];
 }
+
+/**
+ * Matches by the month or year they were played in, in the phone's time zone, newest first. Overall,
+ * it's all of them.
+ */
+export function byPeriod<M extends { createdAt: string }>(matches: M[], capPeriod: string, zone = "UTC") {
+  if (capPeriod === "ALL") return [{ period: "ALL", matches }];
+  const format = (timeZone: string) => new Intl.DateTimeFormat("en", { timeZone, year: "numeric", month: "2-digit" });
+  let days: Intl.DateTimeFormat;
+  try {
+    days = format(zone);
+  } catch {
+    days = format("UTC"); // A zone this server doesn't know.
+  }
+  const periodOf = (date: Date) => {
+    const part = Object.fromEntries(days.formatToParts(date).map((p) => [p.type, p.value]));
+    return capPeriod === "YEAR" ? part.year! : `${part.year}-${part.month}`;
+  };
+  const periods = new Map<string, M[]>();
+  for (const m of matches) {
+    const key = periodOf(new Date(m.createdAt));
+    periods.set(key, [...(periods.get(key) ?? []), m]);
+  }
+  return [...periods].map(([period, matches]) => ({ period, matches })).sort((a, b) => (a.period < b.period ? 1 : -1));
+}

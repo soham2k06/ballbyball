@@ -1,11 +1,4 @@
-import {
-  battingDetail,
-  battingOrder,
-  bowlingDetail,
-  isRetirement,
-  oversStr,
-  type InningsState,
-} from "@/lib/scoring";
+import { battingDetail, battingOrder, bowlingDetail, isRetirement, oversStr, type InningsState } from "@/lib/scoring";
 import { cn } from "@/lib/utils";
 
 import CapBadge from "@/components/cap-badge";
@@ -13,28 +6,15 @@ import CapBadge from "@/components/cap-badge";
 import { PlayerName } from "@/features/players/profile/player-profile";
 import { ShotBar, ShotKey } from "@/features/players/stats/shots";
 
+import { HEAD_ROW, NUM, NUM_LAST, ROW_2 } from "./layout";
+import SectionCard from "./section-card";
+
 type NameOf = (id: string) => string;
 
-function Head({ children }: { children: React.ReactNode }) {
-  return (
-    <h3 className="px-3 pb-1 pt-3 text-xs font-bold uppercase tracking-wide text-muted-foreground">
-      {children}
-    </h3>
-  );
-}
-
-function Batter({
-  innings,
-  id,
-  nameOf,
-}: {
-  innings: InningsState;
-  id: string;
-  nameOf: NameOf;
-}) {
+function Batter({ innings, id, nameOf }: { innings: InningsState; id: string; nameOf: NameOf }) {
   const d = battingDetail(innings.balls, id);
   return (
-    <li className="space-y-1.5 px-3 py-2.5">
+    <li className="space-y-2 px-4 py-3">
       <div className="flex items-baseline justify-between gap-3 text-sm">
         <span className="min-w-0 truncate font-medium">
           <PlayerName id={id} name={nameOf(id)} />
@@ -54,18 +34,12 @@ function Batter({
         <span className="flex gap-x-3">
           {d.balls > 0 && (
             <span>
-              Dots{" "}
-              <span className="font-semibold text-foreground">
-                {d.dotPercent}%
-              </span>
+              Dots <span className="font-semibold text-foreground">{d.dotPercent}%</span>
             </span>
           )}
           {d.runs > 0 && (
             <span>
-              In boundaries{" "}
-              <span className="font-semibold text-foreground">
-                {d.boundaryPercent}%
-              </span>
+              In boundaries <span className="font-semibold text-foreground">{d.boundaryPercent}%</span>
             </span>
           )}
         </span>
@@ -74,48 +48,36 @@ function Batter({
   );
 }
 
-const NUM = "w-10 px-1 py-2 text-right";
-
 /** How each batter scored and how each bowler's balls went, for one innings. */
-function PlayerDetails({
-  innings,
-  nameOf,
-}: {
-  innings: InningsState;
-  nameOf: NameOf;
-}) {
-  const bowlers = [
-    ...new Set(
-      innings.balls.filter((b) => !isRetirement(b)).map((b) => b.bowlerId),
-    ),
-  ];
+function PlayerDetails({ innings, nameOf }: { innings: InningsState; nameOf: NameOf }) {
+  const bowlers = [...new Set(innings.balls.filter((b) => !isRetirement(b)).map((b) => b.bowlerId))];
   return (
     <>
-      <Head>How they scored</Head>
-      <ul className="divide-y">
-        {battingOrder(innings.balls).map((id) => (
-          <Batter key={id} innings={innings} id={id} nameOf={nameOf} />
-        ))}
-      </ul>
-      <div className="border-t">
-        <Head>How they bowled</Head>
+      <SectionCard title="How they scored">
+        <ul className="divide-y">
+          {battingOrder(innings.balls).map((id) => (
+            <Batter key={id} innings={innings} id={id} nameOf={nameOf} />
+          ))}
+        </ul>
+      </SectionCard>
+      <SectionCard title="How they bowled">
         <table className="w-full table-fixed text-sm tabular-nums">
           <thead>
-            <tr className="border-b text-xs text-muted-foreground">
-              <th className="px-3 py-2 text-left font-medium">Bowler</th>
-              <th className={cn(NUM, "w-14 font-medium")}>Dots</th>
-              <th className={cn(NUM, "font-medium")}>4s</th>
-              <th className={cn(NUM, "font-medium")}>6s</th>
-              <th className={cn(NUM, "font-medium")}>Wd</th>
-              <th className={cn(NUM, "w-12 pr-3 font-medium")}>NB</th>
+            <tr className={cn(HEAD_ROW, "border-b")}>
+              <th className="px-4 text-left font-normal">Bowler</th>
+              <th className={cn(NUM, "w-12")}>Dots</th>
+              <th className={NUM}>4s</th>
+              <th className={NUM}>6s</th>
+              <th className={NUM}>Wd</th>
+              <th className={NUM_LAST}>NB</th>
             </tr>
           </thead>
           <tbody>
             {bowlers.map((id) => {
               const d = bowlingDetail(innings.balls, id);
               return (
-                <tr key={id} className="border-b last:border-0">
-                  <td className="px-3 py-2">
+                <tr key={id} className={cn(ROW_2, "border-b last:border-0")}>
+                  <td className="px-4">
                     <p className="truncate font-medium">
                       <PlayerName id={id} name={nameOf(id)} />
                       <CapBadge playerId={id} className="ml-1" />
@@ -128,13 +90,13 @@ function PlayerDetails({
                   <td className={NUM}>{d.fours}</td>
                   <td className={NUM}>{d.sixes}</td>
                   <td className={NUM}>{d.wides}</td>
-                  <td className={cn(NUM, "pr-3")}>{d.noBalls}</td>
+                  <td className={NUM_LAST}>{d.noBalls}</td>
                 </tr>
               );
             })}
           </tbody>
         </table>
-      </div>
+      </SectionCard>
     </>
   );
 }

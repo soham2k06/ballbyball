@@ -50,7 +50,7 @@ function Choice({
       aria-pressed={selected}
       onClick={onClick}
       className={cn(
-        "flex h-11 w-full min-w-0 items-center justify-center rounded-lg border border-transparent bg-muted/60 px-2 text-sm font-medium transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+        "flex h-11 w-full min-w-0 items-center justify-center rounded-full border border-transparent bg-muted/60 px-2 text-sm font-medium transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
         selected && "border-emerald-500 bg-emerald-500/10 font-semibold text-emerald-700 hover:bg-emerald-500/15 dark:text-emerald-400",
         className,
       )}
@@ -202,13 +202,13 @@ function WicketDialog({ kind, striker, nonStriker, fielders, onScore, onRetire, 
         </div>
 
         <div className="flex gap-2 border-t p-3">
-          <Button variant="secondary" className="h-11 w-full rounded-xl" onClick={onClose}>
+          <Button variant="secondary" className="w-full" onClick={onClose}>
             Cancel
           </Button>
           {!instant && (
             <Button
               variant={isRetired ? "default" : "destructive"}
-              className="h-11 w-full rounded-xl"
+              className="w-full"
               onClick={confirm}
             >
               {isRetired ? "Retire batter" : "Confirm wicket"}

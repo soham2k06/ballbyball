@@ -72,7 +72,7 @@ function PlayerCard({
         ref={setNodeRef}
         style={{ transform: CSS.Transform.toString(transform), transition }}
         className={cn(
-          "flex select-none items-center gap-1 rounded-lg border border-dashed border-primary/50 bg-card py-0.5 pl-0.5 pr-2.5 shadow-sm",
+          "flex select-none items-center gap-1 border-b border-dashed border-primary/50 bg-card py-0.5 sm:rounded-xl sm:border pl-0.5 pr-2.5 shadow-sm",
           isDragging &&
             "relative z-10 border-solid border-primary shadow-lg ring-2 ring-primary/30",
         )}
@@ -84,7 +84,7 @@ function PlayerCard({
           {...attributes}
           {...listeners}
           aria-label={`Drag to move ${player.name}`}
-          className="flex size-10 shrink-0 cursor-grab touch-none items-center justify-center rounded-md text-muted-foreground hover:bg-muted active:cursor-grabbing active:text-primary"
+          className="flex size-10 shrink-0 cursor-grab touch-none items-center justify-center rounded-full text-muted-foreground hover:bg-muted active:cursor-grabbing active:text-primary"
         >
           <GripVertical className="size-5" />
         </button>
@@ -99,15 +99,15 @@ function PlayerCard({
   }
 
   return (
-    <li className="relative flex items-center rounded-lg border bg-card text-card-foreground">
-      <div className="flex min-w-0 flex-1 items-center gap-2.5 py-1.5 pl-2 pr-10">
+    <li className="relative flex min-h-12 items-center border-b bg-card text-card-foreground sm:rounded-xl sm:border">
+      <div className="flex min-w-0 flex-1 items-center gap-2.5 py-1.5 pl-4 pr-12 sm:pl-2">
         <Initials name={player.name} className="size-7 text-[10px]" />
         <span className="flex min-w-0 flex-1 items-center gap-1">
           {/* The ::after covers the whole card, so a tap anywhere but the menu opens the profile. */}
           <PlayerName
             id={player.id}
             name={player.name}
-            className="truncate py-1 text-sm font-medium after:absolute after:inset-0 after:rounded-lg after:content-['']"
+            className="truncate py-1 text-sm font-medium after:absolute after:inset-0 after:rounded-xl after:content-['']"
           />
           <CapBadge playerId={player.id} />
         </span>

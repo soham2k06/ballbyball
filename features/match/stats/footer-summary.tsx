@@ -16,7 +16,7 @@ function FooterSummary({ extras, runRate, balls }: { extras: number; runRate: nu
   const last = overs.length - 1;
 
   return (
-    <div className="flex w-full items-center justify-between gap-2 rounded-xl border bg-card py-1.5 pl-3 pr-1.5 text-sm">
+    <div className="flex items-center justify-between gap-2 py-2 pl-4 pr-1.5 text-sm bleed surface">
       <span className="text-muted-foreground">
         Extras <span className="font-semibold tabular-nums text-foreground">{extras}</span>
       </span>
@@ -57,7 +57,7 @@ function FooterSummary({ extras, runRate, balls }: { extras: number; runRate: nu
                     const wickets = over.filter(isTeamWicket).length;
                     const inProgress = i === last && over.filter(isLegal).length < 6;
                     return (
-                      <li key={i} className="flex items-center gap-3 rounded-xl border bg-card p-3">
+                      <li key={i} className="flex items-center gap-3 rounded-2xl border bg-card p-3">
                         <div className="w-16 shrink-0">
                           <p className="text-sm font-semibold">Over {i + 1}</p>
                           <p className="text-xs tabular-nums text-muted-foreground">

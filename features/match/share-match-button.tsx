@@ -8,26 +8,21 @@ import { cn } from "@/lib/utils";
 
 import { Button } from "@/components/ui/button";
 
-/**
- * Shares the match card image through the native share sheet (WhatsApp etc. on
- * phones) with a link to the full match page, or downloads it and copies the
- * link where sharing files isn't supported.
- */
-function ShareMatchButton({
-  matchId,
-  matchName,
-  ownerRef,
-  result,
-  className,
-}: {
+interface ShareMatchInput {
   matchId: string;
   matchName: string;
   /** Owner's share code, so the link opens for people who aren't signed in. */
   ownerRef: string | null;
   /** e.g. "Tigers won by 12 runs". */
   result?: string | null;
-  className?: string;
-}) {
+}
+
+/**
+ * Shares the match card image through the native share sheet (WhatsApp etc. on
+ * phones) with a link to the full match page, or downloads it and copies the
+ * link where sharing files isn't supported.
+ */
+export function useShareMatch({ matchId, matchName, ownerRef, result }: ShareMatchInput) {
   const [busy, setBusy] = useState(false);
 
   async function handleShare() {
@@ -55,13 +50,19 @@ function ShareMatchButton({
     }
   }
 
+  return { share: handleShare, busy };
+}
+
+function ShareMatchButton({ className, ...match }: ShareMatchInput & { className?: string }) {
+  const { share: handleShare, busy } = useShareMatch(match);
+
   return (
     <Button
       variant="ghost"
       size="icon"
       onClick={handleShare}
       disabled={busy}
-      aria-label={`Share ${matchName}`}
+      aria-label={`Share ${match.matchName}`}
       title="Share"
       className={cn("shrink-0", className)}
     >

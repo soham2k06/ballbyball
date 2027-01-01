@@ -24,13 +24,17 @@
     --input: 214.3 31.8% 91.4%;
     --ring: 221.2 83.2% 53.3%;
     --radius: 0.5rem;
+    /* Behind the cards, so they stand out without side borders on phones. */
+    --page: 220 12% 97.3%;
+    /* Keys on the scoring pad. */
+    --pad: 220 13% 91%;
   }
 
   .dark {
     color-scheme: dark;
     --background: 222.2 84% 4.9%;
     --foreground: 210 40% 98%;
-    --card: 222.2 84% 4.9%;
+    --card: 220 28% 9.5%;
     --card-foreground: 210 40% 98%;
     --popover: 222.2 84% 4.9%;
     --popover-foreground: 210 40% 98%;
@@ -47,6 +51,8 @@
     --border: 217.2 32.6% 17.5%;
     --input: 217.2 32.6% 17.5%;
     --ring: 224.3 76.3% 48%;
+    --page: 222 28% 5.5%;
+    --pad: 220 20% 17.5%;
   }
 }
 
@@ -57,6 +63,22 @@
   body {
     @apply bg-background text-foreground;
     font-family: "Lato", sans-serif;
+  }
+}
+
+@layer components {
+  /* Cancels the page's 1rem side padding on phones, so cards reach both edges. */
+  .bleed {
+    @apply -mx-4 sm:mx-0;
+  }
+  /* A card in a `bleed` area: lines above and below on phones, a rounded box on wider screens. */
+  .surface {
+    @apply border-y bg-card text-card-foreground sm:rounded-2xl sm:border;
+  }
+  /* The dark panel behind scores and headline numbers, the same in both themes. */
+  .board {
+    background-image: linear-gradient(135deg, #0b1220, #14234a 55%, #1e3a8a);
+    @apply text-white sm:rounded-2xl;
   }
 }
 

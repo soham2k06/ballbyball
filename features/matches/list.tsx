@@ -35,7 +35,7 @@ import Start from "./start";
 import StartUpdateMatchDialog from "./start-update-dialog";
 
 const PAGE_SIZES = [5, 10, 20, 50];
-const GRID = "grid w-full grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3";
+const GRID = "bleed grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3";
 
 function MatchList({ sharedName }: { sharedName?: string | null }) {
   const qc = useQueryClient();
@@ -163,7 +163,7 @@ function MatchList({ sharedName }: { sharedName?: string | null }) {
         <CardGridSkeleton
           count={Math.min(pageSize, 6)}
           className={GRID}
-          itemClassName="h-48"
+          itemClassName="h-[240px]"
         />
       ) : isEmpty && search ? (
         <NoResults query={search} onClear={() => setInputSearch("")} />

@@ -2,6 +2,8 @@ import { useState } from "react";
 
 import { Link } from "@tanstack/react-router";
 
+import { CirclePlus } from "lucide-react";
+
 import { useUserRef } from "@/lib/hooks/use-user-ref";
 import { TeamWithPlayers } from "@/types";
 
@@ -42,9 +44,10 @@ function StartMatchButton({
         onClick={handleStartButtonClick}
         // Too few teams might just be an old list that is still refreshing.
         disabled={isLoading && teams.length < 2}
-        className="max-sm:w-full w-fit"
+        size="lg"
+        className="w-full gap-2 sm:w-auto"
       >
-        Start match
+        <CirclePlus className="size-5" /> New match
       </Button>
 
       <StartMatchDialog

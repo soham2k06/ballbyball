@@ -1,20 +1,27 @@
 import { Skeleton } from "@/components/ui/skeleton";
 
-import { DETAILS_PAGE, PAIR } from "./layout";
+import MatchHeader from "@/features/match/match-header";
+
+import { MATCH_PAGE, PAIR } from "./layout";
 
 /** Stand-in for the match page while it loads. */
 function DetailsSkeleton() {
   return (
-    <div aria-busy aria-label="Loading match" className={DETAILS_PAGE}>
-      <Skeleton className="h-[230px] rounded-2xl sm:h-64" />
-      <Skeleton className="h-11 rounded-none" />
-      <div className={PAIR}>
-        <Skeleton className="h-[86px] rounded-xl" />
-        <Skeleton className="h-[86px] rounded-xl" />
-      </div>
-      <div className={PAIR}>
-        <Skeleton className="h-[158px] rounded-xl" />
-        <Skeleton className="h-[158px] rounded-xl" />
+    <div aria-busy aria-label="Loading match" className="flex min-h-dvh flex-col bg-page">
+      <MatchHeader title={<Skeleton className="h-5 w-40" />}>
+        <div className="flex h-11 items-center gap-3 px-2">
+          {Array.from({ length: 5 }, (_, i) => (
+            <Skeleton key={i} className="h-4 flex-1 sm:max-w-20" />
+          ))}
+        </div>
+      </MatchHeader>
+      <div className={`${MATCH_PAGE} space-y-3`}>
+        <div className="bleed board h-[184px]" />
+        <div className={PAIR}>
+          <Skeleton className="bleed h-[97px] rounded-none sm:rounded-2xl" />
+          <Skeleton className="bleed h-[97px] rounded-none sm:rounded-2xl" />
+        </div>
+        <Skeleton className="bleed h-[166px] rounded-none sm:rounded-2xl" />
       </div>
     </div>
   );

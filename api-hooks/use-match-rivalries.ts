@@ -7,7 +7,7 @@ import type { MatchExtended } from "@/types";
 import { useHistory } from "./use-history";
 
 /**
- * All-time head-to-heads (from other matches) for everyone in this match, against
+ * Head-to-heads (from the other matches that count) for everyone in this match, against
  * every bowler they've faced. Undefined until loaded, if it fails, or when not `enabled`.
  */
 export function useMatchRivalries(match: MatchExtended, enabled: boolean): PairHistory[] | undefined {

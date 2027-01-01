@@ -1,4 +1,16 @@
+import { cn } from "@/lib/utils";
+
 import { Skeleton } from "./ui/skeleton";
+
+/** Two shares of a whole: blue from the left, amber for the rest. Each always shows a sliver. */
+export function SplitBar({ left, className }: { left: number; className?: string }) {
+  return (
+    <div aria-hidden className={cn("flex h-1.5 w-full gap-0.5 overflow-hidden rounded-full", className)}>
+      <div className="bg-blue-500" style={{ width: `${Math.min(Math.max(left, 3), 97)}%` }} />
+      <div className="flex-1 bg-amber-500" />
+    </div>
+  );
+}
 
 /** Two-sided percentage bar (left = primary blue, right = amber). */
 function ProgressSplit({

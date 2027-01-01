@@ -1,39 +1,25 @@
 import { Link, useRouterState } from "@tanstack/react-router";
 
-import { signInWithGoogle } from "@/lib/auth/client";
-import { useAppSession } from "@/lib/auth/use-session";
 import { navItems } from "@/lib/constants";
-import { useUserRef } from "@/lib/hooks/use-user-ref";
+import { usePrivateLink } from "@/lib/hooks/use-private-link";
 import { cn } from "@/lib/utils";
 
 interface NavItemProps {
   to: (typeof navItems)[number]["href"];
   children: React.ReactNode;
-  onClick?: () => void;
 }
 
-function NavItem({ children, to, onClick }: NavItemProps) {
-  const session = useAppSession();
-  const userRef = useUserRef();
+function NavItem({ children, to }: NavItemProps) {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
-
-  const isPrivateAndUnauthenticated =
-    !userRef && !session && to !== "/guide" && to !== "/scorer";
+  const linkTo = usePrivateLink();
 
   return (
-    <li
-      onClick={() => {
-        if (isPrivateAndUnauthenticated) signInWithGoogle(to);
-      }}
-    >
+    <li>
       <Link
-        {...(isPrivateAndUnauthenticated
-          ? { to: "/" }
-          : { to, search: { user: userRef ?? undefined } })}
-        onClick={onClick}
+        {...linkTo(to)}
         className={cn(
-          "block rounded-md p-3 font-normal transition-colors hover:bg-secondary",
-          { "bg-primary-foreground text-primary": to === pathname },
+          "flex h-10 items-center rounded-full px-4 text-sm font-medium transition-colors hover:bg-secondary",
+          to === pathname && "bg-primary/10 text-primary hover:bg-primary/10",
         )}
       >
         {children}

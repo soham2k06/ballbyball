@@ -20,7 +20,7 @@ function TeamSelect({ value, onChange, options, className, stretch }: TeamSelect
       role="tablist"
       // A tap with a little finger movement shouldn't start dragging the drawer.
       data-base-ui-swipe-ignore=""
-      className={cn("inline-flex shrink-0 rounded-lg bg-muted p-1", stretch && "flex w-full", className)}
+      className={cn("inline-flex shrink-0 rounded-full bg-pad p-1", stretch && "flex w-full", className)}
     >
       {options.map((o) => (
         <button
@@ -31,9 +31,9 @@ function TeamSelect({ value, onChange, options, className, stretch }: TeamSelect
           title={o.name}
           onClick={() => onChange(o.id)}
           className={cn(
-            "truncate rounded-md px-3 py-1 text-sm font-medium text-muted-foreground transition-colors",
+            "h-9 truncate rounded-full px-3.5 text-sm font-medium text-muted-foreground transition-colors",
             stretch ? "flex-1" : "max-w-32",
-            value === o.id && "bg-background text-foreground shadow-sm",
+            value === o.id && "bg-card text-foreground shadow-sm",
           )}
         >
           {short ? abbreviateEntity(o.name) : o.name}

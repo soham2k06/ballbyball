@@ -460,8 +460,93 @@ describe("squads and matches", () => {
     expect(
       caps.find((c: { id: string }) => c.id === players[2]!.id),
     ).toMatchObject({ runs: 6, wickets: 1 });
+    const later = "2999-01-01T00:00:00Z";
+    expect(
+      (
+        await call(
+          "owner",
+          "GET",
+          `/teams?records=true&sort=asc&from=${later}`,
+        )
+      ).body.teams[0].record.played,
+    ).toBe(0);
+    // A match played after this one, which only counts for it up to a point.
+    const next = (
+      await call("owner", "POST", "/matches", {
+        name: "Next",
+        overs: 1,
+        teamIds: teams,
+        batFirst: teams[0],
+      })
+    ).body.id;
+    const context = async (query: string) =>
+      (await call("owner", "GET", `/matches/${next}/context${query}`)).body;
+    const everything = await context("");
+    expect(everything.bests.highestScore).not.toBeNull();
+    expect(everything.before.highestScore).toEqual(everything.bests.highestScore);
+    expect(everything.caps).not.toEqual([]);
+    // That period was over before either was played.
+    expect(
+      (await context("?thenFrom=2001-01-01T00:00:00Z&thenTo=2001-02-01T00:00:00Z"))
+        .caps,
+    ).toEqual([]);
+    const none = await context(`?from=${later}&thenFrom=${later}`);
+    expect(none).toMatchObject({
+      pairs: [],
+      caps: [],
+      bests: {
+        highestScore: null,
+        playerScore: everything.bests.playerScore,
+        playerFigures: everything.bests.playerFigures,
+      },
+      before: { highestScore: null, playerScore: everything.before.playerScore },
+    });
+    expect((await call("owner", "DELETE", `/matches/${next}`)).status).toBe(
+      200,
+    );
+    expect((await call("owner", "GET", `/caps?from=${later}`)).body).toEqual(
+      [],
+    );
+    expect(
+      (await call("owner", "GET", `/matches/${match}/context?from=nope`))
+        .status,
+    ).toBe(400);
     expect((await call("owner", "GET", "/me")).body.webUrl).toBe(
       "https://site.test",
+    );
+  });
+
+  it("gives awards month by month, by the phone's calendar", async () => {
+    const { byPeriod } = await import("./match-data");
+    const periods = (capPeriod: string, zone: string) =>
+      byPeriod(["2026-12-31T20:00:00.000Z", "2026-12-31T10:00:00.000Z", "2026-11-02T10:00:00.000Z"].map((createdAt) => ({ createdAt })), capPeriod, zone).map((p) => [p.period, p.matches.length]);
+    // 20:00 in London is already January in India.
+    expect(periods("MONTH", "Asia/Kolkata")).toEqual([["2027-01", 1], ["2026-12", 1], ["2026-11", 1]]);
+    expect(periods("MONTH", "Nowhere/Land")).toEqual([["2026-12", 2], ["2026-11", 1]]);
+    expect(periods("YEAR", "Europe/London")).toEqual([["2026", 3]]);
+    expect(periods("ALL", "UTC")).toEqual([["ALL", 3]]);
+  });
+
+  it("keeps what the owner chose for the caps, for everyone who looks", async () => {
+    const ref = `/settings?user=${people.owner!.code}`;
+    expect((await call(null, "GET", ref)).body).toEqual({ capPeriod: "ALL" });
+    expect(
+      (await call("owner", "PATCH", "/settings", { capPeriod: "MONTH" })).body,
+    ).toEqual({ capPeriod: "MONTH" });
+    expect((await call(null, "GET", ref)).body).toEqual({ capPeriod: "MONTH" });
+    // Sent with someone else's code, it's still one's own that changes.
+    await call("stranger", "PATCH", ref, { capPeriod: "YEAR" });
+    expect((await call("owner", "GET", "/settings")).body).toEqual({
+      capPeriod: "MONTH",
+    });
+    expect((await call("stranger", "GET", "/settings")).body).toEqual({
+      capPeriod: "YEAR",
+    });
+    expect(
+      (await call("owner", "PATCH", "/settings", { capPeriod: "WEEK" })).status,
+    ).toBe(400);
+    expect((await call(null, "PATCH", ref, { capPeriod: "ALL" })).status).toBe(
+      401,
     );
   });
 

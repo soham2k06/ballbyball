@@ -3,7 +3,7 @@ import { Crown, Edit, MoreVertical, Trash2 } from "lucide-react";
 
 import { useCanEdit } from "@/lib/hooks/use-can-edit";
 import { cn } from "@/lib/utils";
-import { TeamWithPlayers } from "@/types";
+import type { TeamRecord, TeamWithPlayers } from "@/types";
 
 import { Initials } from "@/components/list-page";
 import { Button } from "@/components/ui/button";
@@ -17,6 +17,8 @@ import {
 
 interface TeamProps {
   team: TeamWithPlayers;
+  /** Results in the matches that count. */
+  record?: TeamRecord;
   // eslint-disable-next-line no-unused-vars
   handleUpdateClick: (team: TeamWithPlayers) => void;
   // eslint-disable-next-line no-unused-vars
@@ -35,6 +37,7 @@ const STACK = 4;
 
 function TeamCard({
   team,
+  record,
   handleUpdateClick,
   setTeamToDelete,
   setShowingTeam,
@@ -44,7 +47,6 @@ function TeamCard({
   const players = team.players ?? [];
   const captain = players.find((p) => p.id === team.captain);
   const shown = players.slice(0, STACK);
-  const record = team.record;
   // Ties count as half a win.
   const winRate =
     record && record.played
@@ -57,11 +59,11 @@ function TeamCard({
   }
 
   return (
-    <li className="relative flex items-stretch rounded-xl border bg-card text-card-foreground shadow-sm transition-colors hover:border-primary/40">
+    <li className="surface relative flex items-stretch transition-colors hover:border-primary/40">
       <button
         type="button"
         onClick={handleViewTeam}
-        className="flex min-w-0 flex-1 flex-col gap-3 rounded-xl p-4 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className="flex min-w-0 flex-1 flex-col gap-3 rounded-2xl p-4 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
         <div className="min-w-0 pr-6">
           <h3 className="truncate text-base font-semibold leading-tight">

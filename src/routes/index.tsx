@@ -171,7 +171,7 @@ function HomePage() {
 
   return (
     <>
-      <Nav />
+      <Nav landing />
       <main className="overflow-x-clip">
         {/* Hero */}
         <section className="relative overflow-hidden border-b bg-gradient-to-b from-primary/10 to-background">
@@ -188,20 +188,14 @@ function HomePage() {
               <div className="mt-8 flex flex-wrap gap-3">
                 <StartLink
                   to="/players"
-                  className={cn(
-                    buttonVariants({ size: "lg" }),
-                    "h-12 px-6 text-base",
-                  )}
+                  className={buttonVariants({ size: "lg" })}
                 >
                   Set up a match
                 </StartLink>
                 <Link
                   to="/scorer"
                   search={{ user }}
-                  className={cn(
-                    buttonVariants({ variant: "outline", size: "lg" }),
-                    "h-12 px-6 text-base",
-                  )}
+                  className={buttonVariants({ variant: "outline", size: "lg" })}
                 >
                   Instant scoring
                 </Link>
@@ -429,20 +423,14 @@ function HomePage() {
             <div className="mt-8 flex flex-wrap justify-center gap-3">
               <StartLink
                 to="/players"
-                className={cn(
-                  buttonVariants({ size: "lg" }),
-                  "h-12 px-6 text-base",
-                )}
+                className={buttonVariants({ size: "lg" })}
               >
                 Set up a match
               </StartLink>
               <Link
                 to="/scorer"
                 search={{ user }}
-                className={cn(
-                  buttonVariants({ variant: "outline", size: "lg" }),
-                  "h-12 px-6 text-base",
-                )}
+                className={buttonVariants({ variant: "outline", size: "lg" })}
               >
                 Instant scoring
               </Link>
@@ -450,7 +438,10 @@ function HomePage() {
           </div>
         </section>
       </main>
-      <Footer />
+      {/* Clear of the bottom tabs. */}
+      <div className="max-lg:pb-[calc(4rem+env(safe-area-inset-bottom))]">
+        <Footer />
+      </div>
     </>
   );
 }

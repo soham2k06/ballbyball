@@ -1,15 +1,24 @@
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 
 import {
   Award,
+  Cap,
+  CircleDot,
+  Crown,
   Flame,
+  Hand,
   Medal,
+  Rocket,
   Star,
   Target,
   Trophy,
+  Zap,
   type LucideIcon,
 } from "lucide-react";
 
+import { useHistory } from "@/api-hooks/use-history";
+import { playerAwardsOf } from "@/lib/history";
+import { cn } from "@/lib/utils";
 import type { PlayerMatches, PlayerStats } from "@/types";
 
 import { Button } from "@/components/ui/button";
@@ -18,6 +27,7 @@ import { MAIN_SIDE, PAIR } from "@/features/match/details/layout";
 import SectionCard from "@/features/match/details/section-card";
 import { FormGuide } from "@/features/players/stats/form-guide";
 import { MatchList } from "@/features/players/stats/player-matches";
+import type { AwardKey } from "@/features/records/rankings";
 
 import {
   batAverage,
@@ -36,6 +46,51 @@ export const RECENT = 4;
 const times = (n: number, one: string, many = `${one}s`) =>
   n ? `${n} ${n === 1 ? one : many}` : null;
 
+const GOLD = "text-amber-600 dark:text-amber-400";
+const AWARDS: Record<AwardKey, { name: string; icon: LucideIcon; tone?: string }> = {
+  mvp: { name: "MVP", icon: Crown },
+  orange: { name: "Orange cap", icon: Cap, tone: "text-orange-500" },
+  purple: { name: "Purple cap", icon: Cap, tone: "text-purple-500 dark:text-purple-400" },
+  striker: { name: "Super striker", icon: Zap },
+  dots: { name: "Most dot balls", icon: CircleDot },
+  catches: { name: "Most catches", icon: Hand },
+  fours: { name: "Most fours", icon: Flame },
+  sixes: { name: "Most sixes", icon: Rocket },
+};
+/** Someone who wins every month would otherwise fill the page. */
+const AWARDS_SHOWN = 8;
+
+const Chip = ({ icon: Icon, tone = GOLD, children }: { icon: LucideIcon; tone?: string; children: ReactNode }) => (
+  <li className="flex items-center gap-1.5 rounded-full border border-amber-500/30 bg-amber-500/10 px-3 py-1.5 text-sm font-medium">
+    <Icon aria-hidden className={cn("size-4 shrink-0", tone)} />
+    {children}
+  </li>
+);
+
+/** What they were the best at, by month or year. Nothing for anyone who hasn't won yet. */
+function Awards({ playerId }: { playerId: string }) {
+  const { data: history } = useHistory();
+  const [all, setAll] = useState(false);
+  const won = history ? playerAwardsOf(history, playerId) : [];
+  if (!won.length) return null;
+  return (
+    <SectionCard title="Awards">
+      <ul className="flex flex-wrap gap-2 p-3">
+        {(all ? won : won.slice(0, AWARDS_SHOWN)).map(({ award, period }) => (
+          <Chip key={`${award}-${period}`} icon={AWARDS[award].icon} tone={AWARDS[award].tone}>
+            {AWARDS[award].name} {period}
+          </Chip>
+        ))}
+      </ul>
+      {!all && won.length > AWARDS_SHOWN && (
+        <div className="border-t">
+          <More onClick={() => setAll(true)}>All {won.length} awards</More>
+        </div>
+      )}
+    </SectionCard>
+  );
+}
+
 /** Things worth bragging about; anything they haven't done yet is left out. */
 function Honours({ data }: { data: PlayerStats }) {
   const { batting: bat, bowling: bowl } = data;
@@ -53,16 +108,9 @@ function Honours({ data }: { data: PlayerStats }) {
     <SectionCard title="Honours">
       <ul className="flex flex-wrap gap-2 p-3">
         {earned.map(([Icon, text]) => (
-          <li
-            key={text}
-            className="flex items-center gap-1.5 rounded-full border border-amber-500/30 bg-amber-500/10 px-3 py-1.5 text-sm font-medium"
-          >
-            <Icon
-              aria-hidden
-              className="size-4 text-amber-600 dark:text-amber-400"
-            />
+          <Chip key={text} icon={Icon}>
             {text}
-          </li>
+          </Chip>
         ))}
       </ul>
     </SectionCard>
@@ -170,7 +218,8 @@ function OverviewTab({
           )}
         </SectionCard>
       </div>
-      {/* Last, as its height depends on what they've won: nothing below gets pushed. */}
+      {/* Last, as their height depends on what they've won: nothing below gets pushed. */}
+      <Awards key={playerId} playerId={playerId} />
       <Honours data={data} />
     </div>
   );

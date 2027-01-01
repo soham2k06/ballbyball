@@ -6,7 +6,7 @@ import { buildRivalries, type Ball } from "@/lib/scoring";
 import { cn } from "@/lib/utils";
 import type { RivalriesResult } from "@/types";
 
-import RivalryCard from "@/features/rivalries/rivalry-card";
+import RivalryCard from "@/features/versus/rivalry-card";
 
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -18,10 +18,9 @@ interface PlayerRivalriesProps {
   nameOf: (id: string) => string;
   /** Link to the match, for sharing a head-to-head. */
   shareUrl?: string;
-  className?: string;
 }
 
-function PlayerRivalries({ balls, nameOf, shareUrl, className }: PlayerRivalriesProps) {
+function PlayerRivalries({ balls, nameOf, shareUrl }: PlayerRivalriesProps) {
   const rivalries = useMemo(() => buildRivalries(balls, nameOf), [balls, nameOf]);
   const [query, setQuery] = useState("");
   const [showing, setShowing] = useState<RivalriesResult | null>(null);
@@ -40,25 +39,25 @@ function PlayerRivalries({ balls, nameOf, shareUrl, className }: PlayerRivalries
 
   return (
     <>
-      <div className={cn("mx-auto flex min-h-0 w-full max-w-3xl flex-1 flex-col px-4 pb-4", className)}>
+      <div>
         {rivalries.length > 6 && (
           <div className="relative mb-2">
-            <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+            <Search className="pointer-events-none absolute left-4 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
             <Input
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Filter by player"
-              className="pl-9"
+              className="h-11 rounded-full bg-card pl-11"
             />
           </div>
         )}
-        <ul className="min-h-0 flex-1 divide-y overflow-y-auto rounded-xl border">
+        <ul className="bleed surface divide-y overflow-hidden">
           {visible.map((r) => (
             <li key={`${r.batsmanId}-${r.bowlerId}`}>
               <button
                 type="button"
                 onClick={() => setShowing(r)}
-                className="flex w-full items-center gap-3 px-3 py-2.5 text-left hover:bg-muted/50"
+                className="flex w-full items-center gap-3 px-4 py-2.5 text-left hover:bg-muted/50"
               >
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-semibold">{r.batsman}</p>
@@ -93,7 +92,7 @@ function PlayerRivalries({ balls, nameOf, shareUrl, className }: PlayerRivalries
             <DialogTitle>Head to head</DialogTitle>
             <DialogDescription>In this innings</DialogDescription>
           </DialogHeader>
-          {showing && <RivalryCard rivalry={showing} inMatch player={null} shareUrl={shareUrl} />}
+          {showing && <RivalryCard rivalry={showing} inMatch shareUrl={shareUrl} />}
         </DialogContent>
       </Dialog>
     </>

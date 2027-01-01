@@ -120,8 +120,9 @@ function Rivals({
         </div>
       </section>
       <Link
-        to="/players/compare"
-        search={{ user: userRef ?? undefined, a: playerId }}
+        to="/versus"
+        // All time, like the profile it comes from.
+        search={{ user: userRef ?? undefined, tab: "compare", a: playerId, date: "all" }}
         className={buttonVariants({
           variant: "outline",
           className: "w-full sm:w-auto",

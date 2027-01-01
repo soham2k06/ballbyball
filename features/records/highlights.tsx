@@ -1,11 +1,11 @@
 import { Fragment, useState, type ReactNode } from "react";
 
 import { Link } from "@tanstack/react-router";
-import { ChevronRight, Flame, Handshake, Skull, Swords, Target, Trophy, Zap } from "lucide-react";
+import { Flame, Handshake, Skull, Target, Trophy, Zap } from "lucide-react";
 
 import { useHighlights } from "@/api-hooks/use-highlights";
 import { useUserRef } from "@/lib/hooks/use-user-ref";
-import { parseDateRange } from "@/lib/date-range";
+import type { HistoryFilter } from "@/lib/history";
 import {
   HIGHLIGHT_MAX,
   MIN_PAIR_LOSS_RATE,
@@ -17,20 +17,18 @@ import {
   type TeamTotal,
 } from "@/lib/scoring";
 import { cn } from "@/lib/utils";
-import type { RecordsProps } from "@/types";
 
-import ProgressSplit from "@/components/progress-split";
+import { SplitBar } from "@/components/progress-split";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { TabsContent } from "@/components/ui/tabs";
 
 import BallSummary from "@/features/match/scorer/ball-summary";
+import { PlayerName } from "@/features/players/profile/player-profile";
 
-import { rangeLabel } from "./date-picker";
+import { filterLabel } from "./period-filter";
 import { RecordSheet } from "./record-sheet";
 
 const dateFmt = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short" });
-const MEDALS = ["bg-amber-400 text-amber-950", "bg-slate-300 text-slate-900", "bg-orange-300 text-orange-950"];
 
 interface Row {
   key: string;
@@ -40,6 +38,8 @@ interface Row {
   detail?: ReactNode;
   /** Links the row to its match. */
   match?: MatchRef;
+  /** Opens their profile from the title, on rows that aren't about one match. */
+  player?: { id: string; name: string };
   below?: ReactNode;
 }
 
@@ -55,26 +55,28 @@ function RankList({ rows }: { rows: Row[] }) {
           <>
             <span
               className={cn(
-                "flex size-5 shrink-0 items-center justify-center rounded-full text-[11px] font-bold tabular-nums",
-                MEDALS[i] ?? "bg-muted",
+                "w-6 shrink-0 text-sm font-bold tabular-nums text-muted-foreground",
+                i === 0 && "text-amber-600 dark:text-amber-400",
               )}
             >
               {i + 1}
             </span>
             <span className="min-w-0 flex-1">
-              <span className="block truncate text-sm font-medium">{r.title}</span>
+              <span className="line-clamp-2 text-sm font-semibold">
+                {r.player ? <PlayerName {...r.player}>{r.title}</PlayerName> : r.title}
+              </span>
               {(r.sub || r.match) && (
                 <span className="block truncate text-xs text-muted-foreground">{r.sub ?? matchSub(r.match!)}</span>
               )}
               {r.below}
             </span>
             <span className="shrink-0 text-right tabular-nums">
-              <span className="block text-sm font-bold">{r.value}</span>
-              {r.detail && <span className="block text-[11px] text-muted-foreground">{r.detail}</span>}
+              <span className="block font-bold leading-snug">{r.value}</span>
+              {r.detail && <span className="block text-xs text-muted-foreground">{r.detail}</span>}
             </span>
           </>
         );
-        const cls = "flex items-center gap-2.5 px-3 py-2";
+        const cls = "flex min-h-14 items-center gap-1.5 px-4 py-2";
         return (
           <li key={r.key}>
             {r.match ? (
@@ -82,7 +84,10 @@ function RankList({ rows }: { rows: Row[] }) {
                 to="/match/$matchId"
                 params={{ matchId: r.match.matchId }}
                 search={{ user: userRef ?? undefined }}
-                className={cn(cls, "transition-colors hover:bg-muted/50 active:bg-muted")}
+                className={cn(
+                  cls,
+                  "transition-colors hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring active:bg-muted",
+                )}
               >
                 {body}
               </Link>
@@ -96,62 +101,46 @@ function RankList({ rows }: { rows: Row[] }) {
   );
 }
 
-const Skeletons = ({ n = 3 }: { n?: number }) => (
-  <div className="space-y-2 p-3">
-    {[...Array(n)].map((_, i) => (
-      <Skeleton key={i} className="h-9 w-full" />
-    ))}
-  </div>
-);
-
-/** One highlights leaderboard: how to turn the API data into rows. */
+/** One highlights leaderboard: how to turn the data into rows. */
 interface BoardDef {
   title: string;
   empty?: string;
-  /** Who qualifies, shown beside the title, e.g. "min 4 matches". */
-  // eslint-disable-next-line no-unused-vars
+  /** Who qualifies, shown under the title, e.g. "min 4 matches". */
   note?: (h: HighlightsData) => string;
-  // eslint-disable-next-line no-unused-vars
   rows: (h: HighlightsData) => Row[];
 }
 
-function Board({
-  def,
-  h,
-  isLoading,
-  onViewAll,
-}: {
-  def: BoardDef;
-  h: HighlightsData | undefined;
-  isLoading: boolean;
-  onViewAll: () => void;
-}) {
+const TOP = 3;
+
+function Board({ def, h, onViewAll }: { def: BoardDef; h: HighlightsData | undefined; onViewAll: () => void }) {
   const rows = h ? def.rows(h) : [];
   const note = h && def.note?.(h);
   return (
-    <section className="rounded-xl border bg-card">
-      <div className="flex items-center justify-between gap-2 border-b py-1 pl-3 pr-1">
-        <h3 className="min-w-0 truncate py-1 text-sm font-semibold">
-          {def.title}
-          {note && <span className="ml-1.5 text-xs font-normal text-muted-foreground">{note}</span>}
-        </h3>
-        {!isLoading && rows.length > 0 && (
-          <Button
-            variant="ghost"
-            size="sm"
-            className="h-7 gap-0.5 px-2 text-xs text-muted-foreground"
-            onClick={onViewAll}
-          >
-            View all <ChevronRight className="size-3.5" />
-          </Button>
-        )}
-      </div>
-      {isLoading ? (
-        <Skeletons />
+    <section className="bleed surface flex flex-col overflow-hidden">
+      <header className="px-4 pb-1 pt-3">
+        <h3 className="font-semibold">{def.title}</h3>
+        {note && <p className="text-xs text-muted-foreground">{note}</p>}
+      </header>
+      {!h ? (
+        // As tall as the top rows with "View all" under them.
+        <div className="divide-y">
+          {Array.from({ length: TOP }, (_, i) => (
+            <div key={i} className="flex h-[57px] items-center justify-between gap-4 px-4 first:h-14">
+              <Skeleton className="h-4 w-36" />
+              <Skeleton className="h-4 w-12" />
+            </div>
+          ))}
+          <div className="h-11" />
+        </div>
       ) : !rows.length ? (
-        <p className="px-3 py-5 text-center text-xs text-muted-foreground">{def.empty ?? "Nothing yet"}</p>
+        <p className="px-4 pb-4 pt-1 text-sm text-muted-foreground">{def.empty ?? "Nothing yet"}</p>
       ) : (
-        <RankList rows={rows} />
+        <RankList rows={rows.slice(0, TOP)} />
+      )}
+      {rows.length > TOP && (
+        <Button variant="ghost" className="mt-auto h-11 w-full rounded-none border-t text-primary" onClick={onViewAll}>
+          View all {rows.length}
+        </Button>
       )}
     </section>
   );
@@ -159,11 +148,11 @@ function Board({
 
 function Group({ icon: Icon, title, tone, children }: { icon: typeof Trophy; title: string; tone?: string; children: ReactNode }) {
   return (
-    <section className="space-y-2">
-      <h2 className="flex items-center gap-1.5 font-semibold">
-        <Icon className={cn("size-4 text-primary", tone)} /> {title}
+    <section className="space-y-2.5">
+      <h2 className="flex items-center gap-2 text-lg font-semibold">
+        <Icon className={cn("size-5 text-primary", tone)} /> {title}
       </h2>
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{children}</div>
+      <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">{children}</div>
     </section>
   );
 }
@@ -190,6 +179,7 @@ const streakRows = (streaks: StreakRecord[], unit: string): Row[] =>
         )}
       </>
     ),
+    player: { id: s.playerId, name: s.name },
     sub: `${dateFmt.format(new Date(s.from))} – ${dateFmt.format(new Date(s.to))}`,
     value: s.length,
     detail: unit,
@@ -338,18 +328,18 @@ const GROUPS: { icon: typeof Trophy; title: string; tone?: string; boards: Board
         title: "Most ducks",
         empty: "No ducks yet!",
         rows: (h) =>
-          h.shame.ducks.map((d) => ({ key: d.playerId, title: d.name, sub: `in ${d.of} innings`, value: `🦆 ${d.count}` })),
+          h.shame.ducks.map((d) => ({ key: d.playerId, title: d.name, player: { id: d.playerId, name: d.name }, sub: `in ${d.of} innings`, value: `🦆 ${d.count}` })),
       },
       {
         title: "Golden ducks",
         empty: "Nobody yet",
         rows: (h) =>
-          h.shame.goldenDucks.map((d) => ({ key: d.playerId, title: d.name, sub: `in ${d.of} innings`, value: d.count })),
+          h.shame.goldenDucks.map((d) => ({ key: d.playerId, title: d.name, player: { id: d.playerId, name: d.name }, sub: `in ${d.of} innings`, value: d.count })),
       },
       {
         title: "Most wides",
         rows: (h) =>
-          h.shame.wides.map((d) => ({ key: d.playerId, title: d.name, sub: `in ${oversStr(d.of)} overs`, value: d.count })),
+          h.shame.wides.map((d) => ({ key: d.playerId, title: d.name, player: { id: d.playerId, name: d.name }, sub: `in ${oversStr(d.of)} overs`, value: d.count })),
       },
       {
         title: "Most expensive overs",
@@ -395,38 +385,42 @@ const GROUPS: { icon: typeof Trophy; title: string; tone?: string; boards: Board
   },
 ];
 
-/** Only mounted while the tab is open, so the extra request waits until then. */
-function Highlights(props: RecordsProps) {
-  return (
-    <TabsContent value="highlights" className="mt-0 space-y-6">
-      <HighlightsBody {...props} />
-    </TabsContent>
-  );
-}
-
-function HighlightsBody({ date, matches }: RecordsProps) {
-  const { data: h, isLoading } = useHighlights({ matches, date });
+/** The best of everything, from team totals to the hall of shame. */
+function Highlights({ filter }: { filter: HistoryFilter }) {
+  const { data: h } = useHighlights(filter);
   // The board in the "view all" sheet, kept after closing so the sheet can animate out.
   const [viewing, setViewing] = useState<BoardDef | null>(null);
   const [open, setOpen] = useState(false);
-  const loading = isLoading || !h;
   const bf = h?.batFirst;
   const decided = bf ? bf.batFirstWins + bf.chaseWins : 0;
-  const pct = (n: number) => (decided ? Math.round((n / decided) * 100) : 0);
+  const first = decided ? Math.round((bf!.batFirstWins / decided) * 100) : 50;
+  const all = h && viewing ? viewing.rows(h) : [];
 
   return (
-    <>
-      <section className="rounded-xl border bg-card p-3">
-        <ProgressSplit
-          isLoading={loading}
-          title="Batting first vs chasing"
-          points={bf && decided ? [pct(bf.batFirstWins), 100 - pct(bf.batFirstWins)] : [50, 50]}
-          labels={
-            bf
-              ? [`Batting first won ${bf.batFirstWins}`, `Chasing won ${bf.chaseWins}${bf.ties ? ` · ${bf.ties} tied` : ""}`]
-              : undefined
-          }
-        />
+    <div className="space-y-6">
+      <section className="bleed surface space-y-2.5 px-4 py-3.5 tabular-nums">
+        <div>
+          <h2 className="font-semibold">Bat first or chase?</h2>
+          {h ? (
+            <p className="text-xs text-muted-foreground">
+              {h.matches} match{h.matches === 1 ? "" : "es"}
+              {!!bf?.ties && `, ${bf.ties} tied`}
+            </p>
+          ) : (
+            <Skeleton className="my-[3px] h-2.5 w-16" />
+          )}
+        </div>
+        {h && !decided ? (
+          <p className="text-sm text-muted-foreground">No match has been won yet.</p>
+        ) : (
+          <>
+            <SplitBar left={first} className="h-2.5" />
+            <p className="flex justify-between gap-3 text-xs font-semibold">
+              <span>{bf ? `Batting first won ${bf.batFirstWins} · ${first}%` : "Batting first"}</span>
+              <span className="text-right">{bf ? `Chasing won ${bf.chaseWins} · ${100 - first}%` : "Chasing"}</span>
+            </p>
+          </>
+        )}
       </section>
 
       {GROUPS.map((g) => (
@@ -436,7 +430,6 @@ function HighlightsBody({ date, matches }: RecordsProps) {
               key={def.title}
               def={def}
               h={h}
-              isLoading={loading}
               onViewAll={() => {
                 setViewing(def);
                 setOpen(true);
@@ -446,41 +439,19 @@ function HighlightsBody({ date, matches }: RecordsProps) {
         </Group>
       ))}
 
-      {h && !h.matches && (
-        <p className="flex items-center justify-center gap-1.5 text-sm text-muted-foreground">
-          <Swords className="size-4" /> Play a match to start the records
-        </p>
-      )}
-
-      <RecordSheet open={open} onOpenChange={setOpen} title={viewing?.title} description={[filterLabel(matches, date), h && viewing?.note?.(h)].filter(Boolean).join(" · ")}>
-        {viewing && <FullBoard def={viewing} matches={matches} date={date} enabled={open} />}
+      <RecordSheet
+        open={open}
+        onOpenChange={setOpen}
+        title={viewing?.title}
+        description={[filterLabel(filter) || "All matches", h && viewing?.note?.(h)].filter(Boolean).join(" · ")}
+      >
+        <RankList rows={all} />
+        {all.length >= HIGHLIGHT_MAX && (
+          <p className="border-t p-3 text-center text-xs text-muted-foreground">Showing the top {HIGHLIGHT_MAX}</p>
+        )}
       </RecordSheet>
-    </>
+    </div>
   );
-}
-
-/** The whole list for one board, loaded when a sheet first opens (one request serves every board). */
-function FullBoard({ def, matches, date, enabled }: RecordsProps & { def: BoardDef; enabled: boolean }) {
-  const { data, isPending } = useHighlights({ matches, date, full: true, enabled });
-  if (isPending) return <Skeletons n={8} />;
-  const rows = data ? def.rows(data) : [];
-  if (!rows.length)
-    return <p className="px-3 py-10 text-center text-sm text-muted-foreground">{def.empty ?? "Nothing yet"}</p>;
-  return (
-    <>
-      <RankList rows={rows} />
-      {rows.length >= HIGHLIGHT_MAX && (
-        <p className="border-t px-3 py-3 text-center text-xs text-muted-foreground">Showing the top {HIGHLIGHT_MAX}</p>
-      )}
-    </>
-  );
-}
-
-/** What the records filters cover, e.g. "All matches · 3 Mar – 9 Mar 25". */
-function filterLabel(matches: string | null, date: string | null) {
-  const n = matches ?? "all";
-  const range = parseDateRange(date);
-  return `${n === "all" ? "All matches" : `Last ${n} matches`}${range ? ` · ${rangeLabel(range.from, range.to)}` : ""}`;
 }
 
 export default Highlights;

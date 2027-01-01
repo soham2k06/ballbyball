@@ -1,11 +1,18 @@
 import { Link } from "@tanstack/react-router";
 
-import { Eye, Search, Users, X, type LucideIcon } from "lucide-react";
+import { ArrowDownUp, Eye, Search, Users, X, type LucideIcon } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 
 import PaginationNav from "@/components/pagination-nav";
 import { Button, buttonVariants } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -37,12 +44,11 @@ export function ListPageHeader({
   );
 }
 
-/** Shown on shared (`?user=`) pages, which are read-only. */
 /** Shown on someone else's profile: read only from a share link, or editable when you joined it by invite. */
 export function SharedViewBanner({ name, editable = false }: { name?: string | null; editable?: boolean }) {
   const Icon = editable ? Users : Eye;
   return (
-    <div className="mb-4 flex items-center gap-3 rounded-lg border border-primary/20 bg-primary/5 px-3 py-2.5 text-sm">
+    <div className="mb-4 flex items-center gap-3 rounded-xl border border-primary/20 bg-primary/5 px-3 py-2.5 text-sm">
       <Icon className="size-4 shrink-0 text-primary" />
       <p className="min-w-0 flex-1">
         <span className="font-semibold">
@@ -76,21 +82,21 @@ export function SearchInput({
   className?: string;
 }) {
   return (
-    <div className={cn("relative w-full sm:max-w-xs", className)}>
-      <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+    <div className={cn("relative min-w-0 flex-1 sm:max-w-xs", className)}>
+      <Search className="pointer-events-none absolute left-4 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
       <Input
         type="search"
         placeholder={placeholder}
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="pl-9 pr-9 [&::-webkit-search-cancel-button]:hidden"
+        className="pl-11 pr-11 [&::-webkit-search-cancel-button]:hidden"
         aria-label={placeholder}
       />
       {value && (
         <button
           type="button"
           onClick={() => onChange("")}
-          className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-1 text-muted-foreground hover:text-foreground"
+          className="absolute right-1 top-1/2 -translate-y-1/2 rounded-full p-2.5 text-muted-foreground hover:text-foreground"
           aria-label="Clear search"
         >
           <X className="size-4" />
@@ -109,21 +115,32 @@ export function SortSelect({
   onChange: (value: string) => void;
 }) {
   return (
-    <Select
-      value={value}
-      onChange={(e) => onChange(e.target.value)}
-      className="w-full px-2 sm:w-40"
-      aria-label="Sort"
-    >
-      <option value="desc">Latest first</option>
-      <option value="asc">Oldest first</option>
-    </Select>
+    <DropdownMenu>
+      <DropdownMenuTrigger
+        render={
+          <Button
+            variant="outline"
+            size="icon"
+            className="shrink-0"
+            aria-label={`Sort: ${value === "asc" ? "oldest" : "latest"} first`}
+          />
+        }
+      >
+        <ArrowDownUp className="size-4" />
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end">
+        <DropdownMenuRadioGroup value={value} onValueChange={(v) => onChange(String(v))}>
+          <DropdownMenuRadioItem value="desc">Latest first</DropdownMenuRadioItem>
+          <DropdownMenuRadioItem value="asc">Oldest first</DropdownMenuRadioItem>
+        </DropdownMenuRadioGroup>
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }
 
 export function ListToolbar({ children }: { children: React.ReactNode }) {
   return (
-    <div className="mb-4 flex w-full flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+    <div className="mb-4 flex w-full items-center gap-2 sm:justify-between">
       {children}
     </div>
   );
@@ -159,7 +176,7 @@ export function ListFooter({
         <Select
           value={String(pageSize)}
           onChange={(e) => onPageSizeChange(parseInt(e.target.value))}
-          className="h-8 w-[70px]"
+          className="h-10 w-20"
           aria-label="Rows per page"
         >
           {pageSizes.map((s) => (
@@ -198,7 +215,7 @@ export function ListEmpty({
   action?: React.ReactNode;
 }) {
   return (
-    <div className="flex flex-col items-center rounded-xl border border-dashed px-6 py-12 text-center">
+    <div className="bleed surface flex flex-col items-center px-6 py-12 text-center">
       <div className="mb-4 flex size-12 items-center justify-center rounded-full bg-primary/10 text-primary">
         <Icon className="size-6" />
       </div>
@@ -211,7 +228,7 @@ export function ListEmpty({
 
 export function NoResults({ query, onClear }: { query: string; onClear: () => void }) {
   return (
-    <div className="flex flex-col items-center rounded-xl border border-dashed px-6 py-10 text-center">
+    <div className="bleed surface flex flex-col items-center px-6 py-10 text-center">
       <Search className="mb-3 size-6 text-muted-foreground" />
       <p className="font-medium">No results for &ldquo;{query}&rdquo;</p>
       <p className="mt-1 text-sm text-muted-foreground">Check the spelling or try another name.</p>
@@ -234,7 +251,7 @@ export function CardGridSkeleton({
   return (
     <div className={className} aria-busy="true" aria-label="Loading">
       {Array.from({ length: count }).map((_, i) => (
-        <Skeleton key={i} className={cn("w-full rounded-xl", itemClassName)} />
+        <Skeleton key={i} className={cn("w-full rounded-none sm:rounded-2xl", itemClassName)} />
       ))}
     </div>
   );

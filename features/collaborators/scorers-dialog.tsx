@@ -132,13 +132,13 @@ function ScorersDialog({
                 <Input
                   readOnly
                   value={inviteUrl(token)}
-                  className="h-9 font-mono text-xs"
+                  className="font-mono text-xs"
                   onFocus={(e) => e.target.select()}
                 />
                 <Button
                   size="icon"
                   variant="outline"
-                  className="size-9 shrink-0"
+                  className="shrink-0"
                   aria-label="Copy invite link"
                   onClick={handleCopy}
                 >
@@ -146,7 +146,7 @@ function ScorersDialog({
                 </Button>
                 <Button
                   size="icon"
-                  className="size-9 shrink-0"
+                  className="shrink-0"
                   aria-label="Share invite link"
                   onClick={handleShare}
                 >

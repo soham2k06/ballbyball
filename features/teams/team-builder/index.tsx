@@ -239,7 +239,7 @@ function TeamBuilder() {
                     type="button"
                     size="sm"
                     variant="outline"
-                    className="h-8 px-2.5 text-xs"
+                    className="text-xs"
                     onClick={() => setPresent(new Set(normalPlayers.map((p) => p.id)))}
                   >
                     All
@@ -248,7 +248,7 @@ function TeamBuilder() {
                     type="button"
                     size="sm"
                     variant="outline"
-                    className="h-8 px-2.5 text-xs"
+                    className="text-xs"
                     disabled={!present.size}
                     onClick={() => setPresent(new Set())}
                   >
@@ -271,7 +271,7 @@ function TeamBuilder() {
               )}
 
               {isLoading && !normalPlayers.length ? (
-                <div className="flex items-center gap-2 rounded-lg bg-muted p-4 text-xs">
+                <div className="flex items-center gap-2 rounded-xl bg-muted p-4 text-xs">
                   <Loader2 className="size-3 animate-spin" /> Loading players
                 </div>
               ) : normalPlayers.length ? (
@@ -285,7 +285,7 @@ function TeamBuilder() {
                           aria-pressed={isIn}
                           onClick={() => togglePresent(player.id)}
                           className={cn(
-                            "flex w-full items-center gap-2 rounded-lg border px-2.5 py-2 text-left text-sm transition-colors",
+                            "flex w-full items-center gap-2 rounded-xl border px-2.5 py-2 text-left text-sm transition-colors",
                             isIn
                               ? "border-primary bg-primary/10 ring-1 ring-primary"
                               : "text-muted-foreground hover:bg-muted",
@@ -309,7 +309,7 @@ function TeamBuilder() {
                   })}
                 </ul>
               ) : (
-                <p className="rounded-lg border border-dashed py-4 text-center text-sm text-muted-foreground">
+                <p className="rounded-xl border border-dashed py-4 text-center text-sm text-muted-foreground">
                   No players yet. Add players first.
                 </p>
               )}
@@ -358,7 +358,7 @@ function TeamBuilder() {
                       setQuery("");
                       setStep("who");
                     }}
-                    className="-ml-1 flex items-center gap-1 rounded-md px-1 py-0.5 text-sm font-semibold hover:bg-muted"
+                    className="-ml-1 flex items-center gap-1 rounded-full px-2 py-0.5 text-sm font-semibold hover:bg-muted"
                     aria-label={`${present.size} playing: change who's playing`}
                   >
                     <ChevronLeft className="size-4 text-muted-foreground" />
@@ -373,7 +373,7 @@ function TeamBuilder() {
                       type="button"
                       size="sm"
                       variant={isSorted ? "secondary" : "outline"}
-                      className="h-8 px-2.5 text-xs"
+                      className="text-xs"
                       disabled={isSorting || isSorted}
                       onClick={() => {
                         setSortPlayers(true);
@@ -404,11 +404,11 @@ function TeamBuilder() {
                 )}
 
                 {isLoading && !players.length ? (
-                  <div className="flex items-center gap-2 rounded-lg bg-muted p-4 text-xs">
+                  <div className="flex items-center gap-2 rounded-xl bg-muted p-4 text-xs">
                     <Loader2 className="size-3 animate-spin" /> Loading players
                   </div>
                 ) : unselected.length ? (
-                  <ul className="max-h-64 divide-y overflow-y-auto overscroll-contain rounded-lg border">
+                  <ul className="max-h-64 divide-y overflow-y-auto overscroll-contain rounded-xl border">
                     {visible.map((player) => {
                     // An odd number playing leaves one over: offer them to both sides.
                     const leftOver = unselected.length === 1 && present.size % 2 === 1;
@@ -462,7 +462,7 @@ function TeamBuilder() {
                     )}
                   </ul>
                 ) : (
-                  <p className="rounded-lg border border-dashed py-4 text-center text-sm text-muted-foreground">
+                  <p className="rounded-xl border border-dashed py-4 text-center text-sm text-muted-foreground">
                     Everyone playing has a team.
                   </p>
                 )}

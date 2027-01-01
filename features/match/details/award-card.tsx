@@ -40,7 +40,7 @@ function AwardCard({
   const t = TONES[tone];
   return (
     <div
-      className={cn("flex items-center gap-3 rounded-xl border p-3", t.card)}
+      className={cn("bleed flex items-center gap-3 border-y p-4 sm:rounded-2xl sm:border", t.card)}
     >
       <div
         className={cn(
@@ -61,12 +61,12 @@ function AwardCard({
         </p>
         <p className="truncate font-semibold">
           <PlayerName id={player.playerId} name={player.name} />
-          <CapBadge playerId={player.playerId} className="mx-1" />{" "}
+          <CapBadge playerId={player.playerId} className="ml-1" />{" "}
           <span className="text-sm font-normal text-muted-foreground">
             ({player.team})
           </span>
         </p>
-        <p className="text-sm tabular-nums text-muted-foreground">
+        <p className="mt-0.5 text-sm tabular-nums text-muted-foreground">
           <PerformanceLine player={player} state={state} />
         </p>
       </div>

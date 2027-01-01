@@ -43,7 +43,7 @@ function PlayerRow({ playerId, name, detail, insight, tag, tagTone = "default", 
       aria-pressed={selected}
       onClick={onClick}
       className={cn(
-        "flex w-full items-center gap-3 rounded-xl border border-transparent bg-muted/60 px-3 py-2 text-left transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+        "flex w-full items-center gap-3 min-h-14 rounded-2xl border border-transparent bg-muted/60 px-3 py-2 text-left transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
         selected && "border-emerald-500 bg-emerald-500/10 hover:bg-emerald-500/15",
         disabled && "cursor-not-allowed opacity-45 hover:bg-muted/60",
       )}

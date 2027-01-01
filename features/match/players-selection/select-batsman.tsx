@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useState } from "react";
 
 import type { PlayerSimplified } from "@/types";
 
@@ -30,11 +30,7 @@ interface SelectBatsmanProps {
   title?: string;
   // eslint-disable-next-line no-unused-vars
   onSubmit: (playerIds: string[]) => void;
-  onUndo?: () => void;
-  /** When set the dialog can be dismissed (manual changes from settings). */
-  onClose?: () => void;
-  /** Passed through to the dialog, e.g. the current score. */
-  summary?: ReactNode;
+  onClose: () => void;
 }
 
 /** Available players first, then the ones that can't be picked. */
@@ -51,9 +47,7 @@ function SelectBatsman({
   initial = [],
   title,
   onSubmit,
-  onUndo,
   onClose,
-  summary,
 }: SelectBatsmanProps) {
   const [selected, setSelected] = useState<string[]>(initial.slice(0, count));
 
@@ -87,9 +81,7 @@ function SelectBatsman({
       submitLabel={remaining > 0 ? `Select ${remaining} more` : "Confirm"}
       error={remaining > 0 ? `Select ${remaining} more batter${remaining === 1 ? "" : "s"}` : null}
       onSubmit={() => onSubmit(selected)}
-      onUndo={onUndo}
       onClose={onClose}
-      summary={summary}
     >
       {byAvailability(players).map((p) => {
         const index = selected.indexOf(p.id);

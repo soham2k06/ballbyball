@@ -15,7 +15,7 @@ export interface CompareRow {
 /** Whose colour is whose, above the rows. */
 export function CompareNames({ names }: { names: [ReactNode, ReactNode] }) {
   return (
-    <div className="flex justify-between gap-4 px-3 pt-3 text-sm font-semibold">
+    <div className="flex justify-between gap-4 px-4 pt-3 text-sm font-semibold">
       <span className="flex min-w-0 items-center gap-1.5">
         <span
           aria-hidden
@@ -60,7 +60,7 @@ const FILL = ["bg-blue-500", "bg-amber-500"];
 /** Two sides, number by number, with bars growing out from the middle. The better one of each row stands out. */
 export function CompareRows({ rows }: { rows: CompareRow[] }) {
   return (
-    <dl className="space-y-3.5 p-3">
+    <dl className="space-y-3.5 p-4">
       {rows.map((row) => {
         const { label, values, text, low } = row;
         const better = betterSide(row);

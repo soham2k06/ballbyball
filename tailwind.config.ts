@@ -22,6 +22,10 @@ const config = {
         input: "hsl(var(--input))",
         ring: "hsl(var(--ring))",
         background: "hsl(var(--background))",
+        page: "hsl(var(--page))",
+        pad: "hsl(var(--pad))",
+        // Quiet text on the dark score board.
+        "board-muted": "#a9b8d4",
         foreground: "hsl(var(--foreground))",
         primary: {
           DEFAULT: "hsl(var(--primary))",

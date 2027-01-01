@@ -31,6 +31,10 @@ export const appEngine = {
   caps: (matches: SavedMatch[]) => engine.caps(json(matches), undefined),
   profile: (playerId: string, matches: SavedMatch[]) =>
     engine.profile(playerId, json(matches)),
+  awards: (
+    playerId: string,
+    periods: { period: string; matches: SavedMatch[] }[],
+  ) => engine.awards(playerId, json(periods)),
   pairs: (balls: Ball[]) => engine.pairs(json(balls)),
   rivalries: (
     balls: (Ball & { matchId: string })[],

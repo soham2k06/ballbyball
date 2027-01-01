@@ -134,51 +134,6 @@ type TopPerformant = PlayerPerformance & {
 
 type RivalriesResult = Rivalry;
 
-type BattingRecordsType = {
-  player: {
-    id: string;
-    name: string;
-  };
-  runs: number;
-  ballsFaced: number;
-  matchesPlayed: number;
-  innings: number;
-  milestones: {
-    highestScore: {
-      runs: number;
-      balls: number;
-      isNotout: boolean;
-    };
-    thirties: number;
-    fifties: number;
-    centuries: number;
-  };
-  average: number;
-  strikeRate: number;
-  notOuts: number;
-  fours: number;
-  sixes: number;
-};
-
-type BowlingRecordsType = {
-  player: {
-    id: string;
-    name: string;
-  };
-  wickets: number;
-  totalBalls: number;
-  matchesPlayed: number;
-  economy: number;
-  strikeRate: number;
-  maidens: number;
-  threeHauls: number;
-  fiveHauls: number;
-  bestSpell: { wickets: number; runs: number; balls: number };
-  runsConceded: number;
-  dots: number;
-  hattricks: number;
-};
-
 type RecordType = {
   id: string;
   name: string;
@@ -195,11 +150,6 @@ type RecordType = {
   fieldBalls: RecordBall[];
 };
 
-type RecordsProps = {
-  date: string | null;
-  matches: string | null;
-};
-
 // ** Schema relations types
 
 type TeamRecord = {
@@ -212,8 +162,6 @@ type TeamRecord = {
 
 type TeamWithPlayers = Team & {
   players: Player[];
-  /** Only sent by the paginated teams list. */
-  record?: TeamRecord;
 };
 
 type PlayerSimplified = Pick<Player, "id" | "name">;
@@ -247,9 +195,6 @@ export type {
   PlayerSimplified,
   TopPerformant,
   RivalriesResult,
-  BattingRecordsType,
-  BowlingRecordsType,
   RecordType,
   MatchTeamInfo,
-  RecordsProps,
 };

@@ -15,16 +15,15 @@ interface BatsmanScoresProps {
 }
 
 /** Name column takes the rest; numbers are narrow, right-aligned and tabular. */
-export const ROW = "grid grid-cols-[minmax(0,1fr)_2rem_2rem_2rem_2rem_2.75rem] items-center gap-x-1 px-3";
-export const HEAD = "text-[11px] font-bold uppercase tracking-wide text-muted-foreground";
+const ROW = "grid grid-cols-[minmax(0,1fr)_2rem_2rem_2rem_2rem_2.75rem] items-center gap-x-1 px-4";
+/** Tighter than the scorecard: the score, both batters, the bowler and the pad share one phone screen. */
+const HEAD = "pb-0.5 text-xs text-muted-foreground";
 
-/** Stat column names. The title is for screen readers only; the columns make it clear on screen. */
-export function TableHead({ title, cols }: { title: string; cols: string[] }) {
+/** What the rows are, then the stat column names. */
+export function TableHead({ title, cols }: { title: React.ReactNode; cols: string[] }) {
   return (
-    <div className={cn(ROW, HEAD, "pb-0.5 text-right")}>
-      <span>
-        <span className="sr-only">{title}</span>
-      </span>
+    <div className={cn(ROW, HEAD, "text-right")}>
+      <span className="truncate text-left">{title}</span>
       {cols.map((c) => (
         <span key={c}>{c}</span>
       ))}
@@ -32,11 +31,13 @@ export function TableHead({ title, cols }: { title: string; cols: string[] }) {
   );
 }
 
-export const BATTING_COLS = ["R", "B", "4s", "6s", "SR"];
-export const BattingHead = () => <TableHead title="Batting" cols={BATTING_COLS} />;
+const BATTING_COLS = ["R", "B", "4s", "6s", "SR"];
+const BattingHead = ({ title = "Batter" }: { title?: React.ReactNode }) => (
+  <TableHead title={title} cols={BATTING_COLS} />
+);
 
-/** Height of one player row (py-1 + text-sm line). */
-export const PLAYER_ROW = "py-1 text-right text-sm tabular-nums";
+/** One player, as tall as its text. */
+const PLAYER_ROW = "py-1 text-right text-sm tabular-nums";
 
 /** One stat row; a button when `onSelect` is given. */
 export function PlayerRow({
@@ -54,7 +55,12 @@ export function PlayerRow({
       type="button"
       onClick={onSelect}
       aria-label={label}
-      className={cn(ROW, PLAYER_ROW, "w-full transition-colors hover:bg-muted/60 active:bg-muted")}
+      // The ::after makes it 40px to tap without taking more room.
+      className={cn(
+        ROW,
+        PLAYER_ROW,
+        "relative w-full transition-colors after:absolute after:inset-x-0 after:-inset-y-1.5 after:content-[''] hover:bg-muted/60 active:bg-muted",
+      )}
     >
       {children}
     </button>
@@ -78,8 +84,16 @@ function BatsmanScores({ players, lineup, balls, onSelect }: BatsmanScoresProps)
 
   return (
     <div className="py-1.5">
-      <BattingHead />
-      {ids.length === 0 && <p className="px-3 py-1 text-sm text-muted-foreground">No batters selected</p>}
+      <BattingHead
+        title={
+          ids.length === 2 ? (
+            <>
+              Partnership <span className="font-semibold text-foreground">{stand?.runs ?? 0}</span> ({stand?.balls ?? 0})
+            </>
+          ) : undefined
+        }
+      />
+      {ids.length === 0 && <p className="px-4 py-1 text-sm text-muted-foreground">No batters selected</p>}
       {ids.map((id) => {
         const player = players.find((p) => p.id === id);
         const line = battingLine(balls, id);
@@ -87,10 +101,6 @@ function BatsmanScores({ players, lineup, balls, onSelect }: BatsmanScoresProps)
         return (
           <PlayerRow key={id} onSelect={onSelect} label={`Change batters (${player?.name ?? "Unknown"})`}>
             <span className="flex min-w-0 items-center gap-1.5 text-left">
-              <span
-                aria-label={onStrike ? "On strike" : undefined}
-                className={cn("size-1.5 shrink-0 rounded-full", onStrike ? "bg-emerald-500" : "bg-transparent")}
-              />
               <NameCell
                 id={id}
                 name={player?.name ?? "Unknown"}
@@ -98,6 +108,7 @@ function BatsmanScores({ players, lineup, balls, onSelect }: BatsmanScoresProps)
                 className={cn("truncate", onStrike ? "font-semibold" : "font-medium text-muted-foreground")}
               />
               <CapBadge playerId={id} />
+              {onStrike && <span role="img" aria-label="On strike" className="size-1.5 shrink-0 rounded-full bg-primary" />}
             </span>
             <span className="font-bold">{line.runs}</span>
             <span className="text-muted-foreground">{line.balls}</span>
@@ -107,12 +118,6 @@ function BatsmanScores({ players, lineup, balls, onSelect }: BatsmanScoresProps)
           </PlayerRow>
         );
       })}
-      {ids.length === 2 && (
-        <p className="px-3 pt-1 text-xs tabular-nums text-muted-foreground">
-          Partnership{" "}
-          <span className="font-semibold text-foreground">{stand?.runs ?? 0}</span> ({stand?.balls ?? 0})
-        </p>
-      )}
     </div>
   );
 }

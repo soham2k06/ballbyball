@@ -24,6 +24,7 @@ export declare namespace Engine {
             rivalries(balls: string, names: string): string;
             insights(playerId: string, matches: string): string;
             profile(playerId: string, matches: string): string;
+            awards(playerId: string, periods: string): string;
             act(setup: string, data: string, action: string): string;
             milestones(setup: string, balls: string, names: string): string;
             private constructor();

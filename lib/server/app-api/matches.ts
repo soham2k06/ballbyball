@@ -15,7 +15,7 @@ import { ballSelect, matchInningsOnly, setupOf } from "@/lib/server/match";
 import { assertOwned } from "@/lib/server/write-access";
 import { lineupSchema, syncRequestSchema } from "@/lib/validation/sync";
 
-import { appEngine } from "./engine";
+import { appEngine, type SavedMatch } from "./engine";
 import { appMatchInclude, savedMatches, toAppMatch } from "./match-data";
 import { Created, type AppRequest, type AppRoute } from "./request";
 
@@ -279,30 +279,40 @@ async function sync(req: AppRequest) {
   return { revision: baseRevision + 1, hasEnded: state.isOver };
 }
 
-/** What a match needs from the others: head-to-heads, the records to beat, and the caps. */
+/** Records from the matches since `from`, next to personal bests, which like profiles are from every match. */
+function bestsSince(matches: SavedMatch[], except: string, from: string): string {
+  const all = JSON.parse(appEngine.bests(matches, except));
+  const since = JSON.parse(appEngine.bests(matches.filter((m) => m.createdAt >= from), except));
+  return JSON.stringify({ ...since, playerScore: all.playerScore, playerFigures: all.playerFigures });
+}
+
+/**
+ * What a match needs from the others: head-to-heads and the records to beat, from the matches since
+ * `from`. `before` is what stood when it was played, since `thenFrom`, and `caps` goes on to `thenTo`.
+ */
 async function context(req: AppRequest) {
   const userId = await req.owner();
   const { match } = await findAppMatch(req.id(), userId);
-  const roster = [...new Set(match.teams.flatMap((t) => t.playerIds))];
-  const [balls, saved] = await Promise.all([
-    prisma.ballEvent.findMany({
-      where: {
-        userId,
-        batsmanId: { in: roster },
-        matchId: { not: match.id },
-        ...matchInningsOnly,
-      },
-      select: ballSelect,
-    }),
-    savedMatches({ userId, id: { not: match.id } }),
-  ]);
+  const roster = new Set(match.teams.flatMap((t) => t.playerIds));
+  const from = req.moment("from")?.toISOString() ?? "";
+  const thenFrom = req.moment("thenFrom")?.toISOString() ?? "";
+  const thenTo = req.moment("thenTo")?.toISOString();
+  const saved = await savedMatches({ userId, id: { not: match.id } });
+  const recent = saved.filter((m) => m.createdAt >= from);
+  const met = recent.flatMap((m) =>
+    m.balls.filter((b) => b.innings < 2 && roster.has(b.batsmanId)),
+  );
   // An old match is judged by the records that stood at the time.
   const earlier = saved.filter(
     (m) => m.createdAt < match.createdAt.toISOString(),
   );
+  // Its own month or year decides the caps, however it went on after the match.
+  const then = saved.filter(
+    (m) => m.createdAt >= thenFrom && (!thenTo || m.createdAt < thenTo),
+  );
   return (
-    `{"pairs":${appEngine.pairs(balls as Ball[])},"bests":${appEngine.bests(saved, match.id)},` +
-    `"before":${appEngine.bests(earlier, match.id)},"caps":${appEngine.caps(saved)}}`
+    `{"pairs":${appEngine.pairs(met)},"bests":${bestsSince(saved, match.id, from)},` +
+    `"before":${bestsSince(earlier, match.id, thenFrom)},"caps":${appEngine.caps(then)}}`
   );
 }
 
@@ -472,7 +482,12 @@ export const matchRoutes: AppRoute[] = [
     "GET",
     "/caps",
     async (req) =>
-      appEngine.caps(await savedMatches({ userId: await req.owner() })),
+      appEngine.caps(
+        await savedMatches({
+          userId: await req.owner(),
+          createdAt: req.dateRange(),
+        }),
+      ),
   ],
   [
     "GET",

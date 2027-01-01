@@ -1,5 +1,8 @@
 import { matchPhases, phaseScore, round, type MatchState } from "@/lib/scoring";
 
+import { cn } from "@/lib/utils";
+
+import { HEAD_ROW, ROW_2 } from "./layout";
 import SectionCard from "./section-card";
 
 /** Runs and wickets in the opening, middle and final overs. Hidden for matches too short to split. */
@@ -11,12 +14,12 @@ function Phases({ state, overs }: { state: MatchState; overs: number }) {
     <SectionCard title="Match phases">
       <table className="w-full table-fixed text-sm tabular-nums">
         <thead>
-          <tr className="border-b text-xs text-muted-foreground">
-            <th className="w-24 px-3 py-2 text-left font-medium">Overs</th>
+          <tr className={cn(HEAD_ROW, "border-b")}>
+            <th className="w-24 px-4 text-left font-normal">Overs</th>
             {state.innings.map((inn) => (
               <th
                 key={inn.index}
-                className="truncate px-3 py-2 text-right font-medium"
+                className="truncate px-4 text-right font-normal"
               >
                 {inn.battingTeam.name}
               </th>
@@ -25,8 +28,8 @@ function Phases({ state, overs }: { state: MatchState; overs: number }) {
         </thead>
         <tbody>
           {phases.map((p) => (
-            <tr key={p.name} className="border-b last:border-0">
-              <th scope="row" className="px-3 py-2.5 text-left font-medium">
+            <tr key={p.name} className={cn(ROW_2, "border-b last:border-0")}>
+              <th scope="row" className="px-4 text-left font-medium">
                 {p.name}
                 <span className="block text-xs font-normal text-muted-foreground">
                   {p.from === p.to ? p.from : `${p.from}–${p.to}`}
@@ -38,7 +41,7 @@ function Phases({ state, overs }: { state: MatchState; overs: number }) {
                 const to = p.name === "Final" ? Infinity : p.to;
                 const s = phaseScore(inn.balls, { from: p.from, to });
                 return (
-                  <td key={inn.index} className="px-3 py-2.5 text-right">
+                  <td key={inn.index} className="px-4 text-right">
                     {s ? (
                       <>
                         <span className="font-semibold">

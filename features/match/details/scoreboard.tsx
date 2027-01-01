@@ -17,6 +17,7 @@ import type { MatchExtended } from "@/types";
 
 import { Button } from "@/components/ui/button";
 
+import StatusPill from "@/features/match/status-pill";
 import { WinBar } from "@/features/match/stats/full-over-summary";
 
 const dateFmt = new Intl.DateTimeFormat("en-IN", {
@@ -35,58 +36,52 @@ function resultText(result: MatchResult, state: MatchState) {
   );
 }
 
-function TeamScore({
+function TeamRow({
   innings: inn,
+  superOvers,
+  side,
   won,
+  faded,
   batting,
-  alignEnd,
 }: {
   innings: InningsState;
+  /** This side's super overs, in order. */
+  superOvers: InningsState[];
+  side: 0 | 1;
   won: boolean;
+  /** Lost, so the winner stands out. */
+  faded: boolean;
   batting: boolean;
-  alignEnd?: boolean;
 }) {
-  const strong = won || batting;
   return (
-    <div className={cn("min-w-0", alignEnd && "text-right")}>
-      <p
-        className={cn(
-          "flex items-center gap-1.5 text-sm sm:text-base",
-          strong ? "font-semibold" : "text-muted-foreground",
-          alignEnd && "justify-end",
-        )}
-      >
-        <span className="line-clamp-2 break-words">{inn.battingTeam.name}</span>
-        {won && (
-          <Trophy
-            aria-label="Winner"
-            className="size-4 shrink-0 text-amber-500"
-          />
-        )}
-        {batting && (
-          <span
-            role="img"
-            aria-label="Batting"
-            className="size-2 shrink-0 rounded-full bg-primary"
-          />
-        )}
-      </p>
+    <div className="flex items-center gap-2.5">
+      <span
+        aria-hidden
+        className={cn("h-7 w-1 shrink-0 rounded-full", side ? "bg-amber-400" : "bg-blue-400")}
+      />
+      <span className={cn("flex min-w-0 flex-1 items-center gap-1.5 text-lg font-semibold", faded && "opacity-70")}>
+        <span className="line-clamp-2 min-w-0 break-words leading-tight">{inn.battingTeam.name}</span>
+        {won && <Trophy aria-label="Winner" className="size-4 shrink-0 text-amber-400" />}
+        {batting && <span role="img" aria-label="Batting" className="size-2 shrink-0 rounded-full bg-emerald-400" />}
+      </span>
       {inn.balls.length ? (
-        <p className="mt-0.5 tabular-nums">
-          <span
-            className={cn(
-              "text-3xl font-bold leading-tight tracking-tight sm:text-4xl",
-              !strong && "text-muted-foreground",
-            )}
-          >
+        <span className="flex shrink-0 items-center gap-2">
+          <span className="text-xs text-board-muted">({oversStr(inn.legalBalls)})</span>
+          <span className={cn("text-[28px] font-bold leading-none tracking-tight", faded && "opacity-70")}>
             {inn.runs}/{inn.wickets}
           </span>
-          <span className="block text-xs text-muted-foreground sm:text-sm">
-            {oversStr(inn.legalBalls)} ov · RR {round(inn.runRate)}
-          </span>
-        </p>
+          {superOvers.map((so) => (
+            <span
+              key={so.index}
+              title={inningsLabel(so)}
+              className="rounded-full bg-white/15 px-1.5 py-0.5 text-[11px] font-bold"
+            >
+              SO {so.balls.length ? `${so.runs}/${so.wickets}` : "–"}
+            </span>
+          ))}
+        </span>
       ) : (
-        <p className="mt-1 text-sm text-muted-foreground">Yet to bat</p>
+        <span className="shrink-0 text-sm text-board-muted">Yet to bat</span>
       )}
     </div>
   );
@@ -98,15 +93,12 @@ function Scoreboard({
   state,
   result,
   onSuperOver,
-  share,
 }: {
   match: MatchExtended;
   state: MatchState;
   /** Set once the match has ended. */
   result: MatchResult | null;
   onSuperOver?: () => void;
-  /** Share button, in the corner of the card. */
-  share?: ReactNode;
 }) {
   const [first, second] = state.innings;
   const live = currentInnings(state);
@@ -148,94 +140,44 @@ function Scoreboard({
       : null;
 
   return (
-    <section className="overflow-hidden rounded-2xl border bg-card">
-      <div className="flex items-center justify-between gap-3 border-b px-4 py-3 sm:px-6">
-        <div className="min-w-0">
-          <h1 className="break-words font-semibold leading-tight">
-            {match.name}
-          </h1>
-          <p className="mt-0.5 text-xs text-muted-foreground">
-            {dateFmt.format(new Date(match.createdAt))} · {match.overs} over
-            {match.overs === 1 ? "" : "s"} a side
-          </p>
-        </div>
-        <div className="flex shrink-0 items-center gap-1">
-          {result || !started ? (
-            <span className="shrink-0 rounded-full bg-muted px-2.5 py-1 text-xs font-semibold text-muted-foreground">
-              {result ? "Finished" : "Not started"}
-            </span>
-          ) : (
-            <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-destructive/15 px-2.5 py-1 text-xs font-semibold text-red-600 dark:text-red-400">
-              <span className="size-2 animate-pulse rounded-full bg-current" />
-              Live
-            </span>
-          )}
-          {share}
-        </div>
+    <section aria-label="Score" className="bleed board space-y-3 px-4 py-4 tabular-nums">
+      <div className="flex items-center justify-between gap-3">
+        <p className="text-xs text-board-muted">
+          {match.overs} over{match.overs === 1 ? "" : "s"} a side · {dateFmt.format(new Date(match.createdAt))}
+        </p>
+        <StatusPill onBoard status={result ? "finished" : started ? "live" : "upcoming"} />
       </div>
 
-      <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-3 px-4 py-5 sm:gap-6 sm:px-6 sm:py-7">
-        <TeamScore
-          innings={first}
-          won={winnerId === first.battingTeam.id}
-          batting={
-            !result && started && live.battingTeam.id === first.battingTeam.id
-          }
-        />
-        <span className="text-xs font-semibold text-muted-foreground">vs</span>
-        <TeamScore
-          innings={second}
-          won={winnerId === second.battingTeam.id}
-          batting={!result && live.battingTeam.id === second.battingTeam.id}
-          alignEnd
-        />
-      </div>
+      {state.innings.map((inn, i) => {
+        const won = winnerId === inn.battingTeam.id;
+        return (
+          <TeamRow
+            key={inn.index}
+            side={i as 0 | 1}
+            innings={inn}
+            superOvers={state.superOvers.flatMap((pair) =>
+              pair.filter((so) => so.battingTeam.id === inn.battingTeam.id),
+            )}
+            won={won}
+            faded={!!winnerId && !won}
+            batting={!result && started && live.battingTeam.id === inn.battingTeam.id}
+          />
+        );
+      })}
 
-      {state.superOvers.map((pair) => (
-        <div
-          key={pair[0].index}
-          className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-3 border-t px-4 py-2 text-sm tabular-nums sm:px-6"
-        >
-          {/* The side that batted second bats first here, so line scores up by team, not by order. */}
-          {[first, second].map((inn, i) => {
-            const so = pair.find(
-              (s) => s.battingTeam.id === inn.battingTeam.id,
-            )!;
-            return (
-              <span
-                key={inn.index}
-                className={cn(
-                  "font-semibold",
-                  i ? "order-3 text-right" : "order-1",
-                )}
-              >
-                {so.balls.length ? `${so.runs}/${so.wickets}` : "–"}
-              </span>
-            );
-          })}
-          <span className="order-2 text-xs text-muted-foreground">
-            {inningsLabel(pair[0])}
-          </span>
+      <div className="space-y-2 border-t border-white/10 pt-3">
+        <div>
+          <p className={cn("text-lg font-bold leading-tight", result && "text-amber-200")}>{headline}</p>
+          {detail && <p className="mt-0.5 text-sm text-board-muted">{detail}</p>}
         </div>
-      ))}
-
-      <div className="space-y-2 border-t bg-primary/5 px-4 py-3 text-center sm:px-6">
-        <p className="font-semibold text-primary">{headline}</p>
-        {detail && (
-          <p className="text-xs tabular-nums text-muted-foreground">{detail}</p>
-        )}
-        {chase && (
-          <div className="mx-auto max-w-xl pt-1">
-            <WinBar score={second} chase={chase} />
-          </div>
-        )}
+        {chase && <WinBar score={second} chase={chase} onBoard />}
         {onSuperOver && (
-          <div className="flex flex-col items-center gap-2 pt-1">
-            <p className="text-sm text-muted-foreground">
+          <div className="space-y-3 pt-1">
+            <p className="text-sm text-board-muted">
               Play a super over to decide it: one over and two wickets each
               side.
             </p>
-            <Button onClick={onSuperOver} className="h-10">
+            <Button onClick={onSuperOver} className="w-full sm:w-auto">
               <Zap className="mr-1.5 size-4" />
               Play {state.superOvers.length ? "another " : ""}super over
             </Button>

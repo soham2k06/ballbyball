@@ -32,14 +32,13 @@ export interface AnalyticsEvents {
   instant_scoring_restarted: { balls: number };
 
   // Stats
-  match_stat_opened: {
-    stat: "over_summaries" | "worm_chart" | "run_rate" | "rivalries";
-  };
   match_tab_viewed: { tab: string };
   player_profile_opened: None;
   players_compared: None;
   records_tab_viewed: { tab: string };
   records_filtered: { filter: "date" | "matches"; value: string };
+  cap_period_changed: { period: "ALL" | "YEAR" | "MONTH" };
+  versus_tab_viewed: { tab: string };
   rivalries_searched: { by: string[]; filtered_by_date: boolean };
 
   // Sharing and collaborators

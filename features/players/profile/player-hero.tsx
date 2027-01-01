@@ -55,7 +55,7 @@ function PlayerHero({
   const { won, decided, percent } = winRate(matches);
 
   return (
-    <header className="overflow-hidden rounded-xl border bg-card">
+    <header className="overflow-hidden rounded-2xl border bg-card">
       <div className="flex items-center gap-3 bg-primary/5 p-4">
         <Initials
           name={data?.name ?? " "}
@@ -73,7 +73,7 @@ function PlayerHero({
             aria-haspopup="dialog"
             disabled={!data}
             onClick={onShowMatches}
-            className="-ml-1 mt-0.5 flex max-w-full items-center gap-0.5 rounded-md px-1 py-1 text-sm font-medium text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="-ml-1 mt-0.5 flex max-w-full items-center gap-0.5 rounded-full px-1 py-1 text-sm font-medium text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             <span className="truncate">
               {data ? playedLine(data) : <Blank>00 matches played</Blank>}

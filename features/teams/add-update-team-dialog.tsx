@@ -189,11 +189,11 @@ function AddUpdateTeamDialog({
                             ))}
                           </div>
                         ) : !players.length ? (
-                          <p className="rounded-lg border border-dashed py-4 text-center text-sm text-muted-foreground">
+                          <p className="rounded-xl border border-dashed py-4 text-center text-sm text-muted-foreground">
                             No players yet. Add players first.
                           </p>
                         ) : (
-                          <ul className="relative max-h-72 min-h-28 flex-1 divide-y overflow-y-auto overscroll-contain rounded-lg border">
+                          <ul className="relative max-h-72 min-h-28 flex-1 divide-y overflow-y-auto overscroll-contain rounded-xl border">
                             {visible.map((player) => {
                               const selected = field.value.includes(player.id);
                               const isCaptain = captain === player.id;
@@ -215,7 +215,7 @@ function AddUpdateTeamDialog({
                                         })
                                       }
                                       className={cn(
-                                        "mr-1 flex h-8 shrink-0 items-center gap-1 rounded-md px-2 text-xs font-medium",
+                                        "mr-1 flex h-8 shrink-0 items-center gap-1 rounded-full px-3 text-xs font-medium",
                                         isCaptain
                                           ? "bg-amber-500/15 text-amber-600 dark:text-amber-400"
                                           : "text-muted-foreground/50 hover:text-amber-500",

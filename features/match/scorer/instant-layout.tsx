@@ -10,7 +10,6 @@ import { currentOver, inningsTotals, teamMilestones } from "@/lib/scoring";
 import { parseLegacyType } from "@/lib/scoring/legacy";
 
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import {
   Dialog,
   DialogContent,
@@ -22,6 +21,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
+import { LIVE_COLUMN } from "../details/layout";
 import ScoreButtons, { type ScoreInput } from "../score-buttons";
 import FooterSummary from "../stats/footer-summary";
 
@@ -148,12 +148,13 @@ function ScorerLayout() {
   };
 
   return (
-    <div className="flex w-full justify-center p-3 md:p-6">
-      <Card className="flex flex-col gap-2 max-sm:w-full max-sm:border-0 max-sm:bg-transparent max-sm:shadow-none sm:w-[26rem] sm:p-4">
+    <div className="flex min-h-dvh flex-col bg-page">
+      <div className="flex-1 px-4 pb-4 pt-3">
+        <div className={LIVE_COLUMN}>
         <header className="flex items-center justify-between gap-2">
           <Button
             size="sm"
-            variant={chaseMode ? "default" : "secondary"}
+            variant={chaseMode ? "default" : "outline"}
             onClick={() => {
               if (chaseMode) {
                 setTargetInput(String(target));
@@ -161,13 +162,13 @@ function ScorerLayout() {
               }
               setShowChaseSetup(true);
             }}
-            className="h-9 gap-1.5"
+            className="h-10 gap-1.5 rounded-full px-4 text-sm"
           >
             <Target className="size-4" />
             {chaseMode ? `Chasing ${target} in ${totalOvers} ov` : "Set target"}
           </Button>
-          <div className="flex items-center gap-2">
-            <Button variant="secondary" size="sm" className="h-9 gap-1.5" disabled={!balls.length} onClick={handleUndo}>
+          <div className="-mr-2 flex items-center">
+            <Button variant="ghost" className="gap-1.5" disabled={!balls.length} onClick={handleUndo}>
               <Undo2 className="size-4" />
               Undo
             </Button>
@@ -177,10 +178,7 @@ function ScorerLayout() {
                 track("instant_scoring_restarted", { balls: balls.length });
                 update([]);
               }}
-              backLink="/"
-              backLabel="Back to home"
-              handleUndo={handleUndo}
-              showHaptics
+              back={{ to: "/", label: "Back to home" }}
             />
           </div>
         </header>
@@ -249,13 +247,14 @@ function ScorerLayout() {
               : null
           }
         >
-          <ThisOver balls={currentOver(balls)} />
+          <ThisOver balls={currentOver(balls)} over={Math.floor(totalBalls / 6) + 1} />
         </ScoreDisplay>
 
         <FooterSummary extras={extras.total} runRate={runRate} balls={balls} />
 
-        <ScoreButtons onScore={handleScore} onWicket={handleOut} />
-      </Card>
+        </div>
+      </div>
+      <ScoreButtons onScore={handleScore} onWicket={handleOut} />
     </div>
   );
 }

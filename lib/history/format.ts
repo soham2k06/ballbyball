@@ -3,6 +3,7 @@
 // place in a list and a ball is a few numbers, which makes it many times smaller
 // than sending each ball as an object under everyone it involves.
 
+import { toCapPeriod, type CapPeriod } from "@/lib/cap-period";
 import {
   matchBalls,
   replay,
@@ -56,6 +57,8 @@ export interface PackedHistory {
   teams: { id: string; name: string; players: number[] }[];
   /** Newest first. */
   matches: PackedMatch[];
+  /** Missing from answers kept since before it existed. */
+  capPeriod?: CapPeriod;
 }
 
 export interface HistoryMatch {
@@ -76,6 +79,8 @@ export interface History {
   players: Map<string, string>;
   /** Newest first. */
   matches: HistoryMatch[];
+  /** Which matches decide the caps, and what Records opens on. */
+  capPeriod: CapPeriod;
 }
 
 /** A match's stored parts, replayed. teams[0] bats first. */
@@ -159,6 +164,7 @@ export function unpackHistory(packed: PackedHistory): History {
     players: t.players.map((i) => ({ id: packed.players[i][0], name: packed.players[i][1] })),
   }));
   return {
+    capPeriod: toCapPeriod(packed.capPeriod),
     players: new Map(packed.players),
     matches: packed.matches.map((m) =>
       playedMatch({

@@ -1,23 +1,8 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, redirect } from "@tanstack/react-router";
 
-import { requireSessionOrShare } from "@/lib/auth/guards";
-
-import ComparePage from "@/features/players/profile/compare-page";
-
+/** Moved to /versus. Links shared from here keep working, with the same two players. */
 export const Route = createFileRoute("/_app/players_/compare")({
-  head: () => ({
-    meta: [
-      { title: "Compare players - BallByBall" },
-      { name: "description", content: "Two players side by side" },
-    ],
-  }),
-  // Read with nuqs on the page; declared here so links can pre-pick a player.
-  validateSearch: (
-    search: Record<string, unknown>,
-  ): { a?: string; b?: string } => ({
-    ...(typeof search.a === "string" && { a: search.a }),
-    ...(typeof search.b === "string" && { b: search.b }),
-  }),
-  beforeLoad: requireSessionOrShare,
-  component: ComparePage,
+  beforeLoad: ({ search }) => {
+    throw redirect({ to: "/versus", search: { ...search, tab: "compare" }, replace: true });
+  },
 });

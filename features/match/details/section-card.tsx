@@ -21,11 +21,11 @@ function SectionCard({
   return (
     <section
       className={cn(
-        "min-w-0 overflow-hidden rounded-xl border bg-card",
+        "bleed surface min-w-0 overflow-hidden",
         className,
       )}
     >
-      <header className="flex min-h-11 items-center justify-between gap-3 border-b bg-muted/40 px-3 py-1.5">
+      <header className="flex min-h-11 items-center justify-between gap-3 border-b px-4 py-1">
         <div className="min-w-0">
           <h2 className="truncate text-sm font-semibold">{title}</h2>
           {subtitle && (

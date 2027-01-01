@@ -1,189 +1,191 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
+
+import { ArrowDown, ArrowUp } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 
-export interface Column<T> {
-  key: string;
-  /** Short header shown in the table. */
-  label: string;
-  /** Full name, used for the tooltip and the legend. */
-  title?: string;
-  value: (row: T) => React.ReactNode;
-}
+import { PlayerName } from "@/features/players/profile/player-profile";
 
-const MEDALS = ["bg-amber-400 text-amber-950", "bg-slate-300 text-slate-900", "bg-orange-300 text-orange-950"];
+import { sortRows, type Column } from "./sort-rows";
+
+export type { Column };
+
+const FIRST_ROWS = 25;
 
 /**
- * Leaderboard: rank + player pinned on the left, the ranking stat highlighted,
- * the rest scrolls sideways on small screens.
+ * Leaderboard: rank and player stay put on the left while the numbers slide under
+ * them. Tapping a heading sorts by it, best first; tapping it again turns it round.
  */
 export function RecordsTable<T>({
   title,
   action,
   rows,
   rowKey,
-  name,
-  primary,
+  player,
   columns,
-  isLoading,
-  initialCount = 10,
-  className,
+  isLoading = false,
 }: {
-  /** Left out inside a sheet, which has its own title. */
+  /** Left out inside a sheet, which has its own title and shows every row. */
   title?: string;
   /** Shown at the end of the title bar, such as an info button. */
-  action?: React.ReactNode;
+  action?: ReactNode;
+  /** Already ranked by the first column. */
   rows: T[];
-  // eslint-disable-next-line no-unused-vars
   rowKey: (row: T, index: number) => string;
-  // eslint-disable-next-line no-unused-vars
-  name: (row: T) => string;
-  /** The stat the table is ranked by. */
-  primary: Column<T>;
+  player: (row: T) => { id: string; name: string };
   columns: Column<T>[];
-  isLoading: boolean;
-  /** Rows shown before "Show all"; Infinity shows every row. */
-  initialCount?: number;
-  className?: string;
+  isLoading?: boolean;
 }) {
-  const [showAll, setShowAll] = useState(false);
-  const visible = showAll ? rows : rows.slice(0, initialCount);
-  const legend = [primary, ...columns].filter((c) => c.title && c.title !== c.label);
+  const [sort, setSort] = useState<{ key: string; flipped: boolean } | null>(null);
+  const [all, setAll] = useState(!title);
+  const active = sort?.key ?? columns[0].key;
+  const sorted = sort ? sortRows(rows, columns.find((c) => c.key === sort.key)!, sort.flipped) : rows;
+  const visible = all ? sorted : sorted.slice(0, FIRST_ROWS);
+  const legend = columns.filter((c) => c.title);
 
   return (
-    <section className={cn("overflow-hidden rounded-xl border bg-card", className)}>
+    <section aria-busy={isLoading} className={cn(title && "bleed surface overflow-hidden")}>
       {title && (
-        <div className="flex items-center justify-between gap-2 border-b px-4 py-3">
-          <h2 className="text-base font-semibold">{title}</h2>
+        <div className="flex min-h-14 items-center justify-between gap-2 px-4 pb-1 pt-2.5">
+          <div>
+            <h2 className="font-semibold">{title}</h2>
+            <p className="text-xs text-muted-foreground">Tap a heading to sort, slide for more</p>
+          </div>
           {action}
         </div>
       )}
 
       {isLoading ? (
-        <div className="space-y-2 p-4">
-          {Array.from({ length: 8 }).map((_, i) => (
-            <Skeleton key={i} className="h-9 w-full" />
+        // The heading row, then rows as tall as the real ones.
+        <div className="divide-y">
+          {Array.from({ length: 11 }, (_, i) => (
+            <div key={i} className="flex h-[41px] items-center justify-between gap-4 px-4">
+              <Skeleton className={i ? "h-4 w-32" : "h-3 w-16"} />
+              <Skeleton className={i ? "h-4 w-40" : "h-3 w-40"} />
+            </div>
           ))}
         </div>
       ) : !rows.length ? (
-        <p className="px-4 py-10 text-center text-sm text-muted-foreground">No records for this period yet.</p>
+        <p className="px-4 py-10 text-center text-sm text-muted-foreground">Nobody yet</p>
       ) : (
         <>
-          <div className="overflow-x-auto">
-            <table className="w-full border-separate border-spacing-0 text-sm">
+          {/* The fade says there's more to slide to; the padding keeps the last column clear of it. */}
+          <div className="overflow-x-auto [&_tr>:last-child]:pr-4 [mask-image:linear-gradient(to_right,black_calc(100%-1rem),transparent)]">
+            <table className="w-full border-separate border-spacing-0 text-sm tabular-nums">
               <thead>
                 <tr className="text-xs text-muted-foreground">
-                  <th className="sticky left-0 z-[1] border-b bg-muted px-3 py-2.5 text-left font-medium">Player</th>
-                  <th
-                    title={primary.title}
-                    className="border-b bg-primary/10 px-3 py-2.5 text-right font-semibold text-primary"
-                  >
-                    {primary.label}
-                  </th>
-                  {columns.map((c) => (
-                    <th
-                      key={c.key}
-                      title={c.title}
-                      className="whitespace-nowrap border-b bg-muted px-3 py-2.5 text-right font-medium"
-                    >
-                      {c.label}
-                    </th>
-                  ))}
+                  <th className="sticky left-0 z-[1] border-b bg-card py-2 pl-4 pr-2 text-left font-medium">Player</th>
+                  {columns.map((c) => {
+                    const on = c.key === active;
+                    // Most columns are best at their highest, a few at their lowest.
+                    const ascending = !!c.low !== !!(on && sort?.flipped);
+                    const Arrow = ascending ? ArrowUp : ArrowDown;
+                    return (
+                      <th
+                        key={c.key}
+                        aria-sort={on ? (ascending ? "ascending" : "descending") : undefined}
+                        className="border-b p-0 font-medium"
+                      >
+                        {c.fixed ? (
+                          <span className="block px-2.5 text-right">{c.label}</span>
+                        ) : (
+                          <button
+                            type="button"
+                            title={c.title}
+                            aria-label={`Sort by ${c.title ?? c.label}`}
+                            onClick={() => setSort({ key: c.key, flipped: on && !sort?.flipped })}
+                            className={cn(
+                              "flex h-10 w-full items-center justify-end gap-0.5 whitespace-nowrap px-2.5 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
+                              on && "font-semibold text-primary hover:text-primary",
+                            )}
+                          >
+                            {c.label}
+                            {on && <Arrow className="size-3" />}
+                          </button>
+                        )}
+                      </th>
+                    );
+                  })}
                 </tr>
               </thead>
-              <tbody>
-                {visible.map((row, i) => (
-                  <tr key={rowKey(row, i)} className="group">
-                    <td className="sticky left-0 z-[1] border-b bg-card px-3 py-2 group-hover:bg-muted">
-                      <div className="flex w-32 items-center gap-2 sm:w-44">
-                        <span
+              <tbody className="[&>tr:last-child>td]:border-b-0">
+                {visible.map((row, i) => {
+                  const who = player(row);
+                  return (
+                    <tr key={rowKey(row, i)}>
+                      <td className="sticky left-0 z-[1] border-b bg-card py-0 pl-4 pr-2">
+                        <div className="flex w-32 items-center gap-1 sm:w-52">
+                          <span
+                            className={cn(
+                              "w-6 shrink-0 text-xs font-bold text-muted-foreground",
+                              i === 0 && "text-amber-600 dark:text-amber-400",
+                            )}
+                          >
+                            {i + 1}
+                          </span>
+                          <PlayerName {...who} className="min-h-10 min-w-0 truncate font-semibold" />
+                        </div>
+                      </td>
+                      {columns.map((c) => (
+                        <td
+                          key={c.key}
                           className={cn(
-                            "flex size-6 shrink-0 items-center justify-center rounded-full text-[11px] font-bold tabular-nums",
-                            MEDALS[i] ?? "text-muted-foreground",
+                            "whitespace-nowrap border-b px-2.5 text-right",
+                            c.key === active ? "font-bold" : "text-muted-foreground",
                           )}
                         >
-                          {i + 1}
-                        </span>
-                        <span className="truncate font-medium">{name(row)}</span>
-                      </div>
-                    </td>
-                    <td className="border-b bg-primary/5 px-3 py-2 text-right text-base font-bold tabular-nums group-hover:bg-primary/10">
-                      {primary.value(row)}
-                    </td>
-                    {columns.map((c) => (
-                      <td
-                        key={c.key}
-                        className="whitespace-nowrap border-b px-3 py-2 text-right tabular-nums group-hover:bg-muted"
-                      >
-                        {c.value(row)}
-                      </td>
-                    ))}
-                  </tr>
-                ))}
+                          {c.value(row)}
+                        </td>
+                      ))}
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>
 
-          <div className="space-y-3 p-3 empty:hidden">
-            {rows.length > initialCount && (
-              <Button variant="outline" size="sm" className="w-full" onClick={() => setShowAll((s) => !s)}>
-                {showAll ? "Show top 10" : `Show all ${rows.length}`}
-              </Button>
-            )}
-            {!!legend.length && (
-              <p className="text-[11px] leading-relaxed text-muted-foreground">
-                {legend.map((c) => `${c.label} ${c.title}`).join(" · ")}
-              </p>
-            )}
-          </div>
+          {visible.length < rows.length && (
+            <Button variant="ghost" className="h-11 w-full rounded-none border-t text-primary" onClick={() => setAll(true)}>
+              Show all {rows.length}
+            </Button>
+          )}
+          {!!legend.length && (
+            <p className="border-t px-4 py-3 text-xs leading-relaxed text-muted-foreground">
+              {legend.map((c) => `${c.label}: ${c.title}`).join(" · ")}
+            </p>
+          )}
         </>
       )}
     </section>
   );
 }
 
-export interface StatItem {
-  label: string;
-  value: React.ReactNode;
-  /** Who holds it, for "best" style stats. */
-  by?: string;
-}
-
+/** Totals over every player, as a grid of numbers. */
 export function StatGrid({
-  title = "Overall stats",
-  items,
+  groups,
   isLoading,
 }: {
-  title?: string;
-  items: StatItem[];
+  groups: { items: [label: string, value: ReactNode][]; className: string }[];
   isLoading: boolean;
 }) {
   return (
-    <section className="mt-4">
-      <h2 className="mb-1.5 px-1 text-sm font-semibold text-muted-foreground">{title}</h2>
-      {/* One card, dense grid: label over value, the holder's name under it when there is one. */}
-      <dl className="grid grid-cols-3 gap-x-3 gap-y-3 rounded-xl border bg-card px-3 py-2.5 sm:grid-cols-5 lg:grid-cols-9">
-        {items.map((item) => (
-          <div key={item.label} className="min-w-0">
-            <dt className="truncate text-[11px] font-medium text-muted-foreground">{item.label}</dt>
-            {isLoading ? (
-              <Skeleton className="mt-1 h-5 w-10" />
-            ) : (
-              <dd className="min-w-0">
-                <span className="block text-base font-bold tabular-nums leading-snug">{item.value}</span>
-                {item.by && (
-                  <span className="block truncate text-[11px] leading-tight text-muted-foreground" title={item.by}>
-                    {item.by}
-                  </span>
-                )}
+    <section className="bleed surface px-4 tabular-nums" aria-busy={isLoading}>
+      <h2 className="sr-only">Everyone together</h2>
+      {groups.map(({ items, className }) => (
+        <dl key={items[0][0]} className={cn("grid gap-3 py-3.5 [&+dl]:border-t", className)}>
+          {items.map(([label, value]) => (
+            <div key={label} className="flex min-w-0 flex-col-reverse">
+              <dt className="truncate text-xs text-muted-foreground">{label}</dt>
+              <dd className="text-lg font-bold leading-snug">
+                {isLoading ? <Skeleton className="my-1 h-[17px] w-10" /> : value}
               </dd>
-            )}
-          </div>
-        ))}
-      </dl>
+            </div>
+          ))}
+        </dl>
+      ))}
     </section>
   );
 }

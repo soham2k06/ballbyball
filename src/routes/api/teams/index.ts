@@ -3,37 +3,11 @@ import { createFileRoute } from "@tanstack/react-router";
 import prisma from "@/lib/db/prisma";
 import { assertOwned, getWriteAccess } from "@/lib/server/write-access";
 import { errorResponse } from "@/lib/server/http";
-import { loadMatchesWithBalls } from "@/lib/server/records";
 import { createOrUpdateWithUniqueName } from "@/lib/server/auth";
 import { createTeamSchema } from "@/lib/validation/team";
-import type { TeamRecord, TeamWithPlayers } from "@/types";
+import type { TeamWithPlayers } from "@/types";
 import { pagingOf } from "@/lib/server/paging";
 import { getOwnerId } from "@/lib/server/user-ref";
-
-/** Win/loss record per team, from finished matches (replayed, so results match the scorer). */
-async function teamRecords(userId: string, teamIds: string[]) {
-  const records = new Map<string, TeamRecord>(
-    teamIds.map((id) => [id, { played: 0, won: 0, lost: 0, tied: 0 }]),
-  );
-  if (!teamIds.length) return records;
-  const matches = await loadMatchesWithBalls({
-    userId,
-    hasEnded: true,
-    matchTeams: { some: { teamId: { in: teamIds } } },
-  });
-  for (const m of matches) {
-    if (!m.result || !m.balls.length) continue;
-    m.setup.teams.forEach((t, i) => {
-      const r = records.get(t.id);
-      if (!r) return;
-      r.played++;
-      if (m.result!.winner === -1) r.tied++;
-      else if (m.result!.winner === i) r.won++;
-      else r.lost++;
-    });
-  }
-  return records;
-}
 
 export const Route = createFileRoute("/api/teams/")({
   server: {
@@ -70,18 +44,9 @@ export const Route = createFileRoute("/api/teams/")({
             prisma.team.count({ where }),
           ]);
 
-          // Only the teams page (paginated) shows records; the match-start picker skips the cost.
-          const records = paging.take
-            ? await teamRecords(
-                userId,
-                rawTeams.map((t) => t.id),
-              )
-            : null;
-
           const teams = rawTeams.map(({ teamPlayers, ...rest }) => ({
             ...rest,
             players: teamPlayers.map((tp) => tp.player),
-            ...(records && { record: records.get(rest.id) }),
           }));
 
           return Response.json({ teams: teams as TeamWithPlayers[], count });

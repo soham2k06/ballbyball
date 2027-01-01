@@ -88,7 +88,7 @@ function Content({
         onNavigate={onClose}
         onShowAll={onShowMatches}
       />
-      <div className="divide-y overflow-hidden rounded-xl border bg-card">
+      <div className="divide-y overflow-hidden rounded-2xl border bg-card">
         <Row
           title="Overall"
           stats={

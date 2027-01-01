@@ -93,13 +93,16 @@ export function WinBar({
   score,
   prev,
   chase,
+  onBoard,
 }: {
-  score: OverSummary["teamScore"];
+  /** On the dark score board, which looks the same in both themes. */
+  onBoard?: boolean;
+  score: Pick<OverSummary["teamScore"], "runs" | "wickets" | "legalBalls">;
   /** Score a over earlier, for the change arrow. */
   prev?: OverSummary["teamScore"];
   chase: ChaseContext;
 }) {
-  const at = (score: OverSummary["teamScore"]) =>
+  const at = (score: Pick<OverSummary["teamScore"], "runs" | "wickets" | "legalBalls">) =>
     winPercent(
       chaseWinProbability({
         target: chase.target,
@@ -120,7 +123,7 @@ export function WinBar({
       className="flex items-center gap-2 text-[11px] font-medium tabular-nums"
       aria-label={`Win probability: ${chase.chasingTeamName} ${now}%, ${chase.firstInnings.teamName} ${100 - now}%`}
     >
-      <span className="shrink-0 font-semibold text-primary">
+      <span className={cn("shrink-0 font-semibold text-primary", onBoard && "text-amber-400")}>
         {chasing} {now}%
       </span>
       {delta !== 0 && (
@@ -141,13 +144,13 @@ export function WinBar({
           {Math.abs(delta)}
         </span>
       )}
-      <div className="flex h-1.5 min-w-0 flex-1 overflow-hidden rounded-full bg-muted-foreground/25">
+      <div className={cn("flex h-1.5 min-w-0 flex-1 overflow-hidden rounded-full bg-muted-foreground/25", onBoard && "bg-blue-400")}>
         <div
-          className="h-full rounded-full bg-primary transition-[width]"
+          className={cn("h-full bg-primary transition-[width]", onBoard ? "bg-amber-400" : "rounded-full")}
           style={{ width: `${now}%` }}
         />
       </div>
-      <span className="shrink-0 text-muted-foreground">
+      <span className={cn("shrink-0 text-muted-foreground", onBoard && "font-semibold text-blue-300")}>
         {100 - now}% {defending}
       </span>
     </div>
@@ -179,7 +182,7 @@ function ChaseStrip({
   const diff = then ? teamScore.runs - then.runs : 0;
 
   return (
-    <div className="mx-3 mt-3 space-y-1.5 rounded-lg bg-primary/5 px-3 py-2.5 tabular-nums">
+    <div className="mx-3 mt-3 space-y-1.5 rounded-xl bg-primary/5 px-4 py-2.5 tabular-nums">
       <div className="flex items-center justify-between gap-3 text-sm">
         <span className="font-semibold text-primary">
           {runsNeeded <= 0
@@ -251,7 +254,7 @@ const START = { runs: 0, wickets: 0, legalBalls: 0 };
 /** Before the first ball of the chase: the target and the opening odds. */
 function ChaseStart({ chase }: { chase: ChaseContext }) {
   return (
-    <li className="space-y-2 rounded-xl border border-dashed bg-card px-3 py-3 tabular-nums">
+    <li className="bleed surface space-y-2 px-4 py-3 tabular-nums">
       <div className="flex items-baseline justify-between gap-3 text-sm">
         <span className="font-semibold">Start of chase</span>
         <span className="text-muted-foreground">
@@ -271,7 +274,6 @@ function FullOverSummary({
   nameOf,
   chase,
   inningsOver = false,
-  className,
 }: {
   /** Balls of one innings. */
   balls: Ball[];
@@ -281,11 +283,10 @@ function FullOverSummary({
   chase?: ChaseContext | null;
   /** The innings has finished, so a short last over isn't still in progress. */
   inningsOver?: boolean;
-  className?: string;
 }) {
   if (!balls.length)
     return chase ? (
-      <ul className={cn("mx-auto min-h-0 w-full max-w-3xl flex-1 overflow-y-auto px-4 pb-6 pt-1", className)}>
+      <ul>
         <ChaseStart chase={chase} />
       </ul>
     ) : (
@@ -301,7 +302,7 @@ function FullOverSummary({
 
   return (
     // Latest over first: that's the one a scorer usually wants to check.
-    <ul className={cn("mx-auto min-h-0 w-full max-w-3xl flex-1 space-y-3 overflow-y-auto px-4 pb-6 pt-1", className)}>
+    <ul className="space-y-3">
       {summaries
         .map((summary, i) => ({ summary, i }))
         .reverse()
@@ -315,9 +316,9 @@ function FullOverSummary({
           return (
             <li
               key={summary.number}
-              className="overflow-hidden rounded-xl border bg-card"
+              className="bleed surface overflow-hidden"
             >
-              <div className="flex items-start justify-between gap-3 px-3 pt-3">
+              <div className="flex items-start justify-between gap-3 px-4 pt-3">
                 <div className="min-w-0">
                   <p className="flex flex-wrap items-center gap-x-2 gap-y-1 font-semibold">
                     Over {summary.number}
@@ -350,7 +351,7 @@ function FullOverSummary({
                 <ul className="mt-2 divide-y border-t">
                   {summary.balls.map(
                     ({ ball, overStr, batsman, bowler: by, fielder }, j) => (
-                      <li key={j} className="flex items-center gap-3 px-3 py-2">
+                      <li key={j} className="flex items-center gap-3 px-4 py-2">
                         <span className="w-7 shrink-0 text-xs tabular-nums text-muted-foreground">
                           {overStr}
                         </span>
@@ -376,7 +377,7 @@ function FullOverSummary({
                   )}
                 </ul>
               ) : (
-                <ul className="flex flex-wrap items-center gap-1.5 px-3 pt-2">
+                <ul className="flex flex-wrap items-center gap-1.5 px-4 pt-2">
                   {summary.balls.map(({ ball }, j) => (
                     <BallSummary key={j} ball={ball} size="sm" />
                   ))}
@@ -387,7 +388,7 @@ function FullOverSummary({
                 <ChaseStrip summary={summary} prev={prev} chase={chase} />
               )}
 
-              <div className="mt-3 flex items-start justify-between gap-3 border-t bg-muted/50 px-3 py-2.5 text-xs tabular-nums">
+              <div className="mt-3 flex items-start justify-between gap-3 border-t bg-muted/50 px-4 py-2.5 text-xs tabular-nums">
                 <div className="space-y-1">
                   <p>
                     <span className="font-semibold">

@@ -77,11 +77,13 @@ function labeller() {
 /**
  * Milestones reached in a match, biggest first: one entry per player's innings or
  * spell, however many marks it passed. `bests` (from before the match) adds
- * personal bests and all-time records; leave it out while it loads.
+ * personal bests and records; leave it out while it loads. `period` says which matches the records
+ * cover ("of the month").
  */
 export function matchMilestones(
   innings: readonly InningsState[],
   bests: AllTimeBests | null,
+  period = "ever",
 ): MatchMilestone[] {
   // Bigger innings first, which settles ties in the final order.
   const batting = innings
@@ -123,7 +125,7 @@ export function matchMilestones(
       line.runs > record.runs &&
       line.runs === topScore;
     const personal = bests?.playerScore.get(id);
-    l.add(isRecord, `Highest score ever (was ${record?.runs})`, 100);
+    l.add(isRecord, `Highest score ${period} (was ${record?.runs})`, 100);
     l.add(line.runs >= 100, "Century", 95);
     l.add(line.runs >= 50 && line.runs < 100, "Fifty", 80);
     l.add(line.runs >= 30 && line.runs < 50, "30+ score", 40);
@@ -165,7 +167,7 @@ export function matchMilestones(
     );
     l.add(
       isRecord,
-      `Best figures ever (was ${record?.runs}/${record?.wickets})`,
+      `Best figures ${period} (was ${record?.runs}/${record?.wickets})`,
       97,
     );
     l.add(

@@ -1,77 +1,90 @@
+import { useMemo } from "react";
+
+import { Trophy } from "lucide-react";
 import { useQueryState } from "nuqs";
 
+import { useRecords } from "@/api-hooks/use-records";
 import { track } from "@/lib/analytics";
 
-import BattingRecords from "@/features/records/batting-records";
-import BowlingRecords from "@/features/records/bowling-records";
-import DatePicker from "@/features/records/date-picker";
-import Highlights from "@/features/records/highlights";
-import MVP from "@/features/records/mvp";
+import { ListEmpty } from "@/components/list-page";
+import TabBar from "@/components/tab-bar";
+import { Button } from "@/components/ui/button";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
 
-import { Select } from "@/components/ui/select";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { PlayerProfileProvider } from "@/features/players/profile/player-profile";
 
+import { recordRows } from "./columns";
+import Highlights from "./highlights";
+import Leaders from "./leaders";
+import { FilterButton, FilterChip, usePeriodFilter } from "./period-filter";
+import { BattingTable, BowlingTable, MvpTable } from "./tables";
+
+/** "runs" and "wickets" are from when the tabs were called that; shared links still use them. */
+const TABS = [
+  { id: "leaders", label: "Leaders" },
+  { id: "runs", label: "Batting" },
+  { id: "wickets", label: "Bowling" },
+  { id: "mvp", label: "MVP" },
+  { id: "highlights", label: "Highlights" },
+];
+
+/** Records page: one filter for every tab. */
 function RecordsList() {
-  const [tab, setTab] = useQueryState("tab");
-  const [date, setDate] = useQueryState("date");
-  const [matches, setMatches] = useQueryState("matches");
+  const [tabParam, setTab] = useQueryState("tab");
+  const tab = TABS.some((t) => t.id === tabParam) ? tabParam! : "leaders";
+  const period = usePeriodFilter();
+  const { filter } = period;
+  const { records, isLoading } = useRecords(filter);
+  const rows = useMemo(() => recordRows(records ?? []), [records]);
+  const empty = !isLoading && !rows.some((x) => x.r.matchesPlayed > 0);
+  const props = { rows, isLoading };
 
   return (
-    <Tabs
-      defaultValue="runs"
-      value={tab ?? "runs"}
-      onValueChange={(val) => {
-        setTab(val);
-        track("records_tab_viewed", { tab: String(val) });
-      }}
-    >
-      <div className="mb-4 space-y-2 sm:flex sm:items-center sm:justify-between sm:gap-2 sm:space-y-0">
-        <TabsList className="grid h-auto w-full grid-cols-4 sm:inline-grid sm:w-auto">
-          <TabsTrigger value="runs" className="px-4 py-1.5">
-            Runs
-          </TabsTrigger>
-          <TabsTrigger value="wickets" className="px-4 py-1.5">
-            Wickets
-          </TabsTrigger>
-          <TabsTrigger value="mvp" className="px-4 py-1.5">
-            MVP
-          </TabsTrigger>
-          <TabsTrigger value="highlights" className="px-2 py-1.5 sm:px-4">
-            Highlights
-          </TabsTrigger>
-        </TabsList>
-        <div className="grid grid-cols-2 gap-2 sm:flex">
-          <DatePicker
-            date={date}
-            setDate={(next) => {
-              setDate(next);
-              track("records_filtered", { filter: "date", value: next ?? "all" });
-            }}
-          />
-          <Select
-            aria-label="Matches to include"
-            className="h-9 px-2 sm:w-40"
-            value={matches ?? "all"}
-            onChange={(e) => {
-              setMatches(e.target.value);
-              track("records_filtered", {
-                filter: "matches",
-                value: e.target.value,
-              });
-            }}
-          >
-            <option value="all">All matches</option>
-            <option value="5">Last 5 matches</option>
-            <option value="10">Last 10 matches</option>
-            <option value="20">Last 20 matches</option>
-          </Select>
+    <PlayerProfileProvider>
+      <Tabs
+        value={tab}
+        onValueChange={(next) => {
+          setTab(next === "leaders" ? null : String(next));
+          track("records_tab_viewed", { tab: String(next) });
+        }}
+      >
+        <div className="flex items-center justify-between gap-3">
+          <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Records</h1>
+          <FilterButton {...period} />
         </div>
-      </div>
-      <BattingRecords matches={matches} date={date} />
-      <BowlingRecords matches={matches} date={date} />
-      <MVP matches={matches} date={date} />
-      <Highlights matches={matches} date={date} />
-    </Tabs>
+        <div className="bleed mb-3 mt-2 border-b">
+          <TabBar tabs={TABS} />
+        </div>
+        <FilterChip {...period} />
+
+        {empty ? (
+          <ListEmpty
+            icon={Trophy}
+            title={filter.date ? "No matches then" : "No records yet"}
+            description={filter.date ? "Nothing was played in that time." : "They fill in as you score matches."}
+            action={filter.date && <Button onClick={() => period.setFilter({ date: null })}>See all time</Button>}
+          />
+        ) : (
+          <>
+            <TabsContent value="leaders" className="mt-0">
+              <Leaders {...props} filter={filter} />
+            </TabsContent>
+            <TabsContent value="runs" className="mt-0">
+              <BattingTable {...props} />
+            </TabsContent>
+            <TabsContent value="wickets" className="mt-0">
+              <BowlingTable {...props} />
+            </TabsContent>
+            <TabsContent value="mvp" className="mt-0">
+              <MvpTable {...props} />
+            </TabsContent>
+            <TabsContent value="highlights" className="mt-0">
+              <Highlights filter={filter} />
+            </TabsContent>
+          </>
+        )}
+      </Tabs>
+    </PlayerProfileProvider>
   );
 }
 

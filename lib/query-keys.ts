@@ -8,6 +8,8 @@ export const queryKeys = {
   },
   /** Every match on a profile; records and profiles are worked out from it. */
   history: (userRef?: string | null) => ["history", userRef ?? null] as const,
+  /** The signed-in user's own. */
+  settings: ["settings"] as const,
   collaborators: ["collaborators"] as const,
   invite: (token: string) => ["invite", token] as const,
   matches: {

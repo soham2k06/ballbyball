@@ -22,7 +22,7 @@ function PlayerLabel({
   return (
     <FormLabel
       className={cn(
-        "flex w-full cursor-pointer items-center justify-between rounded bg-muted p-2 text-sm font-normal",
+        "flex w-full cursor-pointer items-center justify-between rounded-2xl bg-muted px-4 py-3 text-sm font-normal",
         {
           "bg-emerald-500 font-black text-emerald-950": isSelected,
           "opacity-75": isOpacityDown,

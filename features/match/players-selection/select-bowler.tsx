@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useState } from "react";
 
 import PickerDialog from "./picker-dialog";
 import PlayerRow from "./player-row";
@@ -13,20 +13,17 @@ interface SelectBowlerProps {
   subtitle?: string;
   // eslint-disable-next-line no-unused-vars
   onSubmit: (playerId: string) => void;
-  onUndo?: () => void;
-  onClose?: () => void;
-  /** Passed through to the dialog, e.g. the current score. */
-  summary?: ReactNode;
+  onClose: () => void;
 }
 
 /** Mount it fresh for every use so its state starts clean. */
-function SelectBowler({ open, teamName, players, initial, subtitle, onSubmit, onUndo, onClose, summary }: SelectBowlerProps) {
+function SelectBowler({ open, teamName, players, initial, subtitle, onSubmit, onClose }: SelectBowlerProps) {
   const [selected, setSelected] = useState<string | null>(initial ?? null);
 
   return (
     <PickerDialog
       open={open}
-      title={onClose ? "Change bowler" : "Next bowler"}
+      title="Change bowler"
       description={
         <>
           <span className="font-medium text-foreground">{teamName}</span>
@@ -36,9 +33,7 @@ function SelectBowler({ open, teamName, players, initial, subtitle, onSubmit, on
       submitLabel={selected ? "Confirm" : "Select a bowler"}
       error={selected ? null : "Select a bowler"}
       onSubmit={() => selected && onSubmit(selected)}
-      onUndo={onUndo}
       onClose={onClose}
-      summary={summary}
     >
       {byAvailability(players).map((p) => (
         <li key={p.id}>

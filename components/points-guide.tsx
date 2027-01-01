@@ -57,7 +57,7 @@ function Group({
   columns?: 1 | 2;
 }) {
   return (
-    <section className="overflow-hidden rounded-xl border bg-card">
+    <section className="overflow-hidden rounded-2xl border bg-card">
       <h3 className="bg-muted/40 px-3 py-2 text-sm font-semibold">
         {title}
         {subtitle && (

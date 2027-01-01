@@ -1,6 +1,14 @@
 import { Link } from "@tanstack/react-router";
 
-import { Edit, Eye, MoreVertical, Play, Trash2 } from "lucide-react";
+import {
+  ChevronRight,
+  Edit,
+  Loader2,
+  MoreVertical,
+  Share2,
+  Trash2,
+  Trophy,
+} from "lucide-react";
 
 import { useCanEdit } from "@/lib/hooks/use-can-edit";
 import { useOwnerRef } from "@/lib/hooks/use-owner-ref";
@@ -17,7 +25,7 @@ import { UpdateMatchSchema } from "@/lib/validation/match";
 import { useUserRef } from "@/lib/hooks/use-user-ref";
 import { MatchExtended } from "@/types";
 
-import { Button, buttonVariants } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -26,7 +34,8 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 
-import ShareMatchButton from "@/features/match/share-match-button";
+import { useShareMatch } from "@/features/match/share-match-button";
+import StatusPill from "@/features/match/status-pill";
 
 type Team = { teams: { id: string }[] };
 
@@ -41,7 +50,8 @@ interface MatchProps {
 const dateFmt = new Intl.DateTimeFormat("en-IN", {
   day: "numeric",
   month: "short",
-  year: "numeric",
+  hour: "numeric",
+  minute: "2-digit",
 });
 
 function MatchCard({ match, setMatchToDelete, setMatchToUpdate }: MatchProps) {
@@ -61,6 +71,13 @@ function MatchCard({ match, setMatchToDelete, setMatchToUpdate }: MatchProps) {
       : null;
   const live = !finished;
   const notStarted = live && !match.ballEvents.length;
+
+  const { share, busy: sharing } = useShareMatch({
+    matchId: match.id,
+    matchName: match.name,
+    ownerRef,
+    result: result?.text,
+  });
 
   const chase = (() => {
     if (!state || finished) return null;
@@ -91,59 +108,154 @@ function MatchCard({ match, setMatchToDelete, setMatchToUpdate }: MatchProps) {
   } as const;
   const canScore = live && canEdit;
 
-  return (
-    <li
-      className={cn(
-        "relative flex flex-col rounded-xl border bg-card text-card-foreground shadow-sm transition-colors",
-        live && "border-primary/40 ring-1 ring-primary/20",
-      )}
-    >
-      <div className="flex items-center gap-2 px-4 pt-3">
-        {live ? (
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-2 py-0.5 text-xs font-semibold text-primary">
-            <span className="relative flex size-2">
-              {!notStarted && (
-                <span className="absolute inline-flex size-full animate-ping rounded-full bg-primary opacity-60" />
-              )}
-              <span className="relative inline-flex size-2 rounded-full bg-primary" />
-            </span>
-            {notStarted ? "Not started" : "In progress"}
-          </span>
-        ) : (
-          <span className="inline-flex items-center rounded-full bg-muted px-2 py-0.5 text-xs font-semibold text-muted-foreground">
-            Finished
-          </span>
-        )}
-        <span className="text-xs text-muted-foreground">
-          {dateFmt.format(new Date(match.createdAt))} · {match.overs} ov
-        </span>
+  const needsMenu = !!state || canEdit;
+  const action = canScore
+    ? notStarted
+      ? "Start scoring"
+      : "Continue"
+    : "Scorecard";
 
-        <div className="-mr-2 ml-auto flex shrink-0 items-center">
-          {/* The card image needs both teams. */}
-          {state && (
-            <ShareMatchButton
-              matchId={match.id}
-              matchName={match.name}
-              ownerRef={ownerRef}
-              result={result?.text}
-              className="size-8"
-            />
-          )}
-          {canEdit && (
-            <DropdownMenu>
-              <DropdownMenuTrigger
-                render={
-                  <Button
-                    size="icon"
-                    variant="ghost"
-                    className="size-8 shrink-0"
-                    aria-label={`More actions for ${match.name}`}
-                  />
-                }
-              >
-                <MoreVertical size={16} />
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
+  return (
+    <li className="surface relative flex flex-col transition-colors hover:bg-accent/40">
+      <div className="flex min-h-12 items-center px-4 pt-2">
+        <StatusPill
+          status={finished ? "finished" : notStarted ? "upcoming" : "live"}
+        />
+      </div>
+
+      <div className="flex flex-1 flex-col px-4 pb-4 pt-1">
+        <h3 className="truncate text-lg font-bold leading-tight tracking-tight">
+          {/* The ::after covers the card, so a tap anywhere but the menu opens the match. */}
+          <Link
+            {...linkProps}
+            className="after:absolute after:inset-0 after:content-[''] focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-ring sm:after:rounded-2xl"
+          >
+            {match.name}
+          </Link>
+        </h3>
+        <p className="mt-1 truncate text-sm text-muted-foreground">
+          {dateFmt.format(new Date(match.createdAt))} · {match.overs} over
+          {match.overs === 1 ? "" : "s"}
+          {match.scoredByName && ` · scored by ${match.scoredByName}`}
+        </p>
+
+        <div className="mt-4 space-y-2.5">
+          {state?.innings.map((inn, i) => {
+            // The latest super over, shown inline so the card keeps its height.
+            const so = state.superOvers
+              .at(-1)
+              ?.find((s) => s.battingTeam.id === inn.battingTeam.id);
+            const won = winnerId === inn.battingTeam.id;
+            const faded = !!winnerId && !won;
+            return (
+              <div key={inn.index} className="flex items-center gap-2.5">
+                <span
+                  aria-hidden
+                  className={cn(
+                    "size-2.5 shrink-0 rounded-full",
+                    i ? "bg-amber-500" : "bg-blue-600 dark:bg-blue-500",
+                  )}
+                />
+                <span
+                  className={cn(
+                    "flex min-w-0 flex-1 items-center gap-1.5 font-semibold",
+                    faded && "font-medium text-muted-foreground",
+                  )}
+                >
+                  <span className="truncate">{inn.battingTeam.name}</span>
+                  {won && (
+                    <Trophy
+                      className="size-4 shrink-0 text-amber-500"
+                      aria-label="Won"
+                    />
+                  )}
+                </span>
+                {inn.balls.length ? (
+                  <span className="flex shrink-0 items-baseline gap-2 tabular-nums">
+                    {so && (
+                      <span
+                        className="self-center rounded-full bg-muted px-2 py-0.5 text-[11px] font-semibold text-muted-foreground"
+                        title={
+                          state.superOvers.length > 1
+                            ? `Super over ${so.round}`
+                            : "Super over"
+                        }
+                      >
+                        SO {so.balls.length ? `${so.runs}/${so.wickets}` : "–"}
+                      </span>
+                    )}
+                    <span className="text-sm text-muted-foreground">
+                      ({oversStr(inn.legalBalls)})
+                    </span>
+                    <span
+                      className={cn(
+                        "text-xl font-bold leading-none",
+                        faded && "text-muted-foreground",
+                      )}
+                    >
+                      {inn.runs}/{inn.wickets}
+                    </span>
+                  </span>
+                ) : (
+                  <span className="shrink-0 text-sm text-muted-foreground">
+                    Yet to bat
+                  </span>
+                )}
+              </div>
+            );
+          })}
+        </div>
+
+        <div className="mt-auto pt-4">
+          <div className="flex items-center justify-between gap-3 border-t pt-3 text-sm">
+            <p
+              className={cn(
+                "min-w-0",
+                result ? "font-semibold" : "text-muted-foreground",
+              )}
+            >
+              {result?.text ??
+                chase ??
+                (notStarted
+                  ? "Waiting for the first ball"
+                  : finished
+                    ? "Match ended"
+                    : " ")}
+            </p>
+            <span className="flex shrink-0 items-center gap-0.5 font-semibold text-primary">
+              {action} <ChevronRight className="size-4" />
+            </span>
+          </div>
+        </div>
+      </div>
+
+      {needsMenu && (
+        <DropdownMenu>
+          <DropdownMenuTrigger
+            render={
+              <Button
+                size="icon"
+                variant="ghost"
+                className="absolute right-2 top-2"
+                aria-label={`More actions for ${match.name}`}
+              />
+            }
+          >
+            {sharing ? (
+              <Loader2 className="size-5 animate-spin" />
+            ) : (
+              <MoreVertical className="size-5" />
+            )}
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            {/* The card image needs both teams. */}
+            {state && (
+              <DropdownMenuItem disabled={sharing} onClick={share}>
+                <Share2 /> Share
+              </DropdownMenuItem>
+            )}
+            {canEdit && (
+              <>
                 <DropdownMenuItem
                   onClick={() =>
                     setMatchToUpdate({
@@ -161,128 +273,11 @@ function MatchCard({ match, setMatchToDelete, setMatchToUpdate }: MatchProps) {
                 >
                   <Trash2 /> Delete
                 </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-          )}
-        </div>
-      </div>
-
-      <Link
-        {...linkProps}
-        className="flex flex-1 flex-col px-4 pb-3 pt-2 focus-visible:outline-none"
-      >
-        <h3 className="truncate text-base font-semibold leading-tight">
-          {match.name}
-        </h3>
-
-        <div className="mt-3 space-y-1.5">
-          {state?.innings.map((inn) => {
-            // The latest super over, shown inline so the card keeps its height.
-            const so = state.superOvers
-              .at(-1)
-              ?.find((s) => s.battingTeam.id === inn.battingTeam.id);
-            const batting =
-              live &&
-              (so ? state.current === so.index : state.current === inn.index) &&
-              (so ?? inn).balls.length > 0;
-            const won = winnerId === inn.battingTeam.id;
-            return (
-              <div
-                key={inn.index}
-                className="flex items-baseline justify-between gap-3"
-              >
-                <span
-                  className={cn(
-                    "flex min-w-0 items-center gap-1.5 truncate text-sm",
-                    won || batting ? "font-semibold" : "text-muted-foreground",
-                  )}
-                >
-                  {inn.battingTeam.name}
-                  {batting && (
-                    <span
-                      className="size-1.5 shrink-0 rounded-full bg-primary"
-                      aria-label="batting"
-                    />
-                  )}
-                </span>
-                {inn.balls.length ? (
-                  <span className="shrink-0 tabular-nums">
-                    {so && (
-                      <span
-                        className="mr-1.5 rounded bg-muted px-1 py-px text-[11px] font-medium text-muted-foreground"
-                        title={
-                          state.superOvers.length > 1
-                            ? `Super over ${so.round}`
-                            : "Super over"
-                        }
-                      >
-                        SO {so.balls.length ? `${so.runs}/${so.wickets}` : "–"}
-                      </span>
-                    )}
-                    <span
-                      className={cn(
-                        "font-bold",
-                        !(won || batting) && "text-muted-foreground",
-                      )}
-                    >
-                      {inn.runs}/{inn.wickets}
-                    </span>{" "}
-                    <span className="text-xs text-muted-foreground">
-                      ({oversStr(inn.legalBalls)})
-                    </span>
-                  </span>
-                ) : (
-                  <span className="shrink-0 text-xs text-muted-foreground">
-                    Yet to bat
-                  </span>
-                )}
-              </div>
-            );
-          })}
-        </div>
-
-        <p
-          className={cn(
-            "mt-3 text-sm",
-            result ? "font-medium text-primary" : "text-muted-foreground",
-          )}
-        >
-          {result?.text ??
-            chase ??
-            (notStarted
-              ? "Waiting for the first ball"
-              : finished
-                ? "Match ended"
-                : " ")}
-        </p>
-        {match.scoredByName && (
-          <p className="mt-1 text-xs text-muted-foreground">
-            Scored by {match.scoredByName}
-          </p>
-        )}
-      </Link>
-
-      <div className="px-4 pb-4">
-        <Link
-          {...linkProps}
-          className={buttonVariants({
-            variant: canScore ? "default" : "outline",
-            size: "sm",
-            className: "w-full",
-          })}
-        >
-          {canScore ? (
-            <>
-              <Play className="mr-1.5 size-4" />{" "}
-              {notStarted ? "Start scoring" : "Continue scoring"}
-            </>
-          ) : (
-            <>
-              <Eye className="mr-1.5 size-4" /> View scorecard
-            </>
-          )}
-        </Link>
-      </div>
+              </>
+            )}
+          </DropdownMenuContent>
+        </DropdownMenu>
+      )}
     </li>
   );
 }

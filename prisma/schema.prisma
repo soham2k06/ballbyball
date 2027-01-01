@@ -21,6 +21,9 @@ model User {
 
   hashedPassword String?
 
+  /// Which matches decide the caps and what Records opens on: ALL (also when unset), YEAR or MONTH.
+  capPeriod String?
+
   accounts Account[]
   sessions Session[]
 

@@ -34,20 +34,20 @@ function WicketPopover({
           <Button
             variant="destructive"
             disabled={disabled}
-            className={cn(keyClass, "text-lg font-bold", open && "ring-2 ring-destructive ring-offset-2 ring-offset-background")}
+            className={cn(keyClass, "bg-red-600 text-lg font-bold text-white hover:bg-red-600/90", open && "ring-2 ring-red-600 ring-offset-2 ring-offset-page")}
           />
         }
       >
         Out
       </PopoverTrigger>
-      <PopoverContent align="end" className="w-72 space-y-3 rounded-xl p-3">
+      <PopoverContent align="end" side="top" className="w-72 space-y-3 rounded-2xl p-3">
         <p className="text-sm font-semibold">How was the batter out?</p>
         <div className="grid grid-cols-2 gap-2">
           {dismissals.map((kind) => (
             <Button
               key={kind}
               variant="secondary"
-              className="h-11 rounded-lg hover:bg-destructive hover:text-destructive-foreground"
+              className="hover:bg-destructive hover:text-destructive-foreground"
               onClick={() => pick(kind)}
             >
               {WICKET_META[kind].label}
@@ -57,7 +57,7 @@ function WicketPopover({
         {canRetire && (
           <Button
             variant="outline"
-            className="h-auto w-full flex-col gap-0 rounded-lg py-2"
+            className="h-auto w-full flex-col gap-0 px-5 py-2"
             onClick={() => pick("RETIRED_HURT")}
           >
             <span>{WICKET_META.RETIRED_HURT.label}</span>

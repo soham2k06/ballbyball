@@ -13,7 +13,6 @@ import type { QueryClient } from "@tanstack/react-query";
 const STATS_KEYS = [
   ["history"],
   ["players", "performance"],
-  ["rivalries"],
 ];
 
 type Entity = "players" | "teams" | "matches";

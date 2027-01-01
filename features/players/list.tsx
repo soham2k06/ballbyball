@@ -19,12 +19,12 @@ import {
   CardGridSkeleton,
   ListEmpty,
   ListFooter,
-  ListPageHeader,
   ListToolbar,
   NoResults,
   SearchInput,
   SharedViewBanner,
 } from "@/components/list-page";
+import SquadHeader from "@/components/squad-header";
 import { Button } from "@/components/ui/button";
 
 import AddMultiplePlayersDialog from "./add-multiple-player-dialog";
@@ -33,7 +33,7 @@ import PlayerCard from "./player-card";
 import PlayerMatches from "./stats/player-matches";
 
 const PAGE_SIZES = [10, 20, 50];
-const GRID = "grid w-full grid-cols-1 gap-1.5 min-[420px]:grid-cols-2 md:grid-cols-3 lg:grid-cols-4";
+const GRID = "bleed grid grid-cols-1 border-t sm:grid-cols-2 sm:gap-1.5 sm:border-t-0 md:grid-cols-3 lg:grid-cols-4";
 
 type SetPlayers = React.Dispatch<React.SetStateAction<(Player | undefined)[]>>;
 
@@ -191,9 +191,7 @@ function PlayerList({
   return (
     <>
       <div className="w-full">
-        <ListPageHeader
-          title="Players"
-          description={"Tap a player to see their stats and matches"}
+        <SquadHeader
           actions={
             canEdit &&
             !isSorting && (
@@ -211,7 +209,7 @@ function PlayerList({
         {userRef && <SharedViewBanner name={sharedName} editable={canEdit} />}
 
         {isSorting ? (
-          <div className="sticky top-2 z-20 mb-4 flex flex-col gap-3 rounded-xl border border-primary/30 bg-background/95 p-3 shadow-sm backdrop-blur sm:flex-row sm:items-center sm:justify-between">
+          <div className="sticky top-2 z-20 mb-4 flex flex-col gap-3 rounded-2xl border border-primary/30 bg-background/95 p-3 shadow-sm backdrop-blur sm:flex-row sm:items-center sm:justify-between">
             <div className="text-sm">
               <p className="font-semibold">Reorder players</p>
               <p className="text-muted-foreground">
@@ -239,7 +237,7 @@ function PlayerList({
               {canEdit && (isLoading || playersCount > 1) && (
                 <Button
                   variant="outline"
-                  className="w-full sm:w-auto"
+                  className="shrink-0"
                   disabled={isLoading}
                   onClick={() => {
                     setInputSearch("");
@@ -257,7 +255,7 @@ function PlayerList({
           <CardGridSkeleton
             count={Math.min(pageSize, 12)}
             className={GRID}
-            itemClassName="h-[42px] !rounded-lg"
+            itemClassName="h-12 sm:!rounded-xl"
           />
         ) : isEmpty && search ? (
           <NoResults query={search} onClear={() => setInputSearch("")} />

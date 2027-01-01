@@ -72,17 +72,19 @@ export class AppRequest {
     return { take, skip: (page - 1) * take };
   }
 
-  /** `from` and `to`: moments, both included. The app works them out, so days are the phone's. */
+  /** A moment. The app works them out, so days are the phone's. */
+  moment(name: string) {
+    const value = this.query(name);
+    if (value === undefined) return undefined;
+    const date = new Date(value);
+    if (Number.isNaN(+date)) throw new HttpError(400, `Bad ${name}`);
+    return date;
+  }
+
+  /** `from` and `to`, both included. */
   dateRange() {
-    const at = (name: string) => {
-      const value = this.query(name);
-      if (value === undefined) return undefined;
-      const date = new Date(value);
-      if (Number.isNaN(+date)) throw new HttpError(400, `Bad ${name}`);
-      return date;
-    };
-    const gte = at("from");
-    const lte = at("to");
+    const gte = this.moment("from");
+    const lte = this.moment("to");
     return gte || lte ? { gte, lte } : undefined;
   }
 

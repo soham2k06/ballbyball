@@ -7,7 +7,9 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Users } from "lucide-react";
 import { useQueryState, parseAsInteger, parseAsString } from "nuqs";
 
+import { useHistory } from "@/api-hooks/use-history";
 import { getTeamsQueryOptions } from "@/api-hooks/use-teams";
+import { teamRecordsOf } from "@/lib/history";
 import { useCanEdit } from "@/lib/hooks/use-can-edit";
 import { useDeleteTeam, usePlayers, useTeams } from "@/lib/hooks";
 import { UpdateTeamSchema } from "@/lib/validation/team";
@@ -20,13 +22,13 @@ import {
   CardGridSkeleton,
   ListEmpty,
   ListFooter,
-  ListPageHeader,
   ListToolbar,
   NoResults,
   SearchInput,
   SharedViewBanner,
   SortSelect,
 } from "@/components/list-page";
+import SquadHeader from "@/components/squad-header";
 import { buttonVariants } from "@/components/ui/button";
 
 import AddUpdateTeamDialog from "./add-update-team-dialog";
@@ -35,7 +37,7 @@ import TeamCard from "./team-card";
 import TeamPlayers from "./team-players";
 
 const PAGE_SIZES = [10, 20, 50];
-const GRID = "grid w-full grid-cols-1 gap-3 min-[420px]:grid-cols-2 md:grid-cols-3 lg:grid-cols-4";
+const GRID = "bleed grid grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4";
 
 function TeamList({
   userRef,
@@ -46,6 +48,8 @@ function TeamList({
 }) {
   const qc = useQueryClient();
   const { canEdit } = useCanEdit();
+  const { data: history } = useHistory();
+  const records = history && teamRecordsOf(history);
 
   const [page, setPage] = useQueryState("page", parseAsInteger.withDefault(1));
   const [pageSize, setPageSize] = useQueryState(
@@ -142,9 +146,7 @@ function TeamList({
 
   return (
     <div className="w-full">
-      <ListPageHeader
-        title="Teams"
-        description={!canEdit ? undefined : "Tap a team to see its players"}
+      <SquadHeader
         actions={
           canEdit && (
             <>
@@ -177,7 +179,7 @@ function TeamList({
         <CardGridSkeleton
           count={Math.min(pageSize, 8)}
           className={GRID}
-          itemClassName="h-[104px]"
+          itemClassName="h-[116px]"
         />
       ) : isEmpty && search ? (
         <NoResults query={search} onClear={() => setInputSearch("")} />
@@ -209,6 +211,7 @@ function TeamList({
               <TeamCard
                 key={team.id}
                 team={team}
+                record={records?.get(team.id)}
                 setTeamToDelete={setTeamToDelete}
                 setShowingTeam={setShowingTeam}
                 handleUpdateClick={handleUpdateClick}

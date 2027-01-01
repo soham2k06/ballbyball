@@ -28,11 +28,11 @@ Run `npm run typecheck && npm test` before calling anything done.
 
 ```
 src/routes/            File-based routes (routeTree.gen.ts is generated, never edit it)
-  _app/*.tsx           Signed-in pages (matches, teams, players, records, rivalries, guide)
+  _app/*.tsx           Signed-in pages (matches, teams, players, records, versus, guide)
   match/$matchId.tsx   The live scorer page
   api/**               REST endpoints (server.handlers GET/POST/PATCH/DELETE)
   app/api/$.ts         The iOS and Android apps' API, handled by lib/server/app-api
-features/<area>/       Page-level UI per domain (match, matches, players, teams, records, rivalries)
+features/<area>/       Page-level UI per domain (match, matches, players, teams, records, versus)
 components/            Shared app components; components/ui/ = Base UI primitives
 api-hooks/use-*.ts     React Query hooks + query options that call /api/*
 lib/scoring/           PURE cricket engine: types, rules, replay, stats, career, milestones (well tested)
@@ -57,6 +57,7 @@ Import alias: `@/` points to the repo root (for example `@/lib/scoring`, `@/feat
 - **Share links:** `?u=<User.code>` in the URL is `search.user` in code (the mapping is in `src/router.tsx`), and API calls send `?user=`. Server reads go through `getOwnerId(req)` (`lib/server/user-ref.ts`), which falls back to the signed-in user. **Writes use `getWriteAccess(req)`** (`lib/server/write-access.ts`): it returns `ownerId` (store rows under it) and `actorId` (who's signed in), and allows a `?user=` ref only for its owner or a collaborator. Players have a 3-char `Player.code` used in rivalry links (`?p=`, `?bat=`, `?bowl=`).
 - **Shared players:** one player can be on both teams' rosters (`Match.allowSharedPlayers`). Stats count them **per side**: one match = 2 played. Use `sharedPlayerIds()` from `lib/scoring/shared.ts`.
 - **Collaborators:** an owner shares an invite link (`/invite/<token>`, `CollaboratorInvite`); anyone who signs in and joins becomes a `Collaborator` and can do everything on that profile. Their writes are stored under the owner, `Match.createdById`/`scoredById` record who did it. Client: `useCanEdit()` gates edit UI (not `!userRef`), data hooks default to the URL's `userRef`, and mutation hooks send it with `withOwner()`.
+- **Cap period:** `User.capPeriod` (ALL, YEAR or MONTH, unset means ALL) is the owner's choice of which matches count, shown as "Stats period". Everything follows it (`currentFilter` in `lib/history`): caps, Records, Versus, team results, head-to-heads and records while scoring. Player profiles, personal bests and the team builder count every match. An old match shows the caps and records of the month or year it was played in. The default period isn't shown as a filter. It reaches the browser inside `/api/history`, and the apps through `/app/api/settings`.
 - **The apps' API** (`/app/api/*`, `lib/server/app-api/`) serves the native apps in the `ballbyball-apps` repo from this database. Its answers must match that repo's Fastify backend, which replaces it later, so don't reshape them. It takes app sessions as bearer tokens, never cookies. `engine/` there is compiled Kotlin copied from that repo: never edit it. A change to the Prisma schema or to the sync rules has to work here too. Its tests need a local MongoDB (see `app-api.test.ts`) and are skipped without one.
 - Players with match history can't be deleted, because deleting their balls would corrupt matches.
 - Entity names are unique per user: `createOrUpdateWithUniqueName` adds "(1)", "(2)", and so on.

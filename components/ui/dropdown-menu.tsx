@@ -24,7 +24,7 @@ const DropdownMenuSub = MenuPrimitive.SubmenuRoot;
 const DropdownMenuRadioGroup = MenuPrimitive.RadioGroup;
 
 const POPUP_CLASS =
-  "z-50 min-w-[11rem] origin-[var(--transform-origin)] overflow-hidden rounded-xl border bg-popover p-1.5 text-popover-foreground shadow-lg outline-none duration-100 data-[open]:animate-in data-[closed]:animate-out data-[open]:fade-in-0 data-[closed]:fade-out-0 data-[open]:zoom-in-95 data-[closed]:zoom-out-95";
+  "z-50 min-w-[11rem] origin-[var(--transform-origin)] overflow-hidden rounded-2xl border bg-popover p-1.5 text-popover-foreground shadow-lg outline-none duration-100 data-[open]:animate-in data-[closed]:animate-out data-[open]:fade-in-0 data-[closed]:fade-out-0 data-[open]:zoom-in-95 data-[closed]:zoom-out-95";
 
 function DropdownMenuContent({
   className,
@@ -67,7 +67,7 @@ function DropdownMenuSubTrigger({
     <MenuPrimitive.SubmenuTrigger
       data-slot="dropdown-menu-sub-trigger"
       className={cn(
-        "flex cursor-default select-none items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm font-medium outline-none focus:bg-muted data-[popup-open]:bg-muted",
+        "flex cursor-default select-none items-center gap-2.5 rounded-xl px-2.5 py-2 text-sm font-medium outline-none focus:bg-muted data-[popup-open]:bg-muted",
         inset && "pl-8",
         className,
       )}
@@ -111,7 +111,7 @@ function DropdownMenuItem({
     <MenuPrimitive.Item
       data-slot="dropdown-menu-item"
       className={cn(
-        "relative flex cursor-default select-none items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm font-medium outline-none transition-colors focus:bg-muted data-[disabled]:pointer-events-none data-[disabled]:opacity-50 [&_svg]:size-4 [&_svg]:shrink-0",
+        "relative flex cursor-default select-none items-center gap-2.5 rounded-xl px-2.5 py-2 text-sm font-medium outline-none transition-colors focus:bg-muted data-[disabled]:pointer-events-none data-[disabled]:opacity-50 [&_svg]:size-4 [&_svg]:shrink-0",
         variant === "destructive"
           ? "text-destructive focus:bg-destructive/10 focus:text-destructive"
           : "[&_svg]:text-muted-foreground focus:[&_svg]:text-foreground",
@@ -132,12 +132,12 @@ function DropdownMenuCheckboxItem({
     <MenuPrimitive.CheckboxItem
       data-slot="dropdown-menu-checkbox-item"
       className={cn(
-        "relative flex cursor-default select-none items-center rounded-lg py-2 pl-8 pr-2.5 text-sm font-medium outline-none transition-colors focus:bg-muted data-[disabled]:pointer-events-none data-[disabled]:opacity-50",
+        "relative flex cursor-default select-none items-center gap-2.5 rounded-xl px-2.5 py-2 text-sm font-medium outline-none transition-colors focus:bg-muted data-[disabled]:pointer-events-none data-[disabled]:opacity-50",
         className,
       )}
       {...props}
     >
-      <span className="absolute left-2 flex h-3.5 w-3.5 items-center justify-center">
+      <span className="flex size-4 shrink-0 items-center justify-center">
         <MenuPrimitive.CheckboxItemIndicator>
           <CheckIcon className="h-4 w-4" />
         </MenuPrimitive.CheckboxItemIndicator>
@@ -156,7 +156,7 @@ function DropdownMenuRadioItem({
     <MenuPrimitive.RadioItem
       data-slot="dropdown-menu-radio-item"
       className={cn(
-        "relative flex cursor-default select-none items-center rounded-lg py-2 pl-8 pr-2.5 text-sm font-medium outline-none transition-colors focus:bg-muted data-[disabled]:pointer-events-none data-[disabled]:opacity-50",
+        "relative flex cursor-default select-none items-center rounded-xl py-2 pl-8 pr-2.5 text-sm font-medium outline-none transition-colors focus:bg-muted data-[disabled]:pointer-events-none data-[disabled]:opacity-50",
         className,
       )}
       {...props}

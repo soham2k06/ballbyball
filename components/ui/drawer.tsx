@@ -25,9 +25,9 @@ function Drawer({
 // Plain classes (not data-variants) so a call site's className can override
 // them, e.g. a wider side panel with `w-80`.
 const directionClasses: Partial<Record<SwipeDirection, string>> = {
-  down: "inset-x-0 bottom-0 mt-24 rounded-t-[10px] data-[ending-style]:[transform:translate3d(0,100%,0)] data-[starting-style]:[transform:translate3d(0,100%,0)]",
+  down: "inset-x-0 bottom-0 mt-24 rounded-t-2xl data-[ending-style]:[transform:translate3d(0,100%,0)] data-[starting-style]:[transform:translate3d(0,100%,0)]",
   right:
-    "inset-y-0 right-0 ml-24 w-60 rounded-l-[10px] data-[ending-style]:[transform:translate3d(100%,0,0)] data-[starting-style]:[transform:translate3d(100%,0,0)]",
+    "inset-y-0 right-0 ml-24 w-60 rounded-l-2xl data-[ending-style]:[transform:translate3d(100%,0,0)] data-[starting-style]:[transform:translate3d(100%,0,0)]",
 };
 
 const DrawerTrigger = DrawerPrimitive.Trigger;

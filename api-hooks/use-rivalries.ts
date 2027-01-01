@@ -1,36 +1,9 @@
+import { rivalriesOf, type HistoryFilter } from "@/lib/history";
 
-import { useQuery } from "@tanstack/react-query";
+import { useHistory } from "./use-history";
 
-import { getRivalries, GetRivalriesParams } from "@/services/get-rivalries";
-
-import { useUserRef } from "@/lib/hooks/use-user-ref";
-
-export function useRivalries({
-  player,
-  batsman,
-  bowler,
-  all,
-  date,
-  enabled = true,
-}: Omit<GetRivalriesParams, "user"> & { enabled?: boolean }) {
-  const userRef = useUserRef();
-
-  const {
-    data: rivalries,
-    isLoading,
-    isFetching,
-    error,
-  } = useQuery({
-    queryKey: ["rivalries", batsman, bowler, player, all, date, userRef],
-    queryFn: () =>
-      getRivalries({ player, batsman, bowler, all, date, user: userRef }),
-    enabled: enabled && (!!player || !!batsman || !!bowler || !!all),
-  });
-
-  return {
-    rivalries,
-    isLoading,
-    isFetching,
-    error,
-  };
+/** Every batter against every bowler, for the matches the filter covers. */
+export function useRivalries(filter: HistoryFilter) {
+  const { data, isPending } = useHistory();
+  return { rivalries: data && rivalriesOf(data, filter), isLoading: isPending };
 }

@@ -3,13 +3,14 @@ import { HISTORY_VERSION, packBalls, type PackedHistory } from "@/lib/history/fo
 import type { Ball } from "@/lib/scoring";
 
 import { ballSelect } from "./match";
+import { loadSettings } from "./settings";
 
 /**
  * A profile's whole match history. Every row carries its owner's id, so most of
  * it is read side by side instead of following relations one step at a time.
  */
 export async function loadHistory(userId: string): Promise<PackedHistory> {
-  const [matches, teams, players, balls] = await Promise.all([
+  const [matches, teams, players, balls, { capPeriod }] = await Promise.all([
     prisma.match.findMany({
       where: { userId },
       // The id settles ties, so "last 5 matches" is always the same five.
@@ -26,6 +27,7 @@ export async function loadHistory(userId: string): Promise<PackedHistory> {
     prisma.team.findMany({ where: { userId }, select: { id: true, name: true } }),
     prisma.player.findMany({ where: { userId }, select: { id: true, name: true } }),
     prisma.ballEvent.findMany({ where: { userId }, select: { ...ballSelect, matchId: true } }),
+    loadSettings(userId),
   ]);
   const [sides, rosters] = await Promise.all([
     prisma.matchTeam.findMany({
@@ -55,6 +57,7 @@ export async function loadHistory(userId: string): Promise<PackedHistory> {
 
   return {
     v: HISTORY_VERSION,
+    capPeriod,
     players: players.map((p) => [p.id, p.name]),
     teams: teams.map((t) => ({ id: t.id, name: t.name, players: rosterOf.get(t.id)! })),
     matches: matches.flatMap((m) => {

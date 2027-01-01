@@ -6,6 +6,7 @@ import { oversStr, type InningsState, type MatchState } from "@/lib/scoring";
 import { cn } from "@/lib/utils";
 
 import SectionCard from "./section-card";
+import { segmentClass, segmentsClass } from "@/components/ui/segments";
 
 const score = (inn: InningsState) =>
   inn.balls.length
@@ -38,14 +39,14 @@ function BothInnings({
     inn.balls.length ? (
       children(inn)
     ) : (
-      <p className="px-3 py-12 text-center text-sm text-muted-foreground">
+      <p className={cn("px-4 py-12 text-center text-sm text-muted-foreground", !card && "bleed surface")}>
         {inn.battingTeam.name} haven&apos;t batted yet.
       </p>
     );
 
   if (wide)
     return (
-      <div className="grid grid-cols-2 items-start gap-4">
+      <div className="grid grid-cols-2 items-start gap-3">
         {state.innings.map((inn) =>
           card ? (
             <SectionCard
@@ -71,27 +72,24 @@ function BothInnings({
   const inn = state.innings[selected];
   return (
     <div className="space-y-3" {...swipe}>
-      <div className="grid grid-cols-2 gap-1 rounded-lg bg-muted p-1">
+      <div className={cn(segmentsClass, "grid-cols-2")}>
         {state.innings.map((i) => (
           <button
             key={i.index}
             type="button"
             aria-pressed={selected === i.index}
             onClick={() => onSelect(i.index as 0 | 1)}
-            className={cn(
-              "min-w-0 rounded-md px-2 py-1.5 text-center text-muted-foreground transition-colors",
-              selected === i.index && "bg-background text-foreground shadow-sm",
-            )}
+            className={cn(segmentClass(selected === i.index), "flex-col px-4 py-1.5")}
           >
-            <span className="block truncate text-sm font-semibold">
+            <span className="block max-w-full truncate font-semibold">
               {i.battingTeam.name}
             </span>
-            <span className="block text-xs tabular-nums">{score(i)}</span>
+            <span className="block text-xs font-normal tabular-nums">{score(i)}</span>
           </button>
         ))}
       </div>
       {card ? (
-        <div className="overflow-hidden rounded-xl border bg-card">
+        <div className="bleed surface overflow-hidden">
           {content(inn)}
         </div>
       ) : (

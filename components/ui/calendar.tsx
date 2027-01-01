@@ -36,7 +36,7 @@ function Calendar({
         month_grid: "w-full border-collapse",
         weekdays: "flex",
         weekday:
-          "w-10 rounded-md text-[0.8rem] font-normal text-muted-foreground",
+          "w-10 text-[0.8rem] font-normal text-muted-foreground",
         week: "mt-2 flex w-full",
         // In v9 the cell carries the modifier classes and the button sits inside it.
         day: "relative size-10 p-0 text-center text-sm focus-within:relative focus-within:z-20",

@@ -65,8 +65,16 @@ export function capHolders(records: CapRecord[], live?: { matchId: string; balls
   return { orange, purple };
 }
 
-/** "Rahul takes the orange cap" milestones for caps that changed hands between two balls. */
-export function capChanges(before: CapHolders, after: CapHolders, nameOf: (id: string) => string): Milestone[] {
+/**
+ * "Rahul takes the orange cap" milestones for caps that changed hands between two balls.
+ * `period` ends "Most runs ...", for caps that don't count every match.
+ */
+export function capChanges(
+  before: CapHolders,
+  after: CapHolders,
+  nameOf: (id: string) => string,
+  period = "ever",
+): Milestone[] {
   const out: Milestone[] = [];
   const { orange, purple } = after;
   if (orange && orange.id !== before.orange?.id)
@@ -75,7 +83,7 @@ export function capChanges(before: CapHolders, after: CapHolders, nameOf: (id: s
       priority: 70,
       emoji: "🧢",
       title: `${nameOf(orange.id)} takes the orange cap`,
-      description: `Most runs ever: ${orange.runs}${before.orange ? `, passing ${nameOf(before.orange.id)}` : ""}`,
+      description: `Most runs ${period}: ${orange.runs}${before.orange ? `, passing ${nameOf(before.orange.id)}` : ""}`,
       tone: "celebrate",
     });
   if (purple && purple.id !== before.purple?.id)
@@ -84,7 +92,7 @@ export function capChanges(before: CapHolders, after: CapHolders, nameOf: (id: s
       priority: 70,
       emoji: "🧢",
       title: `${nameOf(purple.id)} takes the purple cap`,
-      description: `Most wickets ever: ${purple.wickets}${before.purple ? `, passing ${nameOf(before.purple.id)}` : ""}`,
+      description: `Most wickets ${period}: ${purple.wickets}${before.purple ? `, passing ${nameOf(before.purple.id)}` : ""}`,
       tone: "celebrate",
     });
   return out;

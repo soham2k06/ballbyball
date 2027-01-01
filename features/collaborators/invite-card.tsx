@@ -17,7 +17,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 
 function Shell({ children }: { children: React.ReactNode }) {
   return (
-    <div className="mx-auto mt-6 max-w-sm rounded-xl border bg-card p-6 text-center shadow-sm sm:mt-16">
+    <div className="mx-auto mt-6 max-w-sm rounded-2xl border bg-card p-6 text-center shadow-sm sm:mt-16">
       {children}
     </div>
   );

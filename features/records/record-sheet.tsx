@@ -3,6 +3,8 @@ import type { ReactNode } from "react";
 import { useMediaQuery } from "@/lib/hooks/use-media-query";
 
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { PlayerProfileProvider } from "@/features/players/profile/player-profile";
+
 import { Drawer, DrawerContent, DrawerDescription, DrawerHeader, DrawerTitle } from "@/components/ui/drawer";
 
 /** A full leaderboard: bottom sheet on phones, dialog on wider screens. The body scrolls under a fixed header. */
@@ -30,7 +32,10 @@ export function RecordSheet({
             <DrawerTitle>{title}</DrawerTitle>
             {description && <DrawerDescription>{description}</DrawerDescription>}
           </DrawerHeader>
-          <div className="min-h-0 flex-1 overflow-y-auto pb-[env(safe-area-inset-bottom)]">{children}</div>
+          <div className="min-h-0 flex-1 overflow-y-auto pb-[env(safe-area-inset-bottom)]">
+            {/* Inside the drawer, so a tap on a profile opened here isn't a tap outside. */}
+            <PlayerProfileProvider>{children}</PlayerProfileProvider>
+          </div>
         </DrawerContent>
       </Drawer>
     );
@@ -42,7 +47,9 @@ export function RecordSheet({
           <DialogTitle>{title}</DialogTitle>
           {description && <DialogDescription>{description}</DialogDescription>}
         </DialogHeader>
-        <div className="max-h-[70dvh] overflow-y-auto">{children}</div>
+        <div className="max-h-[70dvh] overflow-y-auto">
+          <PlayerProfileProvider>{children}</PlayerProfileProvider>
+        </div>
       </DialogContent>
     </Dialog>
   );

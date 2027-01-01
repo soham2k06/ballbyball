@@ -1,21 +1,10 @@
 import { highlightsOf, type HistoryFilter } from "@/lib/history";
-import { HIGHLIGHT_MAX, HIGHLIGHT_TOP } from "@/lib/scoring";
+import { HIGHLIGHT_MAX } from "@/lib/scoring";
 
 import { useHistory } from "./use-history";
 
-/**
- * Match-level records for the records page, with its date / matches filters.
- * `full` gives the long lists for the "view all" sheets.
- */
-export function useHighlights({
-  full = false,
-  enabled = true,
-  ...filter
-}: HistoryFilter & { full?: boolean; enabled?: boolean }) {
+/** Match-level records for the matches the filter covers, each list as long as it goes. */
+export function useHighlights(filter: HistoryFilter) {
   const { data, isPending } = useHistory();
-  return {
-    data: enabled && data ? highlightsOf(data, filter, full ? HIGHLIGHT_MAX : HIGHLIGHT_TOP) : undefined,
-    isLoading: isPending,
-    isPending: isPending || !enabled,
-  };
+  return { data: data && highlightsOf(data, filter, HIGHLIGHT_MAX), isLoading: isPending };
 }

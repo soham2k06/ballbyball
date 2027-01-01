@@ -98,7 +98,7 @@ function ChangeOversDialog({ matchId, overs, minOvers, onClose }: ChangeOversDia
               type="number"
               inputMode="numeric"
               aria-label="Overs"
-              className="text-center text-base font-semibold tabular-nums"
+              className="text-center font-semibold tabular-nums"
               value={value || ""}
               onChange={(e) => setValue(parseInt(e.target.value.replace(/^0+/, "")))}
             />

@@ -1,8 +1,8 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 
 import { Link } from "@tanstack/react-router";
 
-import { ChevronLeft, Clock, MoreVertical, RotateCcw, Smartphone, Undo2 } from "lucide-react";
+import { ChevronLeft, MoreVertical, RotateCcw } from "lucide-react";
 
 import { haptic, hapticsEnabled, setHapticsEnabled } from "@/lib/haptics";
 
@@ -26,20 +26,16 @@ import {
 
 function DangerActions({
   handleRestart,
-  handleUndo,
-  onChangeOvers,
-  backLink,
-  backLabel = "Back to matches",
-  showHaptics,
+  canRestart = true,
+  back,
+  children,
 }: {
   handleRestart: () => void;
-  handleUndo: () => void;
-  /** Adds a "Change overs" item. */
-  onChangeOvers?: () => void;
-  backLink: "/" | "/matches";
-  backLabel?: string;
-  /** Adds a haptics on/off switch (for scorers without a settings drawer). */
-  showHaptics?: boolean;
+  canRestart?: boolean;
+  /** A way out, for scorers without a back button. */
+  back?: { to: "/" | "/matches"; label: string };
+  /** More menu items, first in the list. */
+  children?: ReactNode;
 }) {
   const [confirmRestart, setConfirmRestart] = useState(false);
   const [haptics, setHaptics] = useState(true);
@@ -51,44 +47,40 @@ function DangerActions({
         <DropdownMenuTrigger
           render={
             <Button
-              name="danger-actions"
-              title="danger-actions"
+              title="More"
               aria-label="Match actions"
               size="icon"
-              variant="secondary"
+              variant="ghost"
             />
           }
         >
           <MoreVertical size={20} />
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className="w-48">
-          <DropdownMenuItem render={<Link to={backLink} />}>
-            <ChevronLeft /> {backLabel}
-          </DropdownMenuItem>
-          <DropdownMenuItem onClick={handleUndo}>
-            <Undo2 /> Undo last ball
-          </DropdownMenuItem>
-          {onChangeOvers && (
-            <DropdownMenuItem onClick={onChangeOvers}>
-              <Clock /> Change overs
+        <DropdownMenuContent align="end" className="w-56">
+          {back && (
+            <DropdownMenuItem render={<Link to={back.to} />}>
+              <ChevronLeft /> {back.label}
             </DropdownMenuItem>
           )}
-          {showHaptics && (
-            <DropdownMenuCheckboxItem
-              checked={haptics}
-              onCheckedChange={(on) => {
-                setHapticsEnabled(on);
-                setHaptics(on);
-                if (on) haptic("tap");
-              }}
-            >
-              <Smartphone /> Haptics
-            </DropdownMenuCheckboxItem>
+          {children}
+          <DropdownMenuCheckboxItem
+            checked={haptics}
+            onCheckedChange={(on) => {
+              setHapticsEnabled(on);
+              setHaptics(on);
+              if (on) haptic("tap");
+            }}
+          >
+            Vibrate on every ball
+          </DropdownMenuCheckboxItem>
+          {canRestart && (
+            <>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem variant="destructive" onClick={() => setConfirmRestart(true)}>
+                <RotateCcw /> Restart match
+              </DropdownMenuItem>
+            </>
           )}
-          <DropdownMenuSeparator />
-          <DropdownMenuItem variant="destructive" onClick={() => setConfirmRestart(true)}>
-            <RotateCcw /> Restart match
-          </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
 

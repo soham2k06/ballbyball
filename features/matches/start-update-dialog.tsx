@@ -38,11 +38,12 @@ import {
 import { Input } from "@/components/ui/input";
 import LoadingButton from "@/components/ui/loading-button";
 
+import BatFirst from "./bat-first";
 import OverPresets from "./over-presets";
 
 const STEPS = [
   { title: "Teams", description: "Pick two teams and set up the match." },
-  { title: "Batting first", description: "Choose which team bats first." },
+  { title: "Batting first", description: "Tap the team that bats first, or toss for it." },
   { title: "Overs", description: "How many overs does each side get?" },
 ] as const;
 const LAST_STEP = STEPS.length - 1;
@@ -76,6 +77,7 @@ function StartUpdateMatchDialog({
       name: "",
       teamIds: [],
       overs: 0,
+      batFirst: "",
       allowSinglePlayer: true,
       allowSharedPlayers: false,
     },
@@ -168,11 +170,10 @@ function StartUpdateMatchDialog({
     : teams;
   const batFirst = form.watch("batFirst");
 
-  // Default the batting side to the first picked team; drop it if that team is removed.
+  // Nobody bats first until it's picked or tossed for, or once that team is taken out.
   useEffect(() => {
-    if (watchedTeamIds.length && !watchedTeamIds.includes(batFirst ?? ""))
-      form.setValue("batFirst", watchedTeamIds[0], { shouldDirty: true });
-    if (!watchedTeamIds.length && batFirst) form.setValue("batFirst", "");
+    if (batFirst && !watchedTeamIds.includes(batFirst))
+      form.setValue("batFirst", "", { shouldDirty: true });
   }, [watchedTeamIds.join(","), batFirst]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const overs = form.watch("overs") || 0;
@@ -192,6 +193,10 @@ function StartUpdateMatchDialog({
       });
       return;
     }
+    if (step === 1 && !form.getValues("batFirst")) {
+      form.setError("batFirst", { message: "Pick who bats first, or toss for it." });
+      return;
+    }
     setStep((s) => Math.min(LAST_STEP, s + 1));
   }
 
@@ -207,7 +212,7 @@ function StartUpdateMatchDialog({
     >
       <DialogContent className="gap-0 p-0 sm:p-0">
         <DialogHeader className="border-b p-4">
-          <DialogTitle>{matchToUpdate ? "Edit match" : "Start a match"}</DialogTitle>
+          <DialogTitle>{matchToUpdate ? "Edit match" : "New match"}</DialogTitle>
           <DialogDescription>{stepMeta.description}</DialogDescription>
         </DialogHeader>
         <Form {...form}>
@@ -247,7 +252,7 @@ function StartUpdateMatchDialog({
                             </span>
                           </div>
                           {isTeamsFetching && !teams.length ? (
-                            <div className="flex items-center gap-2 rounded-lg bg-muted p-4 text-xs">
+                            <div className="flex items-center gap-2 rounded-xl bg-muted p-4 text-xs">
                               <Loader2 className="size-3 animate-spin" /> Loading teams
                             </div>
                           ) : (
@@ -274,7 +279,7 @@ function StartUpdateMatchDialog({
                                         aria-pressed={isSelected}
                                         onClick={() => toggle(team.id)}
                                         className={cn(
-                                          "flex w-full items-center gap-2 rounded-lg border p-2.5 text-left transition-colors",
+                                          "flex w-full items-center gap-2 rounded-xl border p-2.5 text-left transition-colors",
                                           isSelected
                                             ? "border-primary bg-primary/10 ring-1 ring-primary"
                                             : "hover:bg-muted",
@@ -340,7 +345,7 @@ function StartUpdateMatchDialog({
                     name="allowSinglePlayer"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel className="flex cursor-pointer flex-row items-start gap-3 space-y-0 rounded-lg border p-3 font-normal">
+                        <FormLabel className="flex cursor-pointer flex-row items-start gap-3 space-y-0 rounded-xl border p-3 font-normal">
                           <FormControl>
                             <Checkbox
                               checked={field.value}
@@ -365,7 +370,7 @@ function StartUpdateMatchDialog({
                       name="allowSharedPlayers"
                       render={({ field }) => (
                         <FormItem>
-                          <FormLabel className="flex cursor-pointer flex-row items-start gap-3 space-y-0 rounded-lg border p-3 font-normal">
+                          <FormLabel className="flex cursor-pointer flex-row items-start gap-3 space-y-0 rounded-xl border p-3 font-normal">
                             <FormControl>
                               <Checkbox
                                 checked={!!field.value}
@@ -392,7 +397,7 @@ function StartUpdateMatchDialog({
                   )}
 
                   {watchedTeamIds.length >= 2 && isDifferentPlayerLengthTeams && (
-                    <div className="flex gap-2 rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-sm">
+                    <div className="flex gap-2 rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 text-sm">
                       <AlertTriangle className="mt-0.5 size-4 shrink-0 text-amber-600" />
                       <p>The teams have a different number of players.</p>
                     </div>
@@ -406,34 +411,19 @@ function StartUpdateMatchDialog({
                   name="batFirst"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Batting first</FormLabel>
-                      <div className="grid grid-cols-2 gap-2">
-                        {selectedTeams.map((team) => {
-                          const isSelected = field.value === team.id;
-                          return (
-                            <button
-                              key={team.id}
-                              type="button"
-                              aria-pressed={isSelected}
-                              onClick={() => {
-                                field.onChange(team.id);
-                                setStep(2);
-                              }}
-                              className={cn(
-                                "flex min-w-0 flex-col items-center gap-1 rounded-lg border p-4 text-center transition-colors",
-                                isSelected
-                                  ? "border-primary bg-primary/10 ring-1 ring-primary"
-                                  : "hover:bg-muted",
-                              )}
-                            >
-                              <span className="w-full truncate font-semibold">{team.name}</span>
-                              <span className="text-xs text-muted-foreground">
-                                {isSelected ? "Bats first" : "Bowls first"}
-                              </span>
-                            </button>
-                          );
-                        })}
-                      </div>
+                      <BatFirst
+                        teams={selectedTeams}
+                        value={field.value}
+                        onToss={(id) => {
+                          form.clearErrors("batFirst");
+                          field.onChange(id);
+                        }}
+                        onPick={(id) => {
+                          form.clearErrors("batFirst");
+                          field.onChange(id);
+                          setStep(2);
+                        }}
+                      />
                       <FormMessage />
                     </FormItem>
                   )}
@@ -473,7 +463,7 @@ function StartUpdateMatchDialog({
                             type="number"
                             inputMode="numeric"
                             placeholder="Overs"
-                            className="text-center text-base font-semibold tabular-nums"
+                            className="text-center font-semibold tabular-nums"
                             {...field}
                             value={field.value || ""}
                             onChange={(e) => {
@@ -514,10 +504,8 @@ function StartUpdateMatchDialog({
                   <ChevronLeft className="size-4" />
                   Back
                 </Button>
-              ) : (
-                <span />
-              )}
-              {step === 0 && (
+              ) : null}
+              {step < LAST_STEP && (
                 <Button type="submit" className="max-sm:flex-1">
                   Continue
                 </Button>

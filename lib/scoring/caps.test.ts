@@ -69,6 +69,8 @@ describe("capHolders", () => {
     const events = capChanges(before, after, name);
     expect(events).toHaveLength(1);
     expect(events[0]).toMatchObject({ kind: "orange-cap", title: "PRIYA takes the orange cap" });
+    expect(events[0].description).toMatch(/^Most runs ever: /);
+    expect(capChanges(before, after, (id) => id, "this month")[0].description).toMatch(/^Most runs this month: /);
     expect(events[0].description).toBe("Most runs ever: 12, passing RAHUL");
     expect(capChanges(after, after, name)).toEqual([]);
   });

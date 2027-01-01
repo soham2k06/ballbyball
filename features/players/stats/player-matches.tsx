@@ -45,7 +45,7 @@ function Summary({
   isLoading?: boolean;
 }) {
   return (
-    <div className="rounded-lg bg-muted/60 px-2 py-1.5 text-center">
+    <div className="rounded-xl bg-muted/60 px-2 py-1.5 text-center">
       {isLoading ? (
         <div className="flex h-[22.5px] items-center justify-center">
           <Skeleton className="h-5 w-8" />

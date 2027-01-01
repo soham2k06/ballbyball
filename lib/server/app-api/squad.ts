@@ -6,11 +6,17 @@ import { createOrUpdateWithUniqueName } from "@/lib/server/auth";
 import { HttpError } from "@/lib/server/http";
 import { newPlayerCodes } from "@/lib/server/player-code";
 import { nextPlayerOrder } from "@/lib/server/player-order";
+import { loadSettings } from "@/lib/server/settings";
 import { assertOwned } from "@/lib/server/write-access";
 
 import { appEngine } from "./engine";
-import { matchIdsOf, savedMatches } from "./match-data";
-import { Created, uniqueNames, type AppRoute } from "./request";
+import { byPeriod, matchIdsOf, savedMatches } from "./match-data";
+import {
+  Created,
+  uniqueNames,
+  type AppRequest,
+  type AppRoute,
+} from "./request";
 
 const playerName = z.string().trim().min(1, "Name is required").max(60);
 const teamBody = z.object({
@@ -49,7 +55,11 @@ const rosterOf = (ids: string[]) => ({
 const captainOf = (t: { captain?: string | null; playerIds: string[] }) =>
   t.captain && t.playerIds.includes(t.captain) ? t.captain : null;
 
-async function teamRecords(userId: string, teamIds: string[]) {
+async function teamRecords(
+  userId: string,
+  teamIds: string[],
+  createdAt: ReturnType<AppRequest["dateRange"]>,
+) {
   const records = new Map(
     teamIds.map((id) => [id, { played: 0, won: 0, lost: 0, tied: 0 }]),
   );
@@ -57,6 +67,7 @@ async function teamRecords(userId: string, teamIds: string[]) {
   const matches = await savedMatches({
     userId,
     hasEnded: true,
+    createdAt,
     id: { in: await matchIdsOf(teamIds) },
   });
   for (const m of matches) {
@@ -228,6 +239,28 @@ export const squadRoutes: AppRoute[] = [
       );
     },
   ],
+  // What they won in each finished month or year, or overall, as the owner chose. Months are those of `zone`.
+  [
+    "GET",
+    "/players/:id/awards",
+    async (req) => {
+      const userId = await req.owner();
+      const id = req.id();
+      const [player, { capPeriod }, matches] = await Promise.all([
+        prisma.player.findFirst({
+          where: { id, userId },
+          select: { id: true },
+        }),
+        loadSettings(userId),
+        savedMatches({ userId }),
+      ]);
+      if (!player) throw notFound();
+      return appEngine.awards(
+        id,
+        byPeriod(matches, capPeriod, req.query("zone")),
+      );
+    },
+  ],
   [
     "GET",
     "/teams",
@@ -263,6 +296,7 @@ export const squadRoutes: AppRoute[] = [
           ? await teamRecords(
               userId,
               rows.map((t) => t.id),
+              req.dateRange(),
             )
           : null;
       return {

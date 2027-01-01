@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 
 import { createFileRoute, Link } from "@tanstack/react-router";
 
-import { ArrowRight, Menu, Share2, UserPlus, Users } from "lucide-react";
+import { ArrowRight, Share2, UserPlus, Users } from "lucide-react";
 
 import { faqs, guideSteps } from "@/lib/constants";
 import { cn } from "@/lib/utils";
@@ -66,7 +66,7 @@ const keys: { label: ReactNode; text: string; className?: string }[] = [
     text: "Runs taken without the bat. They don't count for the batter.",
   },
   {
-    label: <Menu className="size-5" aria-label="More" />,
+    label: "More",
     text: "Threes, fives, any other number up to nine, and swapping strike.",
   },
 ];
@@ -80,12 +80,12 @@ const afterMatch = [
   {
     Icon: Users,
     title: "Share your profile",
-    text: "Tap your photo, then Copy share link. Anyone with it can see your matches and stats, but not edit them.",
+    text: "Open You (your photo on a computer), then Copy share link. Anyone with it can see your matches and stats, but not edit them.",
   },
   {
     Icon: UserPlus,
     title: "Let others score",
-    text: "Tap your photo, then Scorers, and send the invite link. They can score and edit on your profile.",
+    text: "Open You (your photo on a computer), then Scorers, and send the invite link. They can score and edit on your profile.",
   },
 ];
 
@@ -108,17 +108,14 @@ function Guide() {
         <div className="relative mt-6 flex flex-wrap gap-3">
           <StartLink
             to="/players"
-            className={cn(buttonVariants({ size: "lg" }), "h-11")}
+            className={buttonVariants({ size: "lg" })}
           >
             Add players
           </StartLink>
           <Link
             to="/scorer"
             search={{ user }}
-            className={cn(
-              buttonVariants({ variant: "outline", size: "lg" }),
-              "h-11",
-            )}
+            className={buttonVariants({ variant: "outline", size: "lg" })}
           >
             Instant scoring
           </Link>
@@ -199,7 +196,7 @@ function Guide() {
             <div key={i} className="flex items-center gap-4 border-b py-4">
               <dt
                 className={cn(
-                  "flex h-12 w-20 shrink-0 items-center justify-center rounded-xl bg-secondary font-bold text-secondary-foreground",
+                  "flex h-12 w-20 shrink-0 items-center justify-center rounded-2xl bg-secondary font-bold text-secondary-foreground",
                   className,
                 )}
               >

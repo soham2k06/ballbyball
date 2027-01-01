@@ -3,8 +3,7 @@ const navItems = [
   { name: "Teams", href: "/teams" },
   { name: "Players", href: "/players" },
   { name: "Records", href: "/records" },
-  { name: "Rivalries", href: "/rivalries" },
-  { name: "Compare", href: "/players/compare" },
+  { name: "Versus", href: "/versus" },
   { name: "Instant Scoring", href: "/scorer" },
   { name: "Guide", href: "/guide" },
 ] as const;
@@ -55,7 +54,7 @@ const guideSteps = [
     notes: [
       "Strike changes by itself, and you're asked for a new bowler after each over.",
       "Tapped the wrong thing? Undo takes back the last ball. Tap again to go further.",
-      "Open Stats & Settings to change batters, bowler or squads mid-match.",
+      "Tap a batter or the bowler to change them. The three-dots menu has the rest, such as squads and overs.",
     ],
     href: "/matches",
     linkText: "Open your matches",

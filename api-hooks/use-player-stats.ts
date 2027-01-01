@@ -1,12 +1,13 @@
-import { playerStatsOf } from "@/lib/history";
+import { playerStatsOf, within, type HistoryFilter } from "@/lib/history";
 
 import { useHistory } from "./use-history";
 
 const NOT_FOUND = new Error("Player not found");
 
-export function usePlayerStats(id: string | undefined) {
+/** Over every match, unless a `filter` says which. */
+export function usePlayerStats(id: string | undefined, filter?: HistoryFilter) {
   const { data: history, isPending, isFetching, error } = useHistory({ enabled: !!id });
-  const data = (id && history && playerStatsOf(history, id)) || undefined;
+  const data = (id && history && playerStatsOf(filter ? within(history, filter) : history, id)) || undefined;
   // Someone just added may be missing only until the refresh on its way lands.
   const missing = !!id && !!history && !data;
   return {

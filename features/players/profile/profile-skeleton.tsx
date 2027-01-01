@@ -143,7 +143,7 @@ function Career({ kind }: { kind: "batting" | "bowling" }) {
         <div className="space-y-4">
           <SectionCard title="Progress over time">
             <div className="px-3 pt-3">
-              <div className="h-9 rounded-lg bg-muted" />
+              <div className="h-9 rounded-xl bg-muted" />
             </div>
             <MatchBarsSkeleton ticks />
           </SectionCard>

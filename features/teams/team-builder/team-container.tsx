@@ -43,7 +43,7 @@ export const TeamContainer = memo(function Team({
 }: TeamProps) {
   const accent = index === 0 ? "bg-primary" : "bg-amber-500";
   return (
-    <li className="flex min-w-0 flex-col overflow-hidden rounded-xl border bg-card">
+    <li className="flex min-w-0 flex-col overflow-hidden rounded-2xl border bg-card">
       <div className="flex items-center gap-1.5 border-b py-1.5 pl-2 pr-1.5">
         <span className={cn("size-2.5 shrink-0 rounded-full", accent)} />
         <Input

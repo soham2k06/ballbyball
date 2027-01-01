@@ -22,7 +22,7 @@ function OverPresets({ value, onPick, disabled, min = 1 }: OverPresetsProps) {
           aria-pressed={value === n}
           onClick={() => onPick(n)}
           className={cn(
-            "flex flex-col items-center rounded-lg border py-3 transition-colors disabled:pointer-events-none disabled:opacity-50",
+            "flex flex-col items-center rounded-xl border py-3 transition-colors disabled:pointer-events-none disabled:opacity-50",
             value === n ? "border-primary bg-primary/10 ring-1 ring-primary" : "hover:bg-muted",
           )}
         >

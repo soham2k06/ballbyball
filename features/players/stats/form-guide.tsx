@@ -61,7 +61,7 @@ export function FormGuide({
             type="button"
             onClick={onShowAll}
             // Taller than it looks, for an easy tap.
-            className="-my-2.5 flex h-10 items-center gap-0.5 rounded-md pl-3 text-sm font-medium text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="-my-2.5 flex h-10 items-center gap-0.5 rounded-full pl-3 text-sm font-medium text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             View all matches <ChevronRight className="size-4" />
           </button>
@@ -74,7 +74,7 @@ export function FormGuide({
               <li
                 key={i}
                 aria-hidden
-                className="flex flex-col items-center justify-center gap-0 rounded-lg bg-muted/60 px-1 pb-2.5 pt-2"
+                className="flex flex-col items-center justify-center gap-0 rounded-xl bg-muted/60 px-1 pb-2.5 pt-2"
               >
                 <span className="flex h-[17.5px] items-center">
                   <Skeleton className="h-3.5 w-7" />
@@ -86,7 +86,7 @@ export function FormGuide({
             ))
           : !recent.length ? (
               // As tall as a tile, so an empty form doesn't shrink what's around it.
-              <li className="col-span-5 flex h-[49.25px] items-center justify-center rounded-lg bg-muted/60 text-sm text-muted-foreground">
+              <li className="col-span-5 flex h-[49.25px] items-center justify-center rounded-xl bg-muted/60 text-sm text-muted-foreground">
                 No matches yet
               </li>
             ) : recent.map((m) => {
@@ -103,7 +103,7 @@ export function FormGuide({
                     title={`${m.name}${m.team ? ` (for ${m.team})` : ""} · ${m.winInfo}`}
                     aria-label={`${m.name}: ${m.winInfo}`}
                     className={cn(
-                      "relative flex h-full flex-col items-center justify-center overflow-hidden rounded-lg px-1 pb-2.5 pt-2 text-center tabular-nums transition-opacity active:opacity-70",
+                      "relative flex h-full flex-col items-center justify-center overflow-hidden rounded-xl px-1 pb-2.5 pt-2 text-center tabular-nums transition-opacity active:opacity-70",
                       TILE[rate(m)],
                     )}
                   >

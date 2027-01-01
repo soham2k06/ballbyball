@@ -1,39 +1,9 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, redirect } from "@tanstack/react-router";
 
-import { requireSessionOrShare } from "@/lib/auth/guards";
-
-import { CapsProvider } from "@/contexts/caps-context";
-
-import RivalriesList from "@/features/rivalries";
-
+/** Moved to /versus. Links shared from here keep working, with whoever they pointed at. */
 export const Route = createFileRoute("/_app/rivalries")({
-  head: () => ({
-    meta: [
-      { title: "Rivalries - Ballbyball" },
-      {
-        name: "description",
-        content: "Explore the biggest rivalries between your players.",
-      },
-    ],
-  }),
-  beforeLoad: requireSessionOrShare,
-  component: Rivalries,
+  beforeLoad: ({ search }) => {
+    const { all, ...rest } = search as Record<string, string | undefined>;
+    throw redirect({ to: "/versus", search: { ...rest, ...(all && { tab: "all" }) }, replace: true });
+  },
 });
-
-function Rivalries() {
-  return (
-    <div className="w-full">
-      <div className="mb-4">
-        <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
-          Rivalries
-        </h1>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Head-to-head records between batters and bowlers.
-        </p>
-      </div>
-      <CapsProvider>
-        <RivalriesList />
-      </CapsProvider>
-    </div>
-  );
-}

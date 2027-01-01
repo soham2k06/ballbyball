@@ -35,12 +35,12 @@ function Column({
   rows: { id: string; name: string; main: string; sub: string }[];
 }) {
   return (
-    <div className="min-w-0 py-2">
+    <div className="min-w-0 py-1.5">
       <ul aria-label={title}>
         {rows.map((r) => (
           <li
             key={r.id}
-            className="flex items-baseline justify-between gap-2 px-3 py-1.5 text-sm"
+            className="flex h-9 items-center justify-between gap-2 px-4 text-sm"
           >
             <span className="flex min-w-0 items-center gap-1">
               <PlayerName id={r.id} name={r.name} className="truncate" />
@@ -105,7 +105,7 @@ function InningsSummary({
           />
         </div>
       ) : (
-        <p className="px-3 py-6 text-center text-sm text-muted-foreground">
+        <p className="px-4 py-12 text-center text-sm text-muted-foreground">
           Yet to bat
         </p>
       )}

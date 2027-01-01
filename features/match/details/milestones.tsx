@@ -2,13 +2,10 @@ import { Fragment, useMemo, useState } from "react";
 
 import { Handshake, Star, Target } from "lucide-react";
 
-import { useRecords } from "@/api-hooks/use-records";
-import {
-  allTimeBests,
-  matchMilestones,
-  recordsBefore,
-  type MatchState,
-} from "@/lib/scoring";
+import { useHistory } from "@/api-hooks/use-history";
+import { CAP_PERIOD_TEXT } from "@/lib/cap-period";
+import { bestsAtTheTime } from "@/lib/history";
+import { matchMilestones, type MatchState } from "@/lib/scoring";
 import { cn } from "@/lib/utils";
 
 import CapBadge from "@/components/cap-badge";
@@ -44,14 +41,13 @@ function Milestones({
   nameOf: (id: string) => string;
 }) {
   const [showAll, setShowAll] = useState(false);
-  const { records } = useRecords({ matches: "all", date: null });
-  const bests = useMemo(
-    () => (records ? allTimeBests(recordsBefore(records, matchId)) : null),
-    [records, matchId],
-  );
+  const { data: history } = useHistory();
   const milestones = useMemo(
-    () => matchMilestones(state.innings, bests),
-    [state.innings, bests],
+    () =>
+      history
+        ? matchMilestones(state.innings, bestsAtTheTime(history, matchId), CAP_PERIOD_TEXT[history.capPeriod].then)
+        : matchMilestones(state.innings, null),
+    [state.innings, history, matchId],
   );
   if (!milestones.length) return null;
 
@@ -61,14 +57,8 @@ function Milestones({
         {(showAll ? milestones : milestones.slice(0, TOP)).map((m) => {
           const { icon: Icon, tone } = KIND[m.kind];
           return (
-            <li key={m.id} className="flex items-center gap-3 px-3 py-2.5">
-              <span
-                aria-hidden
-                className={cn(
-                  "flex size-8 shrink-0 items-center justify-center rounded-full",
-                  tone,
-                )}
-              >
+            <li key={m.id} className="flex min-h-14 items-center gap-3 px-4 py-2">
+              <span aria-hidden className={cn("flex size-8 shrink-0 items-center justify-center rounded-full", tone)}>
                 <Icon className="size-4" />
               </span>
               <div className="min-w-0 flex-1">
@@ -79,32 +69,24 @@ function Milestones({
                       <PlayerName id={id} name={nameOf(id)} />
                     </Fragment>
                   ))}
-                  {m.playerIds.length === 1 && (
-                    <CapBadge playerId={m.playerIds[0]} className="ml-1" />
-                  )}
+                  {m.playerIds.length === 1 && <CapBadge playerId={m.playerIds[0]} className="ml-1" />}
                 </p>
-                <p className="text-xs text-muted-foreground">
-                  {m.labels.join(" · ")}
-                </p>
+                <p className="text-xs text-muted-foreground">{m.labels.join(" · ")}</p>
               </div>
-              <span className="shrink-0 text-sm font-semibold tabular-nums">
-                {m.value}
-              </span>
+              <span className="shrink-0 text-sm font-semibold tabular-nums">{m.value}</span>
             </li>
           );
         })}
       </ul>
       {milestones.length > TOP && (
-        <div className="border-t p-1">
-          <Button
-            variant="ghost"
-            className="h-10 w-full"
-            aria-expanded={showAll}
-            onClick={() => setShowAll((v) => !v)}
-          >
-            {showAll ? "Show less" : `Show all ${milestones.length}`}
-          </Button>
-        </div>
+        <Button
+          variant="ghost"
+          className="h-11 w-full rounded-none border-t text-primary"
+          aria-expanded={showAll}
+          onClick={() => setShowAll((v) => !v)}
+        >
+          {showAll ? "Show less" : `Show all ${milestones.length}`}
+        </Button>
       )}
     </SectionCard>
   );

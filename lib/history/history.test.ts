@@ -3,6 +3,8 @@ import { describe, expect, it } from "vitest";
 import type { Ball } from "@/lib/scoring";
 
 import {
+  bestsAtTheTime,
+  bestsToBeat,
   HISTORY_VERSION,
   highlightsOf,
   packBalls,
@@ -10,6 +12,8 @@ import {
   playerMatchesOf,
   playerStatsOf,
   recordsOf,
+  rivalriesOf,
+  teamRecordsOf,
   unpackBalls,
   unpackHistory,
   type PackedHistory,
@@ -100,8 +104,38 @@ describe("history", () => {
     expect(playerStatsOf(history, "nobody")).toBeNull();
   });
 
+  it("adds up who faced whom over the matches that count, latest ball first", () => {
+    const pair = (matches: string) =>
+      rivalriesOf(history, { matches, date: null }).find((r) => r.batsmanId === "a1" && r.bowlerId === "b1");
+    expect(pair("all")).toMatchObject({ batsman: "A1", bowler: "B1", matches: 3, wickets: 3 });
+    expect(pair("1")).toMatchObject({ matches: 1, wickets: 1 });
+    expect(pair("all")!.recentBalls[0].wicket?.kind).toBe("CAUGHT");
+  });
+
   it("leaves the match on screen out of its own head-to-heads", () => {
     const [pair] = pairsBefore(history, "m9", ["a1"]);
     expect(pair).toMatchObject({ batsmanId: "a1", bowlerId: "b1", wickets: 2 });
+  });
+
+  it("counts only the owner's period, but personal bests from every match", () => {
+    const now = new Date();
+    const monthsAgo = (n: number) => new Date(now.getFullYear(), now.getMonth() - n, 1, 12).getTime();
+    const p = packed([3, 2, 1]);
+    p.capPeriod = "MONTH";
+    p.matches.forEach((m, i) => Object.assign(m, { at: monthsAgo(i), ended: true }));
+    const h = unpackHistory(p);
+    expect(pairsBefore(h, "new", ["a1"])[0].wickets).toBe(1);
+    expect(pairsBefore(h, "m3", ["a1"])).toEqual([]);
+    expect(bestsToBeat(h, "new").highestScore).toMatchObject({ playerId: "a1" });
+    // The only match this month is the one on screen.
+    expect(bestsToBeat(h, "m3").highestScore).toBeNull();
+    expect(bestsToBeat(h, "m3").playerScore.get("a1")).toBeGreaterThan(0);
+    // An older match is held against its own month.
+    expect(bestsAtTheTime(h, "m2").highestScore).toBeNull();
+    expect(bestsAtTheTime(h, "m2").playerScore.get("a1")).toBeGreaterThan(0);
+    expect(teamRecordsOf(h).get("A")?.played).toBe(1);
+    const all = unpackHistory({ ...p, capPeriod: "ALL" });
+    expect(teamRecordsOf(all).get("A")?.played).toBe(3);
+    expect(bestsAtTheTime(all, "m2").highestScore).toMatchObject({ playerId: "a1" });
   });
 });

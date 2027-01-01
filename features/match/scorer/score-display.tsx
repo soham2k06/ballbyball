@@ -18,11 +18,15 @@ interface ScoreDisplayProps {
   runRate: number;
   /** Batting side. */
   teamName?: string;
-  /** Small label on the right of the team name, e.g. "1st innings". */
+  /** After the team name, e.g. "1st innings". */
   label?: string;
-  /** Innings length in balls, shown as "1.5 / 5 ov". */
+  /** Beside the team name, e.g. whether everything is saved. */
+  status?: ReactNode;
+  /** Innings length in balls, shown as "1.5/5". */
   maxBalls?: number;
   chase?: ChaseInfo | null;
+  /** Each side's odds, under what's needed. */
+  winBar?: ReactNode;
   /** A line of context under the score, e.g. the projected total. */
   note?: ReactNode;
   /** Rendered under the score, e.g. the current over. */
@@ -40,34 +44,27 @@ function chaseText({ target, runsNeeded, ballsRemaining }: ChaseInfo) {
         : ballsRemaining <= 0
           ? `Fell short by ${runsNeeded}`
           : `Need ${runsNeeded} off ${ballsRemaining} ball${ballsRemaining === 1 ? "" : "s"}`,
-    detail: `Target ${target}${done ? "" : ` · RRR ${rrr}`}`,
+    detail: `Target ${target}${done ? "" : ` · ${rrr} an over`}`,
   };
 }
 
-function ChaseLine({ className, ...chase }: ChaseInfo & { className?: string }) {
+function ChaseLine(chase: ChaseInfo) {
   const { status, detail } = chaseText(chase);
   return (
-    <div
-      className={cn(
-        "mt-3 flex items-center justify-between gap-2 rounded-lg bg-primary/10 px-3 py-1.5 text-sm",
-        className,
-      )}
-    >
-      <span className="font-semibold text-primary">{status}</span>
-      <span className="shrink-0 tabular-nums text-muted-foreground">{detail}</span>
-    </div>
+    <p className="flex flex-wrap items-baseline justify-between gap-x-3">
+      <span className="text-lg font-bold">{status}</span>
+      <span className="text-xs text-board-muted">{detail}</span>
+    </p>
   );
 }
 
 /** Shared with the skeleton so the loading state always matches the real block. */
-export const SCORE_BLOCK = "rounded-2xl border bg-card p-3";
-export const TEAM_ROW = "mb-2 flex items-center justify-between gap-2";
-export const INNINGS_PILL =
-  "shrink-0 rounded-full bg-muted px-2 py-0.5 text-[11px] font-medium text-muted-foreground";
-export const SCORE_ROW = "flex items-end justify-between gap-4";
-export const OVER_ROW = "mt-3 border-t pt-3";
+const SCORE_BLOCK = "bleed board space-y-3 px-4 py-4 tabular-nums";
+const SCORE_ROW = "flex items-start justify-between gap-4";
+const BIG_SCORE = "text-[54px] font-black leading-[1.1] tracking-tight";
+const OVER_ROW = "border-t border-white/10 pt-3";
 
-/** The main score block: team, big score, overs, run rate and (optionally) the chase. */
+/** The board: whose innings, the big score, overs, run rate and (optionally) the chase. */
 function ScoreDisplay({
   runs,
   wickets,
@@ -75,59 +72,61 @@ function ScoreDisplay({
   runRate,
   teamName,
   label,
+  status,
   maxBalls,
   chase,
+  winBar,
   note,
   children,
   className,
 }: ScoreDisplayProps) {
   return (
-    <section className={cn(SCORE_BLOCK, className)}>
-      {(teamName || label) && (
-        <div className={TEAM_ROW}>
-          <p className="truncate text-sm font-semibold">{teamName}</p>
-          {label && (
-            <span className={INNINGS_PILL}>{label}</span>
-          )}
-        </div>
-      )}
+    <section aria-label="Score" className={cn(SCORE_BLOCK, className)}>
       <div className={SCORE_ROW}>
-        <p className="text-5xl font-bold leading-none tracking-tight tabular-nums">
-          {runs}
-          <span className="text-muted-foreground">/{wickets}</span>
-        </p>
-        <dl className="flex shrink-0 gap-5 text-right tabular-nums">
+        <div className="min-w-0">
+          {(teamName || label || status) && (
+            <p className="flex items-center gap-1.5 text-sm font-medium text-board-muted">
+              <span className="truncate">{[teamName, label].filter(Boolean).join(" · ")}</span>
+              {status}
+            </p>
+          )}
+          <p className={BIG_SCORE}>
+            {runs}
+            <span className="text-board-muted">/{wickets}</span>
+          </p>
+        </div>
+        <dl className="flex shrink-0 flex-col gap-1.5 text-right">
           <Stat label="Overs">
             {oversStr(totalBalls)}
-            {maxBalls ? <span className="text-sm font-normal text-muted-foreground">/{oversStr(maxBalls)}</span> : null}
+            {maxBalls ? `/${oversStr(maxBalls)}` : null}
           </Stat>
-          <Stat label="CRR">{round(runRate)}</Stat>
+          <Stat label="Run rate">{round(runRate)}</Stat>
         </dl>
       </div>
-      {chase && <ChaseLine {...chase} />}
-      {note && <div className="mt-2 truncate text-xs tabular-nums text-muted-foreground">{note}</div>}
+      {chase && (
+        <div className="space-y-1.5">
+          <ChaseLine {...chase} />
+          {winBar}
+        </div>
+      )}
+      {note && <div className="text-xs text-board-muted">{note}</div>}
       {children && <div className={OVER_ROW}>{children}</div>}
     </section>
   );
 }
 
-/**
- * Projected totals for the first innings, as a row of columns (total over rate)
- * so the current-rate figure and the "what if" rates read at a glance.
- */
+/** Projected totals for the first innings: at the current rate, and at two better ones. */
 export function ProjectionNote({ projections }: { projections: Projection[] }) {
   return (
-    <div className="flex items-center justify-between gap-3 rounded-lg bg-muted/60 px-3 py-1.5">
-      <span className="text-[11px] font-bold uppercase tracking-wide">Projected</span>
-      <ul className="flex gap-5 text-right">
+    <div className="flex flex-wrap items-center gap-2">
+      Projected
+      <ul className="flex gap-1.5">
         {projections.map((p) => (
-          <li key={p.rate} className="leading-tight">
-            <span
-              className={cn("block text-sm font-semibold", p.current ? "text-foreground" : "text-foreground/60")}
-            >
-              {p.runs}
-            </span>
-            <span className="text-[11px]">at {p.current ? round(p.rate) : p.rate}</span>
+          <li
+            key={p.rate}
+            className={cn("whitespace-nowrap rounded-full px-2 py-1", p.current ? "bg-white/20" : "bg-white/10")}
+          >
+            <span className="font-bold text-white">{p.runs}</span> {p.current ? "now" : `at ${p.rate}`}
           </li>
         ))}
       </ul>
@@ -138,101 +137,47 @@ export function ProjectionNote({ projections }: { projections: Projection[] }) {
 /** "Alpha were 42/3 at this stage · 4 runs ahead" during the chase. */
 export function StageNote({ team, runs, wickets, current }: { team: string; runs: number; wickets: number; current: number }) {
   const diff = current - runs;
+  const text = (n: number) => `${n} run${n === 1 ? "" : "s"}`;
   return (
     <>
-      {team} were <span className="font-semibold text-foreground">{runs}/{wickets}</span> at this stage
+      {team} were {runs}/{wickets} at this stage
       {" · "}
-      <span
-        className={cn(
-          "font-semibold",
-          diff > 0 ? "text-emerald-600 dark:text-emerald-400" : diff < 0 ? "text-rose-600 dark:text-rose-400" : "",
-        )}
-      >
-        {diff > 0 ? `${diff} runs ahead` : diff < 0 ? `${-diff} runs behind` : "same score"}
+      <span className={cn("font-bold", diff > 0 ? "text-emerald-300" : diff < 0 ? "text-red-300" : "text-white")}>
+        {diff > 0 ? `${text(diff)} ahead` : diff < 0 ? `${text(-diff)} behind` : "same score"}
       </span>
     </>
   );
 }
 
-export function Stat({ label, children }: { label: string; children: ReactNode }) {
+function Stat({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div className="space-y-1">
-      <dt className="text-[11px] font-bold uppercase tracking-wide text-muted-foreground">{label}</dt>
-      <dd className="text-lg font-semibold leading-none">{children}</dd>
+    <div className="flex flex-col-reverse">
+      <dt className="text-[11px] text-board-muted">{label}</dt>
+      <dd className="text-lg font-bold leading-tight">{children}</dd>
     </div>
   );
 }
 
 /** Balls of the over in progress, with empty slots for the ones still to come. */
-export function ThisOver({ balls }: { balls: BallView[] }) {
+export function ThisOver({ balls, over }: { balls: BallView[]; over: number }) {
   const slots = balls.length + Math.max(0, 6 - balls.filter(isLegal).length);
   const runs = balls.reduce((a, b) => a + teamRuns(b), 0);
   const wickets = balls.filter(isTeamWicket).length;
   return (
-    <div className="flex items-center gap-2" aria-label="This over">
-      <ul className="flex min-w-0 flex-1 gap-1 overflow-x-auto">
+    <div className="flex items-start justify-between gap-3" aria-label="This over">
+      <ul className="flex min-w-0 flex-wrap gap-1.5">
         {Array.from({ length: slots }, (_, i) => (
-          <BallSummary key={i} ball={balls[i]} size="sm" />
+          <BallSummary key={i} ball={balls[i]} size="sm" onBoard />
         ))}
       </ul>
-      <span className="shrink-0 text-right text-xs leading-tight tabular-nums text-muted-foreground">
-        <span className="block font-semibold text-foreground">
+      <p className="shrink-0 text-right text-xs leading-tight text-board-muted">
+        Over {over}
+        <span className="block text-base font-bold leading-tight text-white">
           {runs}
           {wickets > 0 && `/${wickets}`}
         </span>
-        this over
-      </span>
+      </p>
     </div>
-  );
-}
-
-/** Compact score for dialogs that cover the main score (e.g. the batter/bowler pickers). */
-export function ScoreStrip({
-  runs,
-  wickets,
-  totalBalls,
-  maxBalls,
-  runRate,
-  chase,
-  lastOver,
-}: Pick<ScoreDisplayProps, "runs" | "wickets" | "totalBalls" | "maxBalls" | "runRate" | "chase"> & {
-  /** Balls of the latest over, finished or in progress. */
-  lastOver: BallView[];
-}) {
-  const complete = lastOver.filter(isLegal).length === 6;
-  const overRuns = lastOver.reduce((a, b) => a + teamRuns(b), 0);
-  const overWickets = lastOver.filter(isTeamWicket).length;
-  return (
-    <section className="space-y-2 border-b bg-muted/40 px-4 py-2.5" aria-label="Score">
-      <div className="flex items-baseline justify-between gap-3 tabular-nums">
-        <p className="text-2xl font-bold leading-none tracking-tight">
-          {runs}
-          <span className="text-muted-foreground">/{wickets}</span>
-          <span className="ml-2 text-sm font-medium text-muted-foreground">
-            {oversStr(totalBalls)}
-            {maxBalls ? `/${oversStr(maxBalls)}` : ""} ov
-          </span>
-        </p>
-        <span className="shrink-0 text-xs font-medium text-muted-foreground">CRR {round(runRate)}</span>
-      </div>
-      {chase && <ChaseLine {...chase} className="mt-0 px-2.5 py-1 text-xs" />}
-      {lastOver.length > 0 && (
-        <div className="flex items-center gap-2">
-          <span className="shrink-0 text-[11px] font-bold uppercase tracking-wide text-muted-foreground">
-            {complete ? "Last over" : "This over"}
-          </span>
-          <ul className="flex min-w-0 flex-1 gap-1 overflow-x-auto">
-            {lastOver.map((b, i) => (
-              <BallSummary key={i} ball={b} size="xs" />
-            ))}
-          </ul>
-          <span className="shrink-0 text-xs font-semibold tabular-nums">
-            {overRuns}
-            {overWickets > 0 && `/${overWickets}`}
-          </span>
-        </div>
-      )}
-    </section>
   );
 }
 

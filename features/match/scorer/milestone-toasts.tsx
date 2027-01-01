@@ -46,7 +46,7 @@ function MilestoneToast({ events, onDismiss }: { events: Milestone[]; onDismiss:
       onClick={onDismiss}
       aria-label={`${head.title}. Tap to dismiss`}
       className={cn(
-        "flex w-full items-start gap-3 rounded-xl border border-l-4 bg-background px-4 py-3 text-left shadow-lg sm:w-[356px]",
+        "flex w-full items-start gap-3 rounded-2xl border border-l-4 bg-background px-4 py-3 text-left shadow-lg sm:w-[356px]",
         TONE[head.tone],
       )}
     >
@@ -86,13 +86,14 @@ export function showMilestones(events: Milestone[]) {
 
 /**
  * Live milestone toasts for the scorer: fires on each newly scored ball, never on
- * load or sync, and clears on undo. Also calls out a notable all-time rivalry when
+ * load or sync, and clears on undo. Also calls out a notable rivalry when
  * a batter is about to face a bowler for the first time in the match.
  */
 export function useMilestoneToasts({
   match,
   scorer,
   caps,
+  capNews,
   bests,
   enabled,
   nameOf,
@@ -101,7 +102,9 @@ export function useMilestoneToasts({
   scorer: Scorer;
   /** Current orange / purple cap holders (null while loading), to announce a change of hands. */
   caps: CapHolders | null;
-  /** All-time bests from before this match (null while loading), to announce records as they fall. */
+  /** What the caps and records count ("ever", "this month"), or null to say nothing about them. */
+  capNews: string | null;
+  /** Bests from before this match (null while loading), to announce records as they fall. */
   bests: AllTimeBests | null;
   enabled: boolean;
   nameOf: (id: string) => string;
@@ -139,17 +142,17 @@ export function useMilestoneToasts({
     const inn = inningsAt(state, ball.innings);
     if (!inn) return;
     // Super overs don't count towards anyone's records, so only the match's
-    // own innings can set all-time bests or move a cap.
+    // own innings can set records or move a cap.
     const superOver = isSuperOverInnings(ball.innings);
     const events = [
       ...detectMilestones(inn, ball.innings === state.current ? state.target : null, nameRef.current, historyMap),
-      ...(!superOver && capsBefore && caps ? capChanges(capsBefore, caps, nameRef.current) : []),
-      ...(!superOver && bests ? allTimeMilestones(bests, matchBalls(data.balls), nameRef.current) : []),
+      ...(!superOver && capNews && capsBefore && caps ? capChanges(capsBefore, caps, nameRef.current, capNews) : []),
+      ...(!superOver && bests ? allTimeMilestones(bests, matchBalls(data.balls), nameRef.current, capNews) : []),
     ].sort((a, b) => b.priority - a.priority);
     lastShown.current = { len, events };
     haptic(hapticForBall(ball, events.some((e) => e.tone === "celebrate" && e.priority >= 45)));
     if (events.length) showMilestones(events);
-  }, [data.balls, enabled, ready, state, historyMap, caps, bests]);
+  }, [data.balls, enabled, ready, state, historyMap, caps, capNews, bests]);
 
   // Rivalry call-out when a new striker/bowler pairing is set.
   const { strikerId, bowlerId } = data.lineup;

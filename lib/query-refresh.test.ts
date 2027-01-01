@@ -27,7 +27,6 @@ const KEYS = {
   match: queryKeys.matches.detail("m1"),
   history: queryKeys.history(null),
   form: [...queryKeys.players.performance, null],
-  rivalries: ["rivalries", null],
 };
 
 /** Names of the cached queries a refresh leaves out of date. */

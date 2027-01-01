@@ -99,12 +99,14 @@ const sixesHit = (balls: Ball[], id: string) => balls.filter((b) => b.batsmanId 
 
 /**
  * All-time records the last ball of `matchBalls` (the live match, both innings) set or
- * approached. Each fires once, on the ball that crosses the old best.
+ * approached. Each fires once, on the ball that crosses the old best. `period` says which matches
+ * `bests` covers ("this month"); with null, only personal bests are news.
  */
 export function allTimeMilestones(
   bests: AllTimeBests,
   matchBalls: Ball[],
   nameOf: (id: string) => string,
+  period: string | null = "ever",
 ): Milestone[] {
   const b = matchBalls.at(-1);
   if (!b || isRetirement(b)) return [];
@@ -135,7 +137,7 @@ export function allTimeMilestones(
           kind: "sixes-record",
           priority: 88,
           emoji: "🚀",
-          title: `${batter} has hit the most sixes ever!`,
+          title: `${batter} has hit the most sixes ${period}!`,
           description: `${mine} sixes in total. ${name} had ${leader.n}`,
           tone: "celebrate",
         });
@@ -180,7 +182,7 @@ export function allTimeMilestones(
         kind: "record-score",
         priority: 92,
         emoji: "👑",
-        title: "Highest score ever!",
+        title: `Highest score ${period}!`,
         description: `${batter} is on ${after}, beating ${oldBest(best.playerId, id, String(best.runs))}`,
         tone: "celebrate",
       });
@@ -203,7 +205,7 @@ export function allTimeMilestones(
         kind: "record-figures",
         priority: 90,
         emoji: "🎯",
-        title: "Best bowling figures ever!",
+        title: `Best bowling figures ${period}!`,
         description: `${bowler} has ${now.runs}/${now.wickets}, beating ${oldBest(best.playerId, id, `${best.runs}/${best.wickets}`)}`,
         tone: "celebrate",
       });
@@ -227,11 +229,13 @@ export function allTimeMilestones(
         kind: "record-over",
         priority: 80,
         emoji: "💸",
-        title: "Most expensive over ever!",
+        title: `Most expensive over ${period}!`,
         description: `${bowler} has conceded ${after} runs this over. Old record: ${best.runs}`,
         tone: "tease",
       });
   }
+
+  if (!period) out.length = 0;
 
   // Personal bests, unless the same ball already set the all-time record.
   {
