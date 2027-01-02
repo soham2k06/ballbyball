@@ -16,7 +16,7 @@ import type { TeamRecord } from "@/types";
 
 import { allAwards } from "./awards";
 import type { History, HistoryMatch } from "./format";
-import { insightsOf, playerMatches, playerStats } from "./player";
+import { insightsOf, onRoster, playerMatches, playerStats } from "./player";
 import { buildRecords } from "./records";
 
 export type { PlayerAward } from "./awards";
@@ -36,6 +36,8 @@ export interface HistoryFilter {
   /** A number, or "all" / null for every match. */
   matches: string | null;
   date: string | null;
+  /** The latest so many are this player's own, not everyone's. */
+  playerId?: string;
 }
 
 export function filterMatches({ matches }: History, filter: HistoryFilter): HistoryMatch[] {
@@ -44,7 +46,9 @@ export function filterMatches({ matches }: History, filter: HistoryFilter): Hist
     ? matches.filter((m) => m.createdAt >= range.from && m.createdAt <= range.to)
     : matches;
   const latest = parseInt(filter.matches ?? "");
-  return latest > 0 ? inRange.slice(0, latest) : inRange;
+  if (!(latest > 0)) return inRange;
+  const { playerId } = filter;
+  return (playerId ? inRange.filter((m) => onRoster(m, playerId)) : inRange).slice(0, latest);
 }
 
 /** The matches that count everywhere but on player profiles, by the owner's choice. */
@@ -53,7 +57,7 @@ export const currentFilter = (h: History, today = new Date()): HistoryFilter => 
   date: capPeriodDate(h.capPeriod, today),
 });
 
-const filterKey = (f: HistoryFilter) => `${f.matches ?? "all"}|${f.date ?? ""}`;
+const filterKey = (f: HistoryFilter) => `${f.matches ?? "all"}|${f.date ?? ""}|${f.playerId ?? ""}`;
 
 export const recordsOf = (h: History, filter: HistoryFilter) =>
   once(h, `records|${filterKey(filter)}`, () => buildRecords(filterMatches(h, filter)));

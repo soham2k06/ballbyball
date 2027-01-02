@@ -7,6 +7,7 @@ import { rankBy, careerBatting, careerBowling } from "@/lib/scoring";
 
 import CapBadge from "@/components/cap-badge";
 import { Initials } from "@/components/list-page";
+import SharedMark from "@/components/shared-mark";
 
 import { playedLine, winRate } from "./numbers";
 import { Blank } from "./stat-blocks";
@@ -39,6 +40,7 @@ function PlayerHero({
   matches,
   records,
   onShowMatches,
+  filter,
 }: {
   playerId: string;
   /** Undefined while loading. */
@@ -47,6 +49,8 @@ function PlayerHero({
   matches: PlayerMatches[];
   records: RecordType[] | undefined;
   onShowMatches: () => void;
+  /** Which matches the numbers are from. */
+  filter?: ReactNode;
 }) {
   const place = (total: (r: RecordType) => number) => {
     const rank = records && rankBy(records, playerId, total);
@@ -81,7 +85,14 @@ function PlayerHero({
             {data && <ChevronRight aria-hidden className="size-4 shrink-0" />}
           </button>
         </div>
+        <SharedMark className="self-start lg:hidden" />
       </div>
+      {filter && (
+        <div className="flex items-center justify-between gap-3 border-t py-2 pl-4 pr-3 text-sm text-muted-foreground">
+          Stats from
+          {filter}
+        </div>
+      )}
       <div className="grid grid-cols-3 divide-x border-t">
         <Tile
           label="Runs"

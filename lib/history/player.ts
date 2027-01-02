@@ -17,9 +17,9 @@ import { fielderOf } from "@/lib/scoring/rules";
 import type { PlayerInsightsResponse, PlayerMatches, PlayerStats } from "@/types";
 
 import type { History, HistoryMatch } from "./format";
-import { potmOf } from "./records";
+import { awardsOf } from "./records";
 
-const onRoster = (m: HistoryMatch, id: string) =>
+export const onRoster = (m: HistoryMatch, id: string) =>
   m.setup.teams.some((t) => t.playerIds.includes(id));
 
 /** Null when the profile has no such player. */
@@ -43,6 +43,7 @@ export function playerStats(history: History, id: string): PlayerStats | null {
   // On both rosters: one appearance per side, winning with one and losing with the other.
   const bothSides = matches.filter((m) => sharedPlayerIds(m.setup.teams).includes(id));
   const ended = matches.filter((m) => m.hasEnded);
+  const awards = ended.map(awardsOf);
   const matchesWon = ended.filter((m) => {
     const w = m.result?.winner;
     return (w === 0 || w === 1) && m.setup.teams[w].playerIds.includes(id);
@@ -90,7 +91,8 @@ export function playerStats(history: History, id: string): PlayerStats | null {
     fielding: careerFielding(id, fieldBalls),
     dismissals: careerDismissals(id, batBalls),
     matchesWon,
-    potm: ended.filter((m) => potmOf(m) === id).length,
+    potm: awards.filter((a) => a.potm === id).length,
+    fighter: awards.filter((a) => a.fighter === id).length,
     rivals: {
       nemesis: named(rivals.nemesis),
       favouriteBowler: named(rivals.favouriteBowler),

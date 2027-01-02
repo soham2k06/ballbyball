@@ -2,19 +2,21 @@ import { createFileRoute } from "@tanstack/react-router";
 
 import { battingLine, bowlingLine, inningsTotals, sharedPlayerIds } from "@/lib/scoring";
 import { errorResponse } from "@/lib/server/http";
+import { matchIdsWith } from "@/lib/server/squads";
 import { loadMatchesWithBalls } from "@/lib/server/records";
+import { getOwnerId } from "@/lib/server/user-ref";
 import type { PlayerMatches } from "@/types";
 
 export const Route = createFileRoute("/api/players/matches/$id")({
   server: {
     handlers: {
-      GET: async ({ params }) => {
+      GET: async ({ request: req, params }) => {
         try {
+          const userId = await getOwnerId(req);
           const { id } = params;
           const matches = await loadMatchesWithBalls({
-            matchTeams: {
-              some: { team: { teamPlayers: { some: { playerId: id } } } },
-            },
+            userId,
+            id: { in: await matchIdsWith(userId, id) },
           });
 
           // A player on both teams gets one row per side: batting from that side's

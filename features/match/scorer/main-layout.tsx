@@ -428,6 +428,7 @@ function ScorerLayout({ match, userRef, readOnly }: { match: MatchExtended; user
           match={match}
           battingId={inn.battingTeam.id}
           balls={balls}
+          innings={inn.index}
           lineup={lineup}
           onClose={() => setEditingSquads(false)}
         />

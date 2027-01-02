@@ -69,13 +69,13 @@ function leadersOf(rows: Row[], filter: HistoryFilter): Leader[] {
     RANKINGS.mvp(rows),
     { key: "mvp", label: "Most valuable player", about: "Points for runs, wickets, catches and wins" },
     (x) => ({ value: `${x.mvp.points} pts` }),
-    [col.pts, col.m, col.potm, col.perMatch, col.runs, col.wkts, col.fifties, col.hundreds, col.catches, col.won],
+    [col.pts, col.m, col.potm, col.perMatch, col.runs, col.wkts, col.thirties, col.fifties, col.hundreds, col.catches, col.won],
   );
   add(
     RANKINGS.orange(rows),
     { key: "runs", label: "Orange cap", icon: <Cap className="size-4 text-orange-500" strokeWidth={2.5} />, about: "Most runs" },
     (x) => ({ value: plural(x.bat.runs, "run"), detail: `SR ${Math.round(x.bat.strikeRate)}` }),
-    [col.runs, col.m, col.inn, col.hs, col.avg, col.sr, col.bf, col.fours, col.sixes, col.fifties, col.hundreds],
+    [col.runs, col.m, col.inn, col.hs, col.avg, col.sr, col.bf, col.fours, col.sixes, col.thirties, col.fifties, col.hundreds],
   );
   add(
     RANKINGS.purple(rows),
@@ -102,7 +102,7 @@ function leadersOf(rows: Row[], filter: HistoryFilter): Leader[] {
     RANKINGS.striker(rows),
     { key: "sr", label: "Super striker", about: `Best strike rate, at least ${strikerMinBalls(batters)} balls faced` },
     (x) => ({ value: `SR ${Math.round(x.bat.strikeRate)}`, detail: `${x.bat.balls} balls` }),
-    [col.sr, col.runs, col.bf, col.fours, col.sixes, col.boundary, col.avg, col.inn],
+    [col.sr, col.runs, col.bf, col.fours, col.sixes, col.boundary, col.avg, col.inn, col.thirties, col.fifties, col.hundreds],
   );
   add(
     ranked(
@@ -117,13 +117,13 @@ function leadersOf(rows: Row[], filter: HistoryFilter): Leader[] {
     RANKINGS.sixes(rows),
     { key: "6s", label: "Most sixes", about: "Most sixes" },
     (x) => ({ value: plural(x.bat.sixes, "six", "sixes") }),
-    [col.sixes, col.fours, col.runs, col.bf, col.sr, col.perSix, col.inn],
+    [col.sixes, col.fours, col.runs, col.bf, col.sr, col.perSix, col.inn, col.thirties, col.fifties, col.hundreds],
   );
   add(
     RANKINGS.fours(rows),
     { key: "4s", label: "Most fours", about: "Most fours" },
     (x) => ({ value: plural(x.bat.fours, "four") }),
-    [col.fours, col.sixes, col.runs, col.bf, col.sr, col.perFour, col.inn],
+    [col.fours, col.sixes, col.runs, col.bf, col.sr, col.perFour, col.inn, col.thirties, col.fifties, col.hundreds],
   );
 
   // Same qualifying idea as the super striker: 4+ overs, and a quarter of the busiest bowler's, in whole overs.
@@ -251,10 +251,28 @@ function Leaders({ rows, filter, isLoading }: { rows: Row[]; filter: HistoryFilt
   if (isLoading)
     return (
       <div className="space-y-3" aria-busy aria-label="Loading">
-        <div className="bleed board h-[150px]" />
+        <div className="bleed board h-[150px] p-4 sm:px-6 [&_.animate-pulse]:bg-white/15">
+          <Skeleton className="h-3 w-32" />
+          <div className="mt-3 flex justify-between">
+            <Skeleton className="h-6 w-36" />
+            <Skeleton className="h-6 w-24" />
+          </div>
+          <div className="mt-4 grid grid-cols-4 gap-2 border-t border-white/10 pt-4">
+            {[0, 1, 2, 3].map((i) => (
+              <div key={i} className="space-y-1.5">
+                <Skeleton className="h-4 w-8" />
+                <Skeleton className="h-3 w-12" />
+              </div>
+            ))}
+          </div>
+        </div>
         <div className={GRID}>
           {Array.from({ length: 10 }, (_, i) => (
-            <Skeleton key={i} className="h-[100px] rounded-2xl" />
+            <div key={i} className="h-[100px] rounded-2xl border bg-card px-3.5 py-3">
+              <Skeleton className="mt-1 h-3 w-20" />
+              <Skeleton className="mt-3 h-5 w-24" />
+              <Skeleton className="mt-3 h-3.5 w-16" />
+            </div>
           ))}
         </div>
       </div>

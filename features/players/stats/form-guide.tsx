@@ -3,6 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { ChevronRight, TrendingUp } from "lucide-react";
 
 import { usePlayerMatches } from "@/api-hooks/use-player-matches";
+import type { HistoryFilter } from "@/lib/history";
 import { getOverStr } from "@/lib/utils";
 import { cn } from "@/lib/utils";
 import { useUserRef } from "@/lib/hooks/use-user-ref";
@@ -37,17 +38,19 @@ const played = (m: PlayerMatches) =>
 /** Last few matches the player featured in, latest first. */
 export function FormGuide({
   playerId,
+  filter,
   onNavigate,
   onShowAll,
 }: {
   playerId: string;
+  filter?: HistoryFilter;
   /** Called when a match is opened, e.g. to close the dialog this is in. */
   onNavigate?: () => void;
   /** Adds a "View all matches" button beside the title. */
   onShowAll?: () => void;
 }) {
   const userRef = useUserRef();
-  const { data, isLoading } = usePlayerMatches(playerId);
+  const { data, isLoading } = usePlayerMatches(playerId, filter);
   const recent = (data ?? []).filter(played).slice(0, FORM_SIZE);
 
   return (

@@ -16,7 +16,7 @@ import { UpdatePlayerSchema } from "@/lib/validation/player";
 
 import AlertNote from "@/components/alert-note";
 import {
-  CardGridSkeleton,
+  ListSkeleton,
   ListEmpty,
   ListFooter,
   ListToolbar,
@@ -31,6 +31,7 @@ import AddMultiplePlayersDialog from "./add-multiple-player-dialog";
 import AddEditPlayerFormDialog from "./add-update-player-dialog";
 import PlayerCard from "./player-card";
 import PlayerMatches from "./stats/player-matches";
+import PlayerSkeleton from "./skeleton";
 
 const PAGE_SIZES = [10, 20, 50];
 const GRID = "bleed grid grid-cols-1 border-t sm:grid-cols-2 sm:gap-1.5 sm:border-t-0 md:grid-cols-3 lg:grid-cols-4";
@@ -252,10 +253,10 @@ function PlayerList({
         )}
 
         {(isLoading && !playerData.length) || sortLoading ? (
-          <CardGridSkeleton
+          <ListSkeleton
             count={Math.min(pageSize, 12)}
             className={GRID}
-            itemClassName="h-12 sm:!rounded-xl"
+            item={(i) => <PlayerSkeleton index={i} />}
           />
         ) : isEmpty && search ? (
           <NoResults query={search} onClear={() => setInputSearch("")} />

@@ -2,7 +2,7 @@ import { useState } from "react";
 
 import { Link } from "@tanstack/react-router";
 
-import { UserX } from "lucide-react";
+import { CalendarX, UserX } from "lucide-react";
 import { parseAsStringLiteral, useQueryState } from "nuqs";
 
 import { usePlayerInsights } from "@/api-hooks/use-player-insights";
@@ -12,10 +12,11 @@ import { useRecords } from "@/api-hooks/use-records";
 import { useUserRef } from "@/lib/hooks/use-user-ref";
 
 import { ListEmpty } from "@/components/list-page";
-import { buttonVariants } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 import PlayerMatches from "@/features/players/stats/player-matches";
+import { FilterButton, usePeriodFilter } from "@/features/records/period-filter";
 
 import BattingTab from "./batting-tab";
 import BowlingTab from "./bowling-tab";
@@ -35,11 +36,13 @@ function PlayerPage({ playerId }: { playerId: string }) {
     parseAsStringLiteral(TABS).withDefault("overview"),
   );
   const [showMatches, setShowMatches] = useState(false);
-  const { data, error } = usePlayerStats(playerId);
+  const period = usePeriodFilter({ career: true });
+  const filter = period.changed ? { ...period.filter, playerId } : undefined;
+  const { data, error } = usePlayerStats(playerId, filter);
   const { data: matches = [], isLoading: matchesLoading } =
-    usePlayerMatches(playerId);
-  const { data: insights } = usePlayerInsights(playerId);
-  const { records } = useRecords({ matches: "all", date: null });
+    usePlayerMatches(playerId, filter);
+  const { data: insights } = usePlayerInsights(playerId, filter);
+  const { records } = useRecords({ ...period.filter, playerId });
   const record = records?.find((r) => r.id === playerId);
   // No record once loaded means they never touched a ball, not that it's still coming.
   const balls = records && (record ?? { batBalls: [], bowlBalls: [] });
@@ -67,8 +70,10 @@ function PlayerPage({ playerId }: { playerId: string }) {
         playerId={playerId}
         data={ready ? data : undefined}
         matches={matches}
-        records={records}
+        // A place among everyone only means something over the same matches.
+        records={filter?.matches ? undefined : records}
         onShowMatches={() => setShowMatches(true)}
+        filter={<FilterButton {...period} className="h-9 max-w-[75%]" />}
       />
       <Tabs value={tab} onValueChange={(t) => setTab(t)}>
         <TabsList className="flex h-auto w-full justify-start overflow-x-auto overflow-y-hidden rounded-none border-b bg-transparent p-0">
@@ -86,6 +91,15 @@ function PlayerPage({ playerId }: { playerId: string }) {
           <TabsContent value={tab} className="mt-4">
             <TabSkeleton tab={tab} playerId={playerId} />
           </TabsContent>
+        ) : filter && !matches.length ? (
+          <TabsContent value={tab} className="mt-4">
+            <ListEmpty
+              icon={CalendarX}
+              title="No matches then"
+              description="They didn't play in that time."
+              action={<Button onClick={period.clear}>See all time</Button>}
+            />
+          </TabsContent>
         ) : (
           <>
             <TabsContent value="overview" className="mt-4">
@@ -95,6 +109,7 @@ function PlayerPage({ playerId }: { playerId: string }) {
                 matches={matches}
                 matchesLoading={matchesLoading}
                 userRef={userRef}
+                filter={filter}
                 onOpenTab={setTab}
                 onShowMatches={() => setShowMatches(true)}
               />
@@ -124,6 +139,7 @@ function PlayerPage({ playerId }: { playerId: string }) {
       </Tabs>
       <PlayerMatches
         playerId={showMatches ? playerId : undefined}
+        filter={filter}
         setPlayerMatchesOpen={(id) => setShowMatches(!!id)}
       />
     </div>

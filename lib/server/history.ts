@@ -1,6 +1,6 @@
 import prisma from "@/lib/db/prisma";
 import { HISTORY_VERSION, packBalls, type PackedHistory } from "@/lib/history/format";
-import type { Ball } from "@/lib/scoring";
+import { matchSquads, type Ball } from "@/lib/scoring";
 
 import { ballSelect } from "./match";
 import { loadSettings } from "./settings";
@@ -22,6 +22,7 @@ export async function loadHistory(userId: string): Promise<PackedHistory> {
         overs: true,
         hasEnded: true,
         allowSinglePlayer: true,
+        allowSharedPlayers: true,
       },
     }),
     prisma.team.findMany({ where: { userId }, select: { id: true, name: true } }),
@@ -34,7 +35,7 @@ export async function loadHistory(userId: string): Promise<PackedHistory> {
       where: { matchId: { in: matches.map((m) => m.id) } },
       // teams[0] bats first, ties broken by creation order.
       orderBy: [{ batFirst: "desc" }, { id: "asc" }],
-      select: { matchId: true, teamId: true },
+      select: { matchId: true, teamId: true, playerIds: true },
     }),
     prisma.teamPlayer.findMany({
       where: { teamId: { in: teams.map((t) => t.id) } },
@@ -49,9 +50,9 @@ export async function loadHistory(userId: string): Promise<PackedHistory> {
   const rosterOf = new Map<string, number[]>(teams.map((t) => [t.id, []]));
   for (const r of rosters)
     if (playerAt.has(r.playerId)) rosterOf.get(r.teamId)?.push(indexOf(r.playerId));
-  const sidesOf = new Map<string, number[]>(matches.map((m) => [m.id, []]));
+  const sidesOf = new Map<string, { team: number; saved: string[] }[]>(matches.map((m) => [m.id, []]));
   for (const s of sides)
-    if (teamAt.has(s.teamId)) sidesOf.get(s.matchId)?.push(teamAt.get(s.teamId)!);
+    if (teamAt.has(s.teamId)) sidesOf.get(s.matchId)?.push({ team: teamAt.get(s.teamId)!, saved: s.playerIds });
   const logOf = new Map<string, Ball[]>(matches.map((m) => [m.id, []]));
   for (const { matchId, ...b } of balls) logOf.get(matchId)?.push(b as Ball);
 
@@ -63,6 +64,14 @@ export async function loadHistory(userId: string): Promise<PackedHistory> {
     matches: matches.flatMap((m) => {
       const [first, second, ...more] = sidesOf.get(m.id)!;
       if (second === undefined || more.length) return [];
+      const log = logOf.get(m.id)!.sort((a, b) => a.seq - b.seq);
+      const rosters = [first, second].map((s) => rosterOf.get(teams[s.team].id)!);
+      const squads = matchSquads({
+        sides: [first, second].map((s, i) => ({ saved: s.saved, roster: rosters[i].map((p) => players[p].id) })),
+        balls: log,
+        hasEnded: m.hasEnded,
+        allowSharedPlayers: m.allowSharedPlayers,
+      }).map((ids) => ids.map(indexOf).filter((p) => p >= 0)) as [number[], number[]];
       return [
         {
           id: m.id,
@@ -71,11 +80,10 @@ export async function loadHistory(userId: string): Promise<PackedHistory> {
           overs: m.overs,
           ended: m.hasEnded,
           single: m.allowSinglePlayer,
-          teams: [first, second] as [number, number],
-          balls: packBalls(
-            logOf.get(m.id)!.sort((a, b) => a.seq - b.seq),
-            indexOf,
-          ),
+          teams: [first.team, second.team] as [number, number],
+          // Most matches were played by the teams as they are now.
+          ...(JSON.stringify(squads) !== JSON.stringify(rosters) && { squads }),
+          balls: packBalls(log, indexOf),
         },
       ];
     }),

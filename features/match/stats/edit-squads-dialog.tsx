@@ -3,9 +3,9 @@ import { useMemo, useState } from "react";
 import { Loader2, Plus, Search, X } from "lucide-react";
 import { toast } from "sonner";
 
+import { useUpdateMatchSquads } from "@/api-hooks/use-matches";
 import { useCreatePlayer, usePlayers } from "@/api-hooks/use-players";
-import { useTeams, useUpdateTeam } from "@/api-hooks/use-teams";
-import type { Ball, Lineup } from "@/lib/scoring";
+import { heldTo, type Ball, type Lineup } from "@/lib/scoring";
 import type { MatchExtended } from "@/types";
 
 import PlayerRow from "@/features/match/players-selection/player-row";
@@ -31,6 +31,8 @@ interface EditSquadsDialogProps {
   /** The side batting now, shown first. */
   battingId: string;
   balls: Ball[];
+  /** The innings being played. */
+  innings: number;
   lineup: Lineup;
   onClose: () => void;
 }
@@ -38,14 +40,11 @@ interface EditSquadsDialogProps {
 const sameIds = (a: string[], b: string[]) => a.length === b.length && a.every((id) => b.includes(id));
 
 /** Who's in each side of a match under way, as in the apps. Mount it fresh each time: it keeps the squads as they were when opened. */
-function EditSquadsDialog({ match, battingId, balls, lineup, onClose }: EditSquadsDialogProps) {
+function EditSquadsDialog({ match, battingId, balls, innings, lineup, onClose }: EditSquadsDialogProps) {
   const { players: everyone, isLoading: isFetching } = usePlayers();
   const isLoading = isFetching && !everyone.length;
   const { mutateAsync: createPlayer, isPending: isCreating } = useCreatePlayer();
-  const { mutateAsync: updateTeam, isPending: isSaving } = useUpdateTeam();
-
-  // Matches come without their captains, and saving a squad sets the captain too.
-  const { teams: saved, isFetched: captainsKnown } = useTeams();
+  const { mutateAsync: saveSquads, isPending: isSaving } = useUpdateMatchSquads();
 
   const [teams] = useState<Team[]>(match.teams);
   const [teamId, setTeamId] = useState(battingId);
@@ -58,38 +57,46 @@ function EditSquadsDialog({ match, battingId, balls, lineup, onClose }: EditSqua
   const team = teams.find((t) => t.id === teamId) ?? teams[0];
   const selected = squads[team.id];
 
-  // Taking out someone who has played would leave their balls without a player.
-  const played = useMemo(() => {
-    const ids = new Set([lineup.strikerId, lineup.nonStrikerId, lineup.bowlerId]);
-    for (const b of balls)
-      for (const id of [b.batsmanId, b.nonStrikerId, b.bowlerId, b.wicket?.playerOutId, b.wicket?.fielderId])
-        ids.add(id ?? null);
-    return ids;
-  }, [balls, lineup]);
+  // Whoever has played for this side stays in its squad, or their balls would have no player.
+  const played = useMemo(
+    () => new Set(heldTo(teams.indexOf(team), balls, lineup, innings)),
+    [balls, lineup, innings, teams, team],
+  );
+
+  const other = teams.find((t) => t.id !== team.id);
 
   const list = useMemo(() => {
     const start = new Set(team.players.map((p) => p.id));
-    const other = new Set(teams.filter((t) => t.id !== team.id).flatMap((t) => squads[t.id]));
+    const theirs = new Set(other ? squads[other.id] : []);
     const known = new Set(everyone.map((p) => p.id));
+    const extra = [...teams.flatMap((t) => t.players), ...added].filter((p) => !known.has(p.id));
+    const place = (id: string) => (start.has(id) ? 0 : theirs.has(id) ? 2 : 1);
     return (
-      [...everyone, ...[...team.players, ...added].filter((p) => !known.has(p.id))]
-        .filter((p) => match.allowSharedPlayers || start.has(p.id) || !other.has(p.id))
-        // The squad first, as it was when opened, so rows don't jump while tapping.
-        .sort((a, b) => Number(start.has(b.id)) - Number(start.has(a.id)))
+      [...new Map([...everyone, ...extra].map((p) => [p.id, p])).values()]
+        // The squad first, as it was when opened, so rows don't jump while tapping. The other side last.
+        .sort((a, b) => place(a.id) - place(b.id))
     );
-  }, [everyone, added, team, teams, squads, match.allowSharedPlayers]);
+  }, [everyone, added, team, teams, other, squads]);
 
   const q = query.trim().toLowerCase();
   const visible = q ? list.filter((p) => p.name.toLowerCase().includes(q)) : list;
   const exactMatch = [...everyone, ...added].some((p) => p.name.toLowerCase() === q);
   const isLocked = (id: string) => selected.includes(id) && played.has(id) && team.players.some((p) => p.id === id);
 
+  /** Picking someone from the other side moves them over. */
   function toggle(id: string) {
     if (isLocked(id)) return;
+    const joining = !selected.includes(id);
     setSquads((s) => ({
       ...s,
-      [team.id]: s[team.id].includes(id) ? s[team.id].filter((i) => i !== id) : [...s[team.id], id],
+      [team.id]: joining ? [...s[team.id], id] : s[team.id].filter((i) => i !== id),
+      ...(joining && other && { [other.id]: s[other.id].filter((i) => i !== id) }),
     }));
+  }
+
+  function tagOf(id: string) {
+    if (isLocked(id)) return "Played";
+    return other && squads[other.id].includes(id) ? `In ${other.name}` : undefined;
   }
 
   async function handleCreatePlayer() {
@@ -108,21 +115,16 @@ function EditSquadsDialog({ match, battingId, balls, lineup, onClose }: EditSqua
   async function handleSave() {
     const empty = teams.find((t) => !squads[t.id].length);
     if (empty) return toast.error(`Pick at least one player for ${empty.name}`);
+    const changed = teams.filter(
+      (t) =>
+        !sameIds(
+          squads[t.id],
+          t.players.map((p) => p.id),
+        ),
+    );
     try {
-      for (const t of teams) {
-        const playerIds = squads[t.id];
-        if (
-          sameIds(
-            playerIds,
-            t.players.map((p) => p.id),
-          )
-        )
-          continue;
-        const was = saved.find((x) => x.id === t.id);
-        if (!was) throw new Error("Team not loaded");
-        const captain = was.captain && playerIds.includes(was.captain) ? was.captain : null;
-        await updateTeam({ id: t.id, name: t.name, playerIds, captain });
-      }
+      if (changed.length)
+        await saveSquads({ id: match.id, teams: changed.map((t) => ({ id: t.id, playerIds: squads[t.id] })) });
       onClose();
     } catch {
       toast.error("Couldn't save the squads. Try again.");
@@ -204,7 +206,7 @@ function EditSquadsDialog({ match, battingId, balls, lineup, onClose }: EditSqua
                     name={player.name}
                     selected={selected.includes(player.id)}
                     disabled={isLocked(player.id)}
-                    tag={isLocked(player.id) ? "Played" : undefined}
+                    tag={tagOf(player.id)}
                     onClick={() => toggle(player.id)}
                   />
                 </li>
@@ -218,7 +220,7 @@ function EditSquadsDialog({ match, battingId, balls, lineup, onClose }: EditSqua
           <Button variant="secondary" className="w-full" onClick={onClose}>
             Cancel
           </Button>
-          <Button onClick={handleSave} disabled={isSaving || !captainsKnown} className="w-full">
+          <Button onClick={handleSave} disabled={isSaving} className="w-full">
             {isSaving ? <Loader2 className="size-4 animate-spin" /> : "Save"}
           </Button>
         </DialogFooter>

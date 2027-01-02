@@ -12,16 +12,17 @@ import { cn } from "@/lib/utils";
 import type { RivalriesResult } from "@/types";
 
 import { ListEmpty, NoResults, SearchInput } from "@/components/list-page";
+import SharedMark from "@/components/shared-mark";
 import TabBar from "@/components/tab-bar";
 import { Button } from "@/components/ui/button";
-import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent } from "@/components/ui/tabs";
 
-import { ALL_TIME, FilterButton, FilterChip, filterLabel, usePeriodFilter } from "@/features/records/period-filter";
+import { ALL_TIME, FilterButton, filterLabel, usePeriodFilter } from "@/features/records/period-filter";
 
 import Compare from "./compare";
 import PlayerPicker from "./player-picker";
 import RivalryCard from "./rivalry-card";
+import RivalrySkeleton from "./rivalry-skeleton";
 import { playerRef, usePlayerParam } from "./use-player-param";
 import { segmentClass, segmentsClass } from "@/components/ui/segments";
 
@@ -75,7 +76,7 @@ function Versus() {
         date: filter.date ?? ALL_TIME,
         matches: filter.matches,
       })}
-      scope={scope ? scope[0].toUpperCase() + scope.slice(1) : "All-time"}
+      scope={scope || "All-time"}
     />
   );
 
@@ -107,7 +108,7 @@ function Versus() {
   const skeletons = (n: number) => (
     <div className={GRID} aria-busy aria-label="Loading">
       {Array.from({ length: n }, (_, i) => (
-        <Skeleton key={i} className="bleed h-[236px] rounded-none sm:rounded-2xl" />
+        <RivalrySkeleton key={i} />
       ))}
     </div>
   );
@@ -122,13 +123,15 @@ function Versus() {
       }}
     >
       <div className="flex min-h-11 items-center justify-between gap-3">
-        <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Versus</h1>
+        <div className="flex items-center gap-2">
+          <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Versus</h1>
+          <SharedMark className="lg:hidden" />
+        </div>
         <FilterButton {...period} />
       </div>
       <div className="bleed mb-3 mt-2 border-b">
         <TabBar tabs={TABS} />
       </div>
-      <FilterChip {...period} />
 
       <TabsContent value="player" className="mt-0 space-y-3">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
@@ -193,7 +196,7 @@ function Versus() {
           />
         </div>
         {loading ? (
-          <Skeleton className="bleed h-[236px] rounded-none sm:rounded-2xl" />
+          <RivalrySkeleton />
         ) : duel ? (
           card(duel)
         ) : bat && bowl ? (

@@ -3,6 +3,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import prisma from "@/lib/db/prisma";
 import { playerInsights } from "@/lib/scoring";
 import { errorResponse, HttpError } from "@/lib/server/http";
+import { matchIdsWith } from "@/lib/server/squads";
 import { loadMatchesWithBalls } from "@/lib/server/records";
 import { getOwnerId } from "@/lib/server/user-ref";
 import type { PlayerInsightsResponse } from "@/types";
@@ -22,9 +23,7 @@ export const Route = createFileRoute("/api/players/insights/$id")({
 
           const matches = await loadMatchesWithBalls({
             userId,
-            matchTeams: {
-              some: { team: { teamPlayers: { some: { playerId: id } } } },
-            },
+            id: { in: await matchIdsWith(userId, id) },
           });
           const { partners, ...rest } = playerInsights(
             id,

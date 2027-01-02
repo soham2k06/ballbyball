@@ -4,19 +4,20 @@ import {
   type RecordBall,
 } from "@/lib/scoring";
 import { fielderOf } from "@/lib/scoring/rules";
-import { calcBestPerformance } from "@/lib/utils";
 import type { RecordType } from "@/types";
 
-import { matchPerformances } from "@/features/match/stats/performance";
+import { matchAwards } from "@/features/match/stats/performance";
 
 import type { HistoryMatch } from "./format";
 
-/** The player of the match's id, for a finished match (same pick as the match page). */
-export function potmOf(m: HistoryMatch): string | null {
-  if (!m.hasEnded || !m.result) return null;
-  const performances = matchPerformances(m, m.state, m.result);
-  return calcBestPerformance({ playersPerformance: performances })[0]?.playerId ?? null;
+/** Who won a finished match's two awards, by id (same picks as the match page). */
+export function awardsOf(m: HistoryMatch): { potm: string | null; fighter: string | null } {
+  if (!m.hasEnded || !m.result) return { potm: null, fighter: null };
+  const { potm, fighter } = matchAwards(m, m.state, m.result);
+  return { potm: potm?.playerId ?? null, fighter: fighter?.playerId ?? null };
 }
+
+export const potmOf = (m: HistoryMatch) => awardsOf(m).potm;
 
 /** Per-player record data across matches, used by the records pages. */
 export function buildRecords(matches: HistoryMatch[]): RecordType[] {

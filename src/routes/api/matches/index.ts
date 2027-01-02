@@ -3,7 +3,8 @@ import { createFileRoute } from "@tanstack/react-router";
 import prisma from "@/lib/db/prisma";
 import { assertOwned, getWriteAccess } from "@/lib/server/write-access";
 import { errorResponse, HttpError } from "@/lib/server/http";
-import { ballSelect, matchTeamsInclude } from "@/lib/server/match";
+import { ballSelect } from "@/lib/server/match";
+import { matchTeamsInclude, rostersOf, withSquads } from "@/lib/server/squads";
 import { createOrUpdateWithUniqueName } from "@/lib/server/auth";
 import { sharedPlayerIds } from "@/lib/scoring";
 import { createMatchSchema } from "@/lib/validation/match";
@@ -64,20 +65,11 @@ export const Route = createFileRoute("/api/matches/")({
           const scorerName = new Map(scorers.map((u) => [u.id, u.name?.split(" ")[0] ?? null]));
 
           // Same team shape as GET /api/matches/[id] (teams[0] bats first).
-          const result: MatchExtended[] = matches.map(
-            ({ matchTeams, ...rest }) => ({
-              ...rest,
-              teams: matchTeams.map(({ team, batFirst }) => ({
-                id: team.id,
-                name: team.name,
-                batFirst: !!batFirst,
-                players: team.teamPlayers.map((tp) => tp.player),
-                playerIds: team.teamPlayers.map((tp) => tp.player.id),
-              })),
-              ballEvents: rest.ballEvents as MatchExtended["ballEvents"],
-              scoredByName: rest.scoredById ? scorerName.get(rest.scoredById) : undefined,
-            }),
-          );
+          const result: MatchExtended[] = (await withSquads(matches)).map((m) => ({
+            ...m,
+            ballEvents: m.ballEvents as MatchExtended["ballEvents"],
+            scoredByName: m.scoredById ? scorerName.get(m.scoredById) : undefined,
+          }));
 
           return Response.json({ matches: result, count });
         } catch (err) {
@@ -96,15 +88,8 @@ export const Route = createFileRoute("/api/matches/")({
             parsed.data;
           await assertOwned("team", teamIds, userId);
           // Teams may share players only when the scorer said so.
-          const rosters = await prisma.teamPlayer.findMany({
-            where: { teamId: { in: teamIds } },
-            select: { teamId: true, playerId: true },
-          });
-          const shared = sharedPlayerIds(
-            teamIds.map((teamId) => ({
-              playerIds: rosters.filter((r) => r.teamId === teamId).map((r) => r.playerId),
-            })),
-          );
+          const rosters = await rostersOf(teamIds);
+          const shared = sharedPlayerIds([...rosters.values()].map((playerIds) => ({ playerIds })));
           if (shared.length && !parsed.data.allowSharedPlayers)
             throw new HttpError(400, "The teams share players: turn on shared players to continue");
           const newName = await createOrUpdateWithUniqueName(name, prisma.match, userId);
@@ -119,6 +104,7 @@ export const Route = createFileRoute("/api/matches/")({
                   data: teamIds.map((teamId) => ({
                     teamId,
                     batFirst: teamId === batFirst,
+                    playerIds: rosters.get(teamId),
                   })),
                 },
               },

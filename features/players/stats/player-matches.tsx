@@ -3,6 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { ChevronRight } from "lucide-react";
 
 import { usePlayerMatches } from "@/api-hooks/use-player-matches";
+import type { HistoryFilter } from "@/lib/history";
 import { useMediaQuery } from "@/lib/hooks/use-media-query";
 import { cn, getOverStr, round } from "@/lib/utils";
 import { useUserRef } from "@/lib/hooks/use-user-ref";
@@ -23,8 +24,12 @@ import {
 } from "@/components/ui/drawer";
 import { Skeleton } from "@/components/ui/skeleton";
 
+import { filterLabel } from "@/features/records/period-filter";
+
 interface PlayerMatchesProps {
   playerId: string | undefined;
+  /** Which of their matches; all of them without one. */
+  filter?: HistoryFilter;
   // eslint-disable-next-line no-unused-vars
   setPlayerMatchesOpen: (playerId: string | undefined) => void;
 }
@@ -232,12 +237,12 @@ export function MatchList({
 }
 
 const TITLE = "Matches";
-const DESCRIPTION = "Every match this player was part of.";
 
-function PlayerMatches({ playerId, setPlayerMatchesOpen }: PlayerMatchesProps) {
+function PlayerMatches({ playerId, filter, setPlayerMatchesOpen }: PlayerMatchesProps) {
+  const description = (filter && filterLabel(filter)) || "Every match this player was part of.";
   const userRef = useUserRef();
   const isMobile = useMediaQuery("(max-width: 640px)");
-  const { data = [], isLoading: isFetching } = usePlayerMatches(playerId);
+  const { data = [], isLoading: isFetching } = usePlayerMatches(playerId, filter);
   const onOpenChange = (open: boolean) =>
     !open && setPlayerMatchesOpen(undefined);
 
@@ -248,7 +253,7 @@ function PlayerMatches({ playerId, setPlayerMatchesOpen }: PlayerMatchesProps) {
           <DrawerHeader className="space-y-3 border-b px-4 pb-3 pt-3 text-left">
             <div>
               <DrawerTitle>{TITLE}</DrawerTitle>
-              <DrawerDescription>{DESCRIPTION}</DrawerDescription>
+              <DrawerDescription>{description}</DrawerDescription>
             </div>
             <SummaryRow data={data} isFetching={isFetching} />
           </DrawerHeader>
@@ -269,7 +274,7 @@ function PlayerMatches({ playerId, setPlayerMatchesOpen }: PlayerMatchesProps) {
         <DialogHeader className="space-y-3 border-b p-4">
           <div>
             <DialogTitle>{TITLE}</DialogTitle>
-            <DialogDescription>{DESCRIPTION}</DialogDescription>
+            <DialogDescription>{description}</DialogDescription>
           </div>
           <SummaryRow data={data} isFetching={isFetching} />
         </DialogHeader>

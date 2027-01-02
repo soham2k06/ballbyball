@@ -93,11 +93,12 @@ function Content({
           title="Overall"
           stats={
             loading
-              ? blankStats(["Matches", "Win rate", "POTM", "Catches"])
+              ? blankStats(["Matches", "Win rate", "POTM", "Fighter", "Catches"])
               : [
                   ["Matches", playedStr(data)],
                   ["Win rate", won === null ? "-" : `${won}%`],
                   ["POTM", data.potm],
+                  ["Fighter", data.fighter],
                   ["Catches", data.fielding.catches],
                 ]
           }

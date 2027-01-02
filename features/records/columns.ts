@@ -109,6 +109,7 @@ export const col = {
   dots: { key: "dots", label: "Dots", value: (x) => x.bowl.dots },
   dotRate: decimal({ key: "dotp", label: "Dot %", title: "share of balls bowled that were dots" }, dotRate, 0, "%"),
   maidens: { key: "md", label: "Mdns", title: "maidens", value: (x) => x.bowl.maidens },
+  extras: { key: "ex", label: "Extras", title: "wides, no-balls and byes bowled", low: true, value: (x) => x.bowl.extras },
   threes: { key: "3w", label: "3W", title: "3-wicket hauls", value: (x) => x.bowl.threeHauls },
   foursW: { key: "4w", label: "4W", title: "4-wicket hauls", value: (x) => x.bowl.fourHauls },
   fives: { key: "5w", label: "5W", title: "5-wicket hauls", value: (x) => x.bowl.fiveHauls },

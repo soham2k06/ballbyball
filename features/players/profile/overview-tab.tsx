@@ -10,6 +10,7 @@ import {
   Medal,
   Rocket,
   Star,
+  Swords,
   Target,
   Trophy,
   Zap,
@@ -17,7 +18,7 @@ import {
 } from "lucide-react";
 
 import { useHistory } from "@/api-hooks/use-history";
-import { playerAwardsOf } from "@/lib/history";
+import { playerAwardsOf, type HistoryFilter } from "@/lib/history";
 import { cn } from "@/lib/utils";
 import type { PlayerMatches, PlayerStats } from "@/types";
 
@@ -96,6 +97,7 @@ function Honours({ data }: { data: PlayerStats }) {
   const { batting: bat, bowling: bowl } = data;
   const all: [LucideIcon, string | null][] = [
     [Award, data.potm ? `${data.potm}× player of the match` : null],
+    [Swords, data.fighter ? `${data.fighter}× best fighter` : null],
     [Trophy, times(bat.centuries, "century", "centuries")],
     [Star, times(bat.fifties, "fifty", "fifties")],
     [Flame, times(bowl.hattricks, "hat-trick")],
@@ -142,12 +144,15 @@ function OverviewTab({
   userRef,
   onOpenTab,
   onShowMatches,
+  filter,
 }: {
   playerId: string;
   data: PlayerStats;
   matches: PlayerMatches[];
   matchesLoading: boolean;
   userRef: string | null;
+  /** Set when only some of their matches are showing. */
+  filter?: HistoryFilter;
   onOpenTab: (tab: "batting" | "bowling") => void;
   onShowMatches: () => void;
 }) {
@@ -155,7 +160,7 @@ function OverviewTab({
     <div className="space-y-4">
       <div className={MAIN_SIDE}>
         <div className="min-w-0 space-y-4">
-          <FormGuide playerId={playerId} />
+          <FormGuide playerId={playerId} filter={filter} />
           <div className={PAIR}>
             <SectionCard title="Batting">
               <Headline
@@ -219,7 +224,8 @@ function OverviewTab({
         </SectionCard>
       </div>
       {/* Last, as their height depends on what they've won: nothing below gets pushed. */}
-      <Awards key={playerId} playerId={playerId} />
+      {/* Won over whole months and years, whatever part of them is showing. */}
+      {!filter && <Awards key={playerId} playerId={playerId} />}
       <Honours data={data} />
     </div>
   );

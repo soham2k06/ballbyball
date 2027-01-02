@@ -2,14 +2,13 @@ import { useState } from "react";
 
 import { Link, useNavigate } from "@tanstack/react-router";
 
-import { Eye, Link2, LogOut, PenLine, Trophy, Users } from "lucide-react";
+import { Link2, LogOut, PenLine, Trophy, Users } from "lucide-react";
 
 import { signOut } from "@/lib/auth/client";
 import { useAppSession } from "@/lib/auth/use-session";
 import { navItems } from "@/lib/constants";
 import { abbreviateEntity, cn } from "@/lib/utils";
 import { useCollaborators } from "@/api-hooks/use-collaborators";
-import { useCanEdit } from "@/lib/hooks/use-can-edit";
 import { useCopyShareLink } from "@/lib/hooks/use-copy-share-link";
 import { useUserRef } from "@/lib/hooks/use-user-ref";
 
@@ -18,6 +17,7 @@ import DarkModeToggle from "./dark-mode-toggle";
 import GoogleButton from "./google-button";
 import Logo from "./logo";
 import NavItem from "./nav-item";
+import SharedMark from "./shared-mark";
 import { Avatar, AvatarFallback, AvatarImage } from "./ui/avatar";
 import {
   DropdownMenu,
@@ -40,15 +40,15 @@ function Nav({ landing = false }: NavProps) {
   const session = useAppSession();
   const userRef = useUserRef();
   const navigate = useNavigate();
-  const { isCollaborator } = useCanEdit();
   const { data: collab } = useCollaborators();
   const [scorersOpen, setScorersOpen] = useState(false);
   const [capsOpen, setCapsOpen] = useState(false);
 
   const copyLink = useCopyShareLink();
 
-  // On phones the bottom tabs do its job. It's only needed there to sign in, or to show whose profile this is.
-  const barOnPhones = landing || !session || !!userRef;
+  // On phones the bottom tabs do its job. It's only needed there to sign in.
+  // On a shared profile the pages carry the eye mark themselves, and the You tab has the sign in.
+  const barOnPhones = landing || (!session && !userRef);
 
   return (
     <>
@@ -81,14 +81,7 @@ function Nav({ landing = false }: NavProps) {
             <div className="max-lg:hidden">
               <DarkModeToggle />
             </div>
-            {userRef && (
-              <div
-                className="flex size-10 items-center justify-center rounded-full border bg-muted/40"
-                title={isCollaborator ? "Scoring on a shared profile" : "Read only"}
-              >
-                {isCollaborator ? <PenLine className="size-5" /> : <Eye className="size-5" />}
-              </div>
-            )}
+            <SharedMark className="size-10 [&_svg]:size-5" />
             {session ? (
               <DropdownMenu>
                 <DropdownMenuTrigger className="rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-ring max-lg:hidden">

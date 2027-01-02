@@ -32,3 +32,20 @@ export const updateMatchSchema = z.object({
 });
 
 export type UpdateMatchSchema = z.infer<typeof updateMatchSchema>;
+
+/** Who is on each side of one match; a side left out stays as it is. */
+export const matchSquadsSchema = z.object({
+  teams: z
+    .array(
+      z.object({
+        id: z.string(),
+        playerIds: z.array(z.string()).min(1, "Pick at least one player").max(100),
+        /** Left out: the team keeps the one it has. */
+        captain: z.string().nullish(),
+      }),
+    )
+    .min(1)
+    .max(2),
+});
+
+export type MatchSquadsSchema = z.infer<typeof matchSquadsSchema>;

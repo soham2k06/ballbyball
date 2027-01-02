@@ -7,6 +7,7 @@ import { useRecords } from "@/api-hooks/use-records";
 import { track } from "@/lib/analytics";
 
 import { ListEmpty } from "@/components/list-page";
+import SharedMark from "@/components/shared-mark";
 import TabBar from "@/components/tab-bar";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent } from "@/components/ui/tabs";
@@ -16,7 +17,7 @@ import { PlayerProfileProvider } from "@/features/players/profile/player-profile
 import { recordRows } from "./columns";
 import Highlights from "./highlights";
 import Leaders from "./leaders";
-import { FilterButton, FilterChip, usePeriodFilter } from "./period-filter";
+import { FilterButton, usePeriodFilter } from "./period-filter";
 import { BattingTable, BowlingTable, MvpTable } from "./tables";
 
 /** "runs" and "wickets" are from when the tabs were called that; shared links still use them. */
@@ -49,13 +50,15 @@ function RecordsList() {
         }}
       >
         <div className="flex items-center justify-between gap-3">
-          <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Records</h1>
+          <div className="flex items-center gap-2">
+            <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Records</h1>
+            <SharedMark className="lg:hidden" />
+          </div>
           <FilterButton {...period} />
         </div>
         <div className="bleed mb-3 mt-2 border-b">
           <TabBar tabs={TABS} />
         </div>
-        <FilterChip {...period} />
 
         {empty ? (
           <ListEmpty

@@ -2,6 +2,8 @@ import prisma from "@/lib/db/prisma";
 import type { Ball, Lineup, MatchSetup } from "@/lib/scoring";
 import { EMPTY_LINEUP } from "@/lib/scoring";
 
+import { matchTeamsInclude, withSquads } from "./squads";
+
 /** Fields of a ball sent to clients. */
 export const ballSelect = {
   seq: true,
@@ -20,23 +22,6 @@ export const ballSelect = {
  */
 export const matchInningsOnly = { innings: { lt: 2 } } as const;
 
-/** Teams ordered so that teams[0] bats first (ties broken by creation order). */
-export const matchTeamsInclude = {
-  orderBy: [{ batFirst: "desc" as const }, { id: "asc" as const }],
-  select: {
-    batFirst: true,
-    team: {
-      select: {
-        id: true,
-        name: true,
-        teamPlayers: {
-          select: { player: { select: { id: true, name: true } } },
-        },
-      },
-    },
-  },
-};
-
 export async function findMatch(id: string, userId: string) {
   const raw = await prisma.match.findFirst({
     where: { id, userId },
@@ -46,19 +31,11 @@ export async function findMatch(id: string, userId: string) {
     },
   });
   if (!raw) return null;
-  const { matchTeams, ballEvents, ...rest } = raw;
-  const teams = matchTeams.map(({ team, batFirst }) => ({
-    id: team.id,
-    name: team.name,
-    batFirst: !!batFirst,
-    players: team.teamPlayers.map((tp) => tp.player),
-    playerIds: team.teamPlayers.map((tp) => tp.player.id),
-  }));
+  const [match] = await withSquads([raw]);
   return {
-    ...rest,
-    lineup: (rest.lineup ?? EMPTY_LINEUP) as Lineup,
-    teams,
-    ballEvents: ballEvents as Ball[],
+    ...match,
+    lineup: (match.lineup ?? EMPTY_LINEUP) as Lineup,
+    ballEvents: match.ballEvents as Ball[],
   };
 }
 

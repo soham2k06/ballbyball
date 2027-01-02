@@ -91,8 +91,9 @@ export function BowlingTable({ rows, isLoading }: TableProps) {
             ],
           },
           {
-            className: "grid-cols-3 lg:grid-cols-8",
+            className: "grid-cols-4 lg:grid-cols-8",
             items: [
+              ["Extras", sum((x) => x.bowl.extras)],
               ["Catches", sum((x) => x.field.catches)],
               ["Run outs", sum((x) => x.field.runOuts)],
               ["Stumpings", sum((x) => x.field.stumpings)],
@@ -116,6 +117,7 @@ export function BowlingTable({ rows, isLoading }: TableProps) {
           col.bowlSr,
           col.dots,
           col.maidens,
+          col.extras,
           col.threes,
           col.foursW,
           col.fives,
@@ -143,6 +145,7 @@ export function MvpTable({ rows, isLoading }: TableProps) {
         col.perMatch,
         col.runs,
         col.wkts,
+        col.thirties,
         col.fifties,
         col.hundreds,
         col.catches,

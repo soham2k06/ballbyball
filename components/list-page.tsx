@@ -1,3 +1,5 @@
+import * as React from "react";
+
 import { Link } from "@tanstack/react-router";
 
 import { ArrowDownUp, Eye, Search, Users, X, type LucideIcon } from "lucide-react";
@@ -15,7 +17,6 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
-import { Skeleton } from "@/components/ui/skeleton";
 
 /** Title, one-line description and the page's primary actions. */
 export function ListPageHeader({
@@ -239,21 +240,22 @@ export function NoResults({ query, onClear }: { query: string; onClear: () => vo
   );
 }
 
-export function CardGridSkeleton({
+/** A list still loading. `item` draws one card, shaped like the real ones. */
+export function ListSkeleton({
   count,
   className,
-  itemClassName,
+  item,
 }: {
   count: number;
   className: string;
-  itemClassName: string;
+  item: (index: number) => React.ReactNode;
 }) {
   return (
-    <div className={className} aria-busy="true" aria-label="Loading">
-      {Array.from({ length: count }).map((_, i) => (
-        <Skeleton key={i} className={cn("w-full rounded-none sm:rounded-2xl", itemClassName)} />
+    <ul className={className} aria-busy="true" aria-label="Loading">
+      {Array.from({ length: count }, (_, i) => (
+        <React.Fragment key={i}>{item(i)}</React.Fragment>
       ))}
-    </div>
+    </ul>
   );
 }
 

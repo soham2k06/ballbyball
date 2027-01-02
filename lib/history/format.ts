@@ -45,6 +45,8 @@ export interface PackedMatch {
   single: boolean;
   /** Positions in `teams`; the first bats first. */
   teams: [number, number];
+  /** Who played for each side, when that isn't the team as it is now. Positions in `players`. */
+  squads?: [number[], number[]];
   /** All balls in order, BALL_SIZE numbers each. -1 is nobody. */
   balls: number[];
 }
@@ -158,11 +160,9 @@ export function unpackHistory(packed: PackedHistory): History {
   if (packed.v !== HISTORY_VERSION)
     throw new Error("BallByBall was updated. Reload the page.");
   const idAt = (i: number) => packed.players[i]?.[0] ?? "";
-  const teams = packed.teams.map((t) => ({
-    id: t.id,
-    name: t.name,
-    players: t.players.map((i) => ({ id: packed.players[i][0], name: packed.players[i][1] })),
-  }));
+  const named = (squad: number[]) =>
+    squad.map((i) => ({ id: packed.players[i][0], name: packed.players[i][1] }));
+  const teams = packed.teams.map((t) => ({ id: t.id, name: t.name, players: named(t.players) }));
   return {
     capPeriod: toCapPeriod(packed.capPeriod),
     players: new Map(packed.players),
@@ -174,7 +174,7 @@ export function unpackHistory(packed: PackedHistory): History {
         hasEnded: m.ended,
         overs: m.overs,
         allowSinglePlayer: m.single,
-        teams: m.teams.map((i) => teams[i]),
+        teams: m.teams.map((i, side) => (m.squads ? { ...teams[i], players: named(m.squads[side]) } : teams[i])),
         log: unpackBalls(m.balls, idAt),
       }),
     ),

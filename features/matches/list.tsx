@@ -18,7 +18,7 @@ import { UpdateMatchSchema } from "@/lib/validation/match";
 
 import AlertNote from "@/components/alert-note";
 import {
-  CardGridSkeleton,
+  ListSkeleton,
   ListEmpty,
   ListFooter,
   ListPageHeader,
@@ -33,6 +33,7 @@ import { buttonVariants } from "@/components/ui/button";
 import Match from "./match-card";
 import Start from "./start";
 import StartUpdateMatchDialog from "./start-update-dialog";
+import MatchSkeleton from "./skeleton";
 
 const PAGE_SIZES = [5, 10, 20, 50];
 const GRID = "bleed grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3";
@@ -160,10 +161,10 @@ function MatchList({ sharedName }: { sharedName?: string | null }) {
       )}
 
       {isLoading && !matches.length ? (
-        <CardGridSkeleton
+        <ListSkeleton
           count={Math.min(pageSize, 6)}
           className={GRID}
-          itemClassName="h-[240px]"
+          item={() => <MatchSkeleton />}
         />
       ) : isEmpty && search ? (
         <NoResults query={search} onClear={() => setInputSearch("")} />

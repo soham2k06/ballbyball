@@ -14,7 +14,6 @@ import {
 } from "@/lib/validation/team";
 import { OverlayStateProps } from "@/types";
 
-import AlertNote from "@/components/alert-note";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
   Dialog,
@@ -62,10 +61,8 @@ function AddUpdateTeamDialog({
     control,
     watch,
     reset,
-    formState: { isDirty, dirtyFields },
+    formState: { isDirty },
   } = form;
-
-  const [showAlert, setShowAlert] = useState<boolean>(false);
 
   const { mutate: createMutate, isPending: isCreating } = useCreateTeam();
   const { mutate: updateMutate, isPending: isUpdating } = useUpdateTeam();
@@ -103,11 +100,6 @@ function AddUpdateTeamDialog({
       return;
     }
 
-    if (teamToUpdate && dirtyFields.playerIds && teamToUpdate.matchId) {
-      setShowAlert(true);
-      return;
-    }
-
     handleSubmit(onSubmit)();
   }
 
@@ -134,7 +126,9 @@ function AddUpdateTeamDialog({
           <DialogHeader className="border-b p-4">
             <DialogTitle>{teamToUpdate ? "Edit team" : "Add team"}</DialogTitle>
             <DialogDescription>
-              Pick the players, then tap the crown to choose a captain.
+              {teamToUpdate
+                ? "Players can come and go. Matches already played keep the squads they had."
+                : "Pick the players, then tap the crown to choose a captain."}
             </DialogDescription>
           </DialogHeader>
           <Form {...form}>
@@ -263,15 +257,6 @@ function AddUpdateTeamDialog({
           </Form>
         </DialogContent>
       </Dialog>
-      <AlertNote
-        open={showAlert}
-        setOpen={setShowAlert}
-        onConfirm={() => {
-          setShowAlert(false);
-          handleSubmit(onSubmit)();
-        }}
-        content="We've noticed that you've changed the players. Replacing or removing existing players may lead to bugs if the match is still ongoing."
-      />
     </>
   );
 }

@@ -86,7 +86,7 @@ export const matchBalls = <T extends { innings: number }>(balls: T[]) =>
  * Team batting in an innings. In each super over the side that batted second
  * in the previous round bats first.
  */
-const battingIndex = (innings: number) => ((roundOf(innings) + (innings % 2)) % 2) as 0 | 1;
+export const battingIndex = (innings: number) => ((roundOf(innings) + (innings % 2)) % 2) as 0 | 1;
 
 function buildInnings(
   setup: MatchSetup,

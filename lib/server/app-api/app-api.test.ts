@@ -790,3 +790,203 @@ describe("app sign-in", () => {
     expect((await call("stranger", "GET", "/me")).status).toBe(200);
   });
 });
+
+describe("game-day changes", () => {
+  const who = "stranger"; // A profile with nothing else in it.
+  const NAMES = ["A1", "A2", "A3", "B1", "B2", "B3", "New"];
+  const id: Record<string, string> = {};
+  let teamA: string;
+  let teamB: string;
+  type Team = { id: string; players: { id: string; name: string }[] };
+
+  const at = (names: string[]) => names.map((n) => id[n]!);
+  const ball = (seq: number, innings: number, bat: string, non: string, bowl: string, runs = 1) => ({
+    seq, innings, batsmanId: id[bat], nonStrikerId: id[non], bowlerId: id[bowl], runs,
+  });
+  const start = async (name: string) =>
+    (
+      await call(who, "POST", "/matches", { name, overs: 1, teamIds: [teamA, teamB], batFirst: teamA })
+    ).body.id as string;
+  const score = (match: string, baseRevision: number, balls: { seq: number }[], lineup = {}) =>
+    call(who, "POST", `/matches/${match}/sync`, {
+      opId: randomBytes(8).toString("hex"), baseRevision, fromSeq: balls[0]?.seq ?? 0, balls, lineup,
+    });
+  const over = (innings: 0 | 1) =>
+    Array.from({ length: 6 }, (_, i) =>
+      innings ? ball(6 + i, 1, "B1", "B2", "A1", 0) : ball(i, 0, "A1", "A2", "B1", 2),
+    );
+  const names = (teams: Team[], team: string) =>
+    teams.find((t) => t.id === team)!.players.map((p) => p.name);
+  const squad = async (match: string, team: string) =>
+    names((await call(who, "GET", `/matches/${match}`)).body.teams, team);
+  const roster = async (team: string) => names((await call(who, "GET", "/teams")).body.teams, team);
+  const setRoster = (team: string, players: string[]) =>
+    call(who, "PATCH", `/teams/${team}`, { name: team === teamA ? "As" : "Bs", playerIds: at(players) });
+  /** As matches were stored before they had squads. */
+  const forget = (match: string) =>
+    prisma.$runCommandRaw({
+      update: "matchTeams",
+      updates: [{ q: { matchId: { $oid: match } }, u: { $unset: { playerIds: "" } }, multi: true }],
+    });
+  const webHistory = async () => {
+    const { loadHistory } = await import("@/lib/server/history");
+    const { unpackHistory } = await import("@/lib/history/format");
+    return unpackHistory(await loadHistory(people[who]!.id)).matches;
+  };
+
+  beforeAll(async () => {
+    if (!url) return;
+    const made = await call(who, "POST", "/players/multiple", { names: NAMES });
+    for (const p of made.body.players) id[p.name] = p.id;
+    const teams = await call(who, "POST", "/teams/multiple", {
+      teams: [
+        { name: "As", playerIds: at(["A1", "A2", "A3"]), captain: id.A1 },
+        { name: "Bs", playerIds: at(["B1", "B2", "B3"]) },
+      ],
+    });
+    [teamA, teamB] = teams.body.teams.map((t: { id: string }) => t.id);
+  });
+
+  it("leaves matches already played alone when a team changes", async () => {
+    const played = await start("Last week");
+    expect((await score(played, 0, [...over(0), ...over(1)])).body.hasEnded).toBe(true);
+    const old = await start("From before squads");
+    await score(old, 0, [...over(0), ...over(1)]);
+    await forget(old);
+    const before = (await call(who, "GET", "/records")).body;
+
+    expect((await setRoster(teamA, ["A3", "New"])).status).toBe(200);
+    for (const match of [played, old]) expect(await squad(match, teamA)).toEqual(["A1", "A2", "A3"]);
+    expect(await roster(teamA)).toEqual(["A3", "New"]);
+    expect((await call(who, "GET", "/records")).body).toEqual(before);
+    expect((await webHistory()).map((m) => m.teams[0].players.map((p) => p.name))).toEqual([
+      ["A1", "A2", "A3"],
+      ["A1", "A2", "A3"],
+    ]);
+    // No longer on any team, with everything they did still there.
+    const profile = (await call(who, "GET", `/players/${id.A1}/profile`)).body;
+    expect(profile.matches).toHaveLength(2);
+    await setRoster(teamA, ["A1", "A2", "A3"]);
+  });
+
+  it("repairs a match whose player was already taken off the team", async () => {
+    const match = await start("Today");
+    await score(match, 0, [ball(0, 0, "A1", "A2", "B1"), ball(1, 0, "A2", "A1", "B1")]);
+    await forget(match);
+    // What the server did until now: the roster replaced, and nothing else.
+    await prisma.teamPlayer.deleteMany({ where: { teamId: teamA, playerId: id.A1 } });
+    await prisma.teamPlayer.create({ data: { teamId: teamA, playerId: id.New! } });
+
+    const { teams } = (await call(who, "GET", `/matches/${match}`)).body;
+    expect(names(teams, teamA).sort()).toEqual(["A1", "A2", "A3", "New"]);
+    const { findMatch } = await import("@/lib/server/match");
+    const web = await findMatch(match, people[who]!.id);
+    expect(web!.teams[0].players.map((p) => p.name)).toContain("A1");
+    // And it can still be scored, with the one who left and the one who came.
+    expect((await score(match, 1, [ball(2, 0, "New", "A1", "B1")])).status).toBe(200);
+    await call(who, "DELETE", `/matches/${match}`);
+    await setRoster(teamA, ["A1", "A2", "A3"]);
+  });
+
+  it("takes someone joining and someone leaving during the match", async () => {
+    const match = await start("Joining");
+    const lineup = { strikerId: id.A1, nonStrikerId: id.A2, bowlerId: id.B1 };
+    await score(match, 0, [ball(0, 0, "A1", "A2", "B1")], lineup);
+    // A3 never turned up, and A1 is at the crease so stays whatever is sent.
+    const save = await call(who, "PATCH", `/matches/${match}/squads`, {
+      teams: [{ id: teamA, playerIds: at(["A2", "New"]) }],
+    });
+    expect(save.status).toBe(200);
+    expect((await squad(match, teamA)).sort()).toEqual(["A1", "A2", "New"]);
+    expect(await roster(teamA)).toEqual(["A2", "New"]);
+    expect(await squad(match, teamB)).toEqual(["B1", "B2", "B3"]);
+
+    // A1 left the team: a later change to this match doesn't put them back.
+    await call(who, "PATCH", `/matches/${match}/squads`, {
+      teams: [{ id: teamA, playerIds: [...at(["A1", "A2", "New", "A3"])] }],
+    });
+    expect(await roster(teamA)).toEqual(["A2", "New", "A3"]);
+    await call(who, "DELETE", `/matches/${match}`);
+    await setRoster(teamA, ["A1", "A2", "A3"]);
+  });
+
+  it("swaps players to level the sides, before and after they've played", async () => {
+    const match = await start("Swap");
+    const lineup = { strikerId: id.A1, nonStrikerId: id.A2, bowlerId: id.B1 };
+    await score(match, 0, [ball(0, 0, "A1", "A2", "B1")], lineup);
+    const next = await start("Next game");
+    const { status } = await call(who, "PATCH", `/matches/${match}/squads`, {
+      teams: [
+        { id: teamA, playerIds: at(["A1", "B3"]) },
+        { id: teamB, playerIds: at(["B1", "B2", "A3", "A2"]) },
+      ],
+    });
+    expect(status).toBe(200);
+    // A2 batted for the As, so counts for both here. A3 and B3 simply changed sides.
+    expect((await squad(match, teamA)).sort()).toEqual(["A1", "A2", "B3"]);
+    expect((await squad(match, teamB)).sort()).toEqual(["A2", "A3", "B1", "B2"]);
+    expect((await call(who, "GET", `/matches/${match}`)).body.allowSharedPlayers).toBe(true);
+    // The teams, and the game still to start, have them on one side only.
+    expect((await roster(teamA)).sort()).toEqual(["A1", "B3"]);
+    expect((await squad(next, teamA)).sort()).toEqual(["A1", "B3"]);
+    expect((await squad(next, teamB)).sort()).toEqual(["A2", "A3", "B1", "B2"]);
+    expect((await call(who, "GET", `/matches/${next}`)).body.allowSharedPlayers).toBe(false);
+
+    // A swap made by mistake can be undone, with A2 still at the crease for the As.
+    const put = (players: string[]) =>
+      call(who, "PATCH", `/matches/${match}/squads`, { teams: [{ id: teamB, playerIds: at(players) }] });
+    await put(["B1", "B2", "A3"]);
+    expect((await squad(match, teamB)).sort()).toEqual(["A3", "B1", "B2"]);
+    expect((await squad(match, teamA)).sort()).toEqual(["A1", "A2", "B3"]);
+    expect((await roster(teamA)).sort()).toEqual(["A1", "A2", "B3"]);
+    expect((await roster(teamB)).sort()).toEqual(["A3", "B1", "B2"]);
+  });
+
+  it("takes balls for someone swapped out on another phone, but not a stranger's player", async () => {
+    await setRoster(teamA, ["A1", "A2", "A3"]);
+    await setRoster(teamB, ["B1", "B2", "B3"]);
+    const match = await start("Offline");
+    await call(who, "PATCH", `/matches/${match}/squads`, { teams: [{ id: teamA, playerIds: at(["A1", "A2"]) }] });
+    expect((await score(match, 0, [ball(0, 0, "A3", "A1", "B1")])).status).toBe(200);
+    expect(await squad(match, teamA)).toContain("A3");
+    const foreign = { ...ball(1, 0, "A1", "A3", "B1"), batsmanId: newId() };
+    expect((await score(match, 1, [foreign])).status).toBe(400);
+    const edit = (body: object, by = who) => call(by, "PATCH", `/matches/${match}/squads`, body);
+    expect((await edit({ teams: [{ id: teamA, playerIds: [newId()] }] })).status).toBe(400);
+    expect((await edit({ teams: [{ id: teamA, playerIds: [] }] })).status).toBe(400);
+    expect((await edit({ teams: [{ id: newId(), playerIds: at(["A1"]) }] })).status).toBe(400);
+    expect((await edit({ teams: [{ id: teamA, playerIds: at(["A1"]) }] }, "helper")).status).toBe(404);
+  });
+
+  it("gives a player's page for a time, or for their own latest matches", async () => {
+    await setRoster(teamA, ["A1", "A2", "A3"]);
+    await setRoster(teamB, ["B1", "B2", "B3"]);
+    const played = await start("With A3");
+    await score(played, 0, [...over(0), ...over(1)]);
+    await setRoster(teamA, ["A1", "A2"]);
+    const without = await start("Without A3");
+    await score(without, 0, [...over(0), ...over(1)]);
+    const page = async (q: string) => (await call(who, "GET", `/players/${id.A3}/profile?${q}`)).body.matches.map((m: { name: string }) => m.name);
+    expect(await page("matches=1")).toEqual(["With A3"]);
+    expect(await page("to=2001-01-01T00:00:00Z")).toEqual([]);
+    expect(await page("from=2001-01-01T00:00:00Z")).toEqual(await page(""));
+    // B1 batted for the side that lost.
+    const records = (await call(who, "GET", "/records?matches=1")).body as { name: string; potm: number; fighter: number }[];
+    expect(records.filter((r) => r.potm).map((r) => r.name)).toEqual(["A1"]);
+    expect(records.filter((r) => r.fighter)).toHaveLength(1);
+  });
+
+  it("changes the captain with the squad, and drops one who leaves", async () => {
+    await setRoster(teamA, ["A1", "A2", "A3"]);
+    const match = await start("Captains");
+    const captain = async () => (await call(who, "GET", `/matches/${match}`)).body.teams.find((t: Team) => t.id === teamA).captain;
+    const save = (players: string[], captain?: string | null) =>
+      call(who, "PATCH", `/matches/${match}/squads`, { teams: [{ id: teamA, playerIds: at(players), captain }] });
+    await save(["A1", "A2", "A3"], id.A2);
+    expect(await captain()).toBe(id.A2);
+    await save(["A1", "A2"]);
+    expect(await captain()).toBe(id.A2);
+    await save(["A1", "A3"]);
+    expect(await captain()).toBe(null);
+  });
+});

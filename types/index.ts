@@ -97,6 +97,8 @@ type PlayerStats = {
   matchesWon: number;
   /** Player of the match awards. */
   potm: number;
+  /** Best fighter awards: the top of the losing side. */
+  fighter: number;
   /** Career head-to-head highlights; each is null when nothing stands out yet. */
   rivals?: {
     nemesis: RivalStat | null;

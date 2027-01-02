@@ -7,6 +7,7 @@ import { normalizeWicket, replay, type Ball } from "@/lib/scoring";
 import { getWriteAccess } from "@/lib/server/write-access";
 import { errorResponse, HttpError } from "@/lib/server/http";
 import { findMatch, setupOf } from "@/lib/server/match";
+import { admitPlayers } from "@/lib/server/squads";
 import { syncRequestSchema, type SyncResponse } from "@/lib/validation/sync";
 
 const conflict = (revision: number) =>
@@ -47,24 +48,16 @@ export const Route = createFileRoute("/api/matches/$id/sync")({
             if (b.seq !== fromSeq + i)
               throw new HttpError(400, "Ball sequence is not contiguous");
           });
-          const players = new Set(match.teams.flatMap((t) => t.playerIds));
-          const known = (pid?: string | null) => !pid || players.has(pid);
-          for (const b of balls)
-            if (
-              !known(b.batsmanId) ||
-              !known(b.bowlerId) ||
-              !known(b.nonStrikerId) ||
-              !known(b.wicket?.playerOutId) ||
-              !known(b.wicket?.fielderId)
-            )
-              throw new HttpError(400, "Unknown player in ball");
-          for (const pid of [
-            lineup.strikerId,
-            lineup.nonStrikerId,
-            lineup.bowlerId,
-          ])
-            if (!known(pid))
-              throw new HttpError(400, "Unknown player in lineup");
+          const named = [
+            ...balls.flatMap((b) => [
+              b.batsmanId,
+              b.nonStrikerId,
+              b.bowlerId,
+              b.wicket?.playerOutId,
+              b.wicket?.fielderId,
+            ]),
+            ...Object.values(lineup),
+          ];
 
           // Older clients may still send a bowler's own catch as plain "caught".
           for (const b of balls)
@@ -73,7 +66,8 @@ export const Route = createFileRoute("/api/matches/$id/sync")({
             ...match.ballEvents.slice(0, fromSeq),
             ...(balls as Ball[]),
           ];
-          const state = replay(setupOf(match), log);
+          const teams = await admitPlayers(match.teams, userId, named, log);
+          const state = replay(setupOf({ ...match, teams }), log);
           // Balls for an innings that can't be played yet (say, a super over of
           // a match that wasn't tied) would be silently dropped by replay().
           if (log.some((b) => b.innings > state.current))

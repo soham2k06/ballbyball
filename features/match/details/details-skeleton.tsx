@@ -16,12 +16,40 @@ function DetailsSkeleton() {
         </div>
       </MatchHeader>
       <div className={`${MATCH_PAGE} space-y-3`}>
-        <div className="bleed board h-[184px]" />
-        <div className={PAIR}>
-          <Skeleton className="bleed h-[97px] rounded-none sm:rounded-2xl" />
-          <Skeleton className="bleed h-[97px] rounded-none sm:rounded-2xl" />
+        {/* The scoreboard: both sides and where the game stands. */}
+        <div className="bleed board flex h-[184px] flex-col justify-between p-4 sm:px-6 [&_.animate-pulse]:bg-white/15">
+          {[0, 1].map((i) => (
+            <div key={i} className="flex items-center justify-between">
+              <Skeleton className="h-5 w-32" />
+              <Skeleton className="h-8 w-28" />
+            </div>
+          ))}
+          <div className="border-t border-white/10 pt-4">
+            <Skeleton className="h-4 w-48" />
+          </div>
         </div>
-        <Skeleton className="bleed h-[166px] rounded-none sm:rounded-2xl" />
+        {/* Player of the match and best fighter. */}
+        <div className={PAIR}>
+          {[0, 1].map((i) => (
+            <div key={i} className="bleed surface flex h-[97px] items-center gap-3 p-4">
+              <Skeleton className="size-11 rounded-full" />
+              <div className="space-y-2">
+                <Skeleton className="h-3 w-28" />
+                <Skeleton className="h-4 w-36" />
+                <Skeleton className="h-3 w-24" />
+              </div>
+            </div>
+          ))}
+        </div>
+        <div className="bleed surface h-[166px] space-y-4 p-4">
+          <Skeleton className="h-4 w-32" />
+          {[0, 1, 2].map((i) => (
+            <div key={i} className="flex justify-between">
+              <Skeleton className="h-4 w-36" />
+              <Skeleton className="h-4 w-20" />
+            </div>
+          ))}
+        </div>
       </div>
     </div>
   );

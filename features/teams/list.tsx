@@ -4,8 +4,10 @@ import { Link } from "@tanstack/react-router";
 
 import { Player } from "@prisma/client";
 import { useQueryClient } from "@tanstack/react-query";
+import axios from "axios";
 import { Users } from "lucide-react";
 import { useQueryState, parseAsInteger, parseAsString } from "nuqs";
+import { toast } from "sonner";
 
 import { useHistory } from "@/api-hooks/use-history";
 import { getTeamsQueryOptions } from "@/api-hooks/use-teams";
@@ -19,7 +21,7 @@ import AddTeam from "@/features/teams/add-team";
 
 import AlertNote from "@/components/alert-note";
 import {
-  CardGridSkeleton,
+  ListSkeleton,
   ListEmpty,
   ListFooter,
   ListToolbar,
@@ -35,6 +37,7 @@ import AddUpdateTeamDialog from "./add-update-team-dialog";
 import TeamBuilder from "./team-builder";
 import TeamCard from "./team-card";
 import TeamPlayers from "./team-players";
+import TeamSkeleton from "./skeleton";
 
 const PAGE_SIZES = [10, 20, 50];
 const GRID = "bleed grid grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4";
@@ -129,6 +132,8 @@ function TeamList({
   function handleDelete(id: string) {
     setTeamToDelete(id);
     deleteMutate(id, {
+      onError: (err) =>
+        toast.error((axios.isAxiosError(err) && err.response?.data?.error) || "Couldn't delete the team. Try again."),
       onSettled() {
         setTeamToDelete(undefined);
       },
@@ -176,10 +181,10 @@ function TeamList({
       )}
 
       {isLoading && !teams.length ? (
-        <CardGridSkeleton
+        <ListSkeleton
           count={Math.min(pageSize, 8)}
           className={GRID}
-          itemClassName="h-[116px]"
+          item={() => <TeamSkeleton />}
         />
       ) : isEmpty && search ? (
         <NoResults query={search} onClear={() => setInputSearch("")} />
@@ -250,7 +255,7 @@ function TeamList({
             setOpen={() =>
               setTeamToDelete(teamToDelete ? undefined : teamToDelete)
             }
-            content="Removing team may lead to bugs if the team is included in matches. Do you still want to continue?"
+            content="This removes the team for good. Teams that have played a match can't be removed."
             onConfirm={() => teamToDelete && handleDelete(teamToDelete)}
             isLoading={isPending}
           />

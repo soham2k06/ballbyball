@@ -12,9 +12,10 @@ import axios from "axios";
 import { useUserRef } from "@/lib/hooks/use-user-ref";
 import { withOwner } from "@/lib/owner-url";
 import { queryKeys } from "@/lib/query-keys";
-import { refreshAfterMatchChanged } from "@/lib/query-refresh";
+import { refreshAfterMatchChanged, refreshAfterTeamChanged } from "@/lib/query-refresh";
 import {
   CreateMatchSchema,
+  MatchSquadsSchema,
   UpdateMatchSchema,
 } from "@/lib/validation/match";
 import type { RevisionResponse } from "@/lib/validation/sync";
@@ -178,6 +179,19 @@ export function useUpdateMatch() {
       return data;
     },
     onSuccess: () => refreshAfterMatchChanged(qc),
+  });
+}
+
+/** Who is on each side of a match. Its teams change with it, so their lists refresh too. */
+export function useUpdateMatchSquads() {
+  const qc = useQueryClient();
+  const userRef = useUserRef();
+  return useMutation({
+    mutationFn: async ({ id, ...payload }: MatchSquadsSchema & { id: string }) => {
+      const { data } = await axios.patch(withOwner(`/api/matches/${id}/squads`, userRef), payload);
+      return data;
+    },
+    onSuccess: () => refreshAfterTeamChanged(qc),
   });
 }
 

@@ -32,7 +32,7 @@ export function Headline({
   className?: string;
 }) {
   return (
-    <dl className={cn("grid grid-cols-4 divide-x", className)}>
+    <dl className={cn("grid auto-cols-fr grid-flow-col divide-x", className)}>
       {stats.map(([label, value]) => (
         <div
           key={label}

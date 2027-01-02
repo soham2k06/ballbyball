@@ -7,6 +7,11 @@ import { HttpError } from "@/lib/server/http";
 import { newPlayerCodes } from "@/lib/server/player-code";
 import { nextPlayerOrder } from "@/lib/server/player-order";
 import { loadSettings } from "@/lib/server/settings";
+import {
+  assertNeverPlayed,
+  matchIdsWith,
+  saveTeam,
+} from "@/lib/server/squads";
 import { assertOwned } from "@/lib/server/write-access";
 
 import { appEngine } from "./engine";
@@ -228,15 +233,12 @@ export const squadRoutes: AppRoute[] = [
         }))
       )
         throw notFound();
-      const teams = await prisma.teamPlayer.findMany({
-        where: { playerId: id },
-        select: { teamId: true },
-      });
-      const matchIds = await matchIdsOf(teams.map((t) => t.teamId));
-      return appEngine.profile(
-        id,
-        await savedMatches({ userId, id: { in: matchIds } }),
-      );
+      const matchIds = await matchIdsWith(userId, id);
+      const matches = await savedMatches({ userId, id: { in: matchIds }, createdAt: req.dateRange() });
+      // The latest so many they were picked for, whoever else has played since.
+      const latest = Math.trunc(Number(req.query("matches")));
+      const theirs = matches.filter((m) => m.setup.teams.some((t) => t.playerIds.includes(id)));
+      return appEngine.profile(id, latest > 0 ? theirs.slice(0, latest) : theirs);
     },
   ],
   // What they won in each finished month or year, or overall, as the owner chose. Months are those of `zone`.
@@ -384,17 +386,11 @@ export const squadRoutes: AppRoute[] = [
         userId,
         id,
       );
-      await prisma.$transaction([
-        prisma.teamPlayer.deleteMany({ where: { teamId: id } }),
-        prisma.team.update({
-          where: { id },
-          data: {
-            name,
-            captain: captainOf(body),
-            teamPlayers: rosterOf(body.playerIds),
-          },
-        }),
-      ]);
+      await saveTeam(id, {
+        name,
+        captain: captainOf(body),
+        playerIds: body.playerIds,
+      });
       return { name };
     },
   ],
@@ -411,16 +407,7 @@ export const squadRoutes: AppRoute[] = [
         }))
       )
         throw notFound();
-      if (
-        await prisma.matchTeam.findFirst({
-          where: { teamId: id },
-          select: { id: true },
-        })
-      )
-        throw new HttpError(
-          409,
-          "This team has played matches and can't be deleted.",
-        );
+      await assertNeverPlayed(id);
       await prisma.$transaction([
         prisma.teamPlayer.deleteMany({ where: { teamId: id } }),
         prisma.team.delete({ where: { id } }),

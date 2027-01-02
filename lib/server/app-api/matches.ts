@@ -12,11 +12,13 @@ import {
 import { createOrUpdateWithUniqueName } from "@/lib/server/auth";
 import { HttpError } from "@/lib/server/http";
 import { ballSelect, matchInningsOnly, setupOf } from "@/lib/server/match";
+import { admitPlayers, rostersOf, saveMatchSquads } from "@/lib/server/squads";
 import { assertOwned } from "@/lib/server/write-access";
+import { matchSquadsSchema } from "@/lib/validation/match";
 import { lineupSchema, syncRequestSchema } from "@/lib/validation/sync";
 
 import { appEngine, type SavedMatch } from "./engine";
-import { appMatchInclude, savedMatches, toAppMatch } from "./match-data";
+import { appMatchInclude, savedMatches, toAppMatches } from "./match-data";
 import { Created, type AppRequest, type AppRoute } from "./request";
 
 const name = z.string().trim().min(1, "Name is required").max(100);
@@ -56,17 +58,8 @@ const syncBody = syncRequestSchema.extend({
 const SHARED = "The teams share players: turn on shared players to continue";
 const ALL = 2 ** 31 - 1;
 
-async function sharedBetween(ids: string[]) {
-  const rosters = await prisma.teamPlayer.findMany({
-    where: { teamId: { in: ids } },
-    select: { teamId: true, playerId: true },
-  });
-  return sharedPlayerIds(
-    ids.map((id) => ({
-      playerIds: rosters.filter((r) => r.teamId === id).map((r) => r.playerId),
-    })),
-  );
-}
+const sharedIn = (rosters: Map<string, string[]>) =>
+  sharedPlayerIds([...rosters.values()].map((playerIds) => ({ playerIds })));
 
 async function findAppMatch(id: string, userId: string) {
   const row = await prisma.match.findFirst({
@@ -74,7 +67,7 @@ async function findAppMatch(id: string, userId: string) {
     include: appMatchInclude,
   });
   if (!row) throw new HttpError(404, "Not found");
-  return { lastOpId: row.lastOpId, match: toAppMatch(row) };
+  return { lastOpId: row.lastOpId, match: (await toAppMatches([row]))[0] };
 }
 
 /** Which matches records cover: `from` and `to`, or the latest `matches`. */
@@ -98,6 +91,7 @@ async function updateMatch(req: AppRequest) {
   const batFirst = body.batFirst ?? first;
   const sidesChange =
     batFirst !== first || ids.some((t) => !current.includes(t));
+  let rosters = new Map<string, string[]>();
   let shared = match.teams.length === 2 ? sharedPlayerIds(match.teams) : [];
   if (sidesChange) {
     // Swapping sides under balls already bowled would hand them to the wrong team.
@@ -109,7 +103,8 @@ async function updateMatch(req: AppRequest) {
     if (!batFirst || !ids.includes(batFirst))
       throw new HttpError(400, "Pick who bats first");
     await assertOwned("team", ids, userId);
-    shared = await sharedBetween(ids);
+    rosters = await rostersOf(ids);
+    shared = sharedIn(rosters);
   }
   if (
     shared.length &&
@@ -172,6 +167,7 @@ async function updateMatch(req: AppRequest) {
         matchId: id,
         teamId,
         batFirst: teamId === batFirst,
+        playerIds: rosters.get(teamId),
       })),
     });
   });
@@ -201,7 +197,6 @@ async function sync(req: AppRequest) {
     throw new HttpError(400, "Gap in ball sequence");
   if (balls.some((b, i) => b.seq !== fromSeq + i))
     throw new HttpError(400, "Ball sequence is not contiguous");
-  const roster = new Set(match.teams.flatMap((t) => t.playerIds));
   const named = [
     ...balls.flatMap((b) => [
       b.batsmanId,
@@ -212,9 +207,6 @@ async function sync(req: AppRequest) {
     ]),
     ...Object.values(lineup),
   ];
-  if (named.some((p) => p && !roster.has(p)))
-    throw new HttpError(400, "Unknown player");
-
   const added = balls.map((b) => ({
     ...b,
     nonStrikerId: b.nonStrikerId ?? null,
@@ -222,7 +214,8 @@ async function sync(req: AppRequest) {
     wicket: b.wicket ? normalizeWicket(b.wicket, b.bowlerId) : null,
   })) as Ball[];
   const log = [...match.ballEvents.slice(0, fromSeq), ...added];
-  const state = replay(setupOf(match), log);
+  const teams = await admitPlayers(match.teams, userId, named, log);
+  const state = replay(setupOf({ ...match, teams }), log);
   // Balls for an innings that can't be played yet would silently vanish from the score.
   if (log.some((b) => b.innings > state.current))
     throw new HttpError(400, "Ball is in an innings that isn't being played");
@@ -375,6 +368,7 @@ export const matchRoutes: AppRoute[] = [
         }),
         prisma.match.count({ where }),
       ]);
+      const matches = await toAppMatches(rows);
       // Only when someone else scored it, so the owner can see who.
       const scorerIds = rows.flatMap((m) =>
         m.scoredById && m.scoredById !== userId ? [m.scoredById] : [],
@@ -388,8 +382,8 @@ export const matchRoutes: AppRoute[] = [
       );
       return {
         count,
-        matches: rows.map((m) => ({
-          ...toAppMatch(m),
+        matches: matches.map((m) => ({
+          ...m,
           scoredByName: firstName.get(m.scoredById ?? "") ?? null,
         })),
       };
@@ -404,7 +398,8 @@ export const matchRoutes: AppRoute[] = [
       if (!body.teamIds.includes(body.batFirst))
         throw new HttpError(400, "Pick who bats first");
       await assertOwned("team", body.teamIds, userId);
-      const shared = await sharedBetween(body.teamIds);
+      const rosters = await rostersOf(body.teamIds);
+      const shared = sharedIn(rosters);
       if (shared.length && !body.allowSharedPlayers)
         throw new HttpError(400, SHARED);
       const { id } = await prisma.match.create({
@@ -424,6 +419,7 @@ export const matchRoutes: AppRoute[] = [
               data: body.teamIds.map((teamId) => ({
                 teamId,
                 batFirst: teamId === body.batFirst,
+                playerIds: rosters.get(teamId),
               })),
             },
           },
@@ -455,6 +451,17 @@ export const matchRoutes: AppRoute[] = [
     },
   ],
   ["PATCH", "/matches/:id", updateMatch],
+  // Who is on each side of this match. Its teams take the same changes; matches already played don't.
+  [
+    "PATCH",
+    "/matches/:id/squads",
+    async (req) => {
+      const { ownerId } = await req.writeAccess();
+      const { teams } = await req.body(matchSquadsSchema);
+      await saveMatchSquads(ownerId, req.id(), teams);
+      return { ok: true };
+    },
+  ],
   [
     "DELETE",
     "/matches/:id",

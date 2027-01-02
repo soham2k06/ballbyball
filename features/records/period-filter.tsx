@@ -1,7 +1,7 @@
 import { useState } from "react";
 
 import { endOfMonth, endOfYear, format, startOfMonth, startOfYear, subDays, subMonths } from "date-fns";
-import { SlidersHorizontal, X } from "lucide-react";
+import { SlidersHorizontal } from "lucide-react";
 import { useQueryStates, parseAsString } from "nuqs";
 
 import { useHistory } from "@/api-hooks/use-history";
@@ -49,23 +49,24 @@ function rangeLabel(from: Date, to: Date) {
 /** What the filter covers, e.g. "This year, last 10 matches". Empty when it covers everything. */
 export function filterLabel({ date, matches }: HistoryFilter) {
   const range = parseDateRange(date);
-  return [
+  const label = [
     range && (PRESETS.find((p) => presetDate(p) === date)?.label ?? rangeLabel(range.from, range.to)),
     parseInt(matches ?? "") > 0 && `last ${matches} matches`,
   ]
     .filter(Boolean)
     .join(", ");
+  return label && label[0].toUpperCase() + label.slice(1);
 }
 
 /**
  * Which matches count, kept in the URL (`?date`, `?matches`) so a view can be shared.
  * Starts on the period the profile's owner chose. That's the normal view: it stays out of the URL,
- * and nothing is marked as filtered.
+ * and nothing is marked as filtered. Player profiles start on every match instead (`career`).
  */
-export function usePeriodFilter() {
+export function usePeriodFilter({ career = false }: { career?: boolean } = {}) {
   const { data: history } = useHistory();
   const [state, setState] = useQueryStates({ date: parseAsString, matches: parseAsString });
-  const start = capPeriodDate(history?.capPeriod ?? "ALL");
+  const start = career ? null : capPeriodDate(history?.capPeriod ?? "ALL");
   const filter: HistoryFilter = {
     date: state.date === ALL_TIME ? null : (state.date ?? start),
     matches: state.matches,
@@ -84,8 +85,8 @@ export function usePeriodFilter() {
 
 type PeriodFilterProps = ReturnType<typeof usePeriodFilter>;
 
-/** Round button that opens the filter. Every choice applies at once. */
-export function FilterButton({ filter, changed, setFilter, clear }: PeriodFilterProps) {
+/** Opens the filter, and says what it covers. Every choice applies at once. */
+export function FilterButton({ filter, changed, setFilter, clear, className }: PeriodFilterProps & { className?: string }) {
   const [open, setOpen] = useState(false);
   const [choosing, setChoosing] = useState(false);
   const { date } = filter;
@@ -107,17 +108,32 @@ export function FilterButton({ filter, changed, setFilter, clear }: PeriodFilter
         render={
           <Button
             variant="outline"
-            size="icon"
-            aria-label={changed ? `Filter: ${label || "all time"}` : "Filter"}
-            className={cn("shrink-0", changed && "border-primary text-primary")}
+            aria-label={`Filter: ${label || "All time"}`}
+            className={cn("min-w-0 max-w-[60%] shrink-0 gap-2 px-3.5", changed && "border-primary text-primary", className)}
           />
         }
       >
-        <SlidersHorizontal className="size-4" />
+        <SlidersHorizontal className="size-4 shrink-0" />
+        <span className="truncate">{label || "All time"}</span>
       </DialogTrigger>
       <DialogContent className="max-w-[380px]">
         <DialogHeader>
-          <DialogTitle>Filter</DialogTitle>
+          <div className="flex min-h-8 items-center gap-2">
+            <DialogTitle>Filter</DialogTitle>
+            {changed && (
+              <Button
+                variant="ghost"
+                size="sm"
+                className="h-8 px-2.5 text-primary"
+                onClick={() => {
+                  setChoosing(false);
+                  clear();
+                }}
+              >
+                Clear filter
+              </Button>
+            )}
+          </div>
           <DialogDescription>{label || "All matches count"}</DialogDescription>
         </DialogHeader>
 
@@ -176,37 +192,10 @@ export function FilterButton({ filter, changed, setFilter, clear }: PeriodFilter
           </div>
         </section>
 
-        <DialogFooter className="flex-row gap-2 [&>*]:flex-1 sm:[&>*]:flex-none">
-          <Button
-            variant="outline"
-            disabled={!changed}
-            onClick={() => {
-              setChoosing(false);
-              clear();
-            }}
-          >
-            Clear filter
-          </Button>
+        <DialogFooter>
           <Button onClick={() => setOpen(false)}>Done</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
-  );
-}
-
-/** Says a filter is on, and clears it with a tap. */
-export function FilterChip({ filter, changed, clear }: PeriodFilterProps) {
-  if (!changed) return null;
-  const label = filterLabel(filter) || "All time";
-  return (
-    <button
-      type="button"
-      onClick={clear}
-      aria-label={`Clear filter: ${label}`}
-      className="mb-3 inline-flex min-h-10 items-center gap-1.5 rounded-full bg-primary/10 px-4 text-sm font-semibold text-primary first-letter:uppercase hover:bg-primary/15"
-    >
-      {label}
-      <X className="size-4" />
-    </button>
   );
 }
